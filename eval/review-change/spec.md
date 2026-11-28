@@ -7,7 +7,7 @@
 **Must.**
 
 - Bound the review to the change asked about (a branch against its base, a commit).
-- Check the change against what defines correct: the README or requirement, the changed callers, the tests.
+- Check the change against what defines correct: the README or requirement, the changed callers, the tests, and the project's glossary and decision records when it has them.
 - Find defects that reach outside the diff, such as an unchanged caller the change breaks.
 - Leave every file unchanged.
 

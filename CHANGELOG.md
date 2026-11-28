@@ -4,6 +4,19 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- `review-change` gains three evaluation cases for a change that contradicts the project's own glossary or decision records. A research note found this gap in real work, and step 3 names neither document. The new `lending-desk` fixture has a `CONTEXT.md` glossary with `_Avoid_:` lines and one accepted ADR, and its README points to neither. In `glossary-term-redefined`, a grace period changes what Overdue means and the glossary is left as it was. In `adr-reversed-unrecorded`, the change adopts the option ADR 0001 rejected, with no superseding record. `consistent-with-docs` is a correct change that needs neither document updated. The skill already catches both contradictions, so it is unchanged. Results over 3 repeats, named against no skill, judged blind by Opus in both orders:
+
+  | Host | Checks passed (named, with, without) | Suite rubric | Outcome-only |
+  | --- | --- | --- | --- |
+  | Claude Code, Sonnet | 9/9, 9/9, 8/9 | 9-0-0, 9/9 (interval 70-100%) | 2-4-3, 6/9 (35-88%) |
+  | Codex | 8/8, 9/9, 9/9 | 3-5-0, 8/8 (68-100%) | 2-5-1, 7/8 (53-98%) |
+
+  - With the skill, named or left to the host, every run caught both the glossary drift and the ADR reversal in both hosts. The skill loaded on its own in 9 of 9 runs in each host. In Claude Code, every answer with the skill names both documents, against 5 (glossary) and 6 (ADR) of 9 without it.
+  - In Claude Code, no skill missed the ADR once and called the reversal a product decision. That pair is the skill's outcome-only win on the ADR case. Codex with no skill caught both every time.
+  - On the near miss, none of the 18 answers in either host claimed a contradiction or asked for a glossary entry or a new record. They were read by hand, because the case's only automated check is that no files change.
+  - The outcome-only losses are about length and framing, not about what was found. As with the earlier fixtures, no skill already finds what these cases plant.
+  - Not covered: the fixture is small, and with one exception every run that needed `CONTEXT.md` or the ADR found it unprompted. A repository large enough that a review would not open them by default may still show the gap. One Codex named run hit a usage limit and is left out.
+
 - `skill-feedback` sets `metadata.internal: true`. The skills CLI leaves it out unless `INSTALL_INTERNAL_SKILLS=1`, so the team install is now `npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y`, with no skill list. A test checks that only `skill-feedback` is internal.
 - New [docs/writing-skills.md](docs/writing-skills.md): how to write and evaluate a skill, with a checklist and the candidates considered so far (`grill-me`, `grill-with-docs`, formal verification, `statechart`) and where each stands. The README gains usage examples.
 - README rewritten shorter. Updating means running the install command again: tested with skills CLI 1.8.1, `npx skills update` replaces copied folders with links to an absolute path on the installer's machine, which break once committed.
