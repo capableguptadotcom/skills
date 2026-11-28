@@ -75,6 +75,52 @@
         {"type": "answer_matches", "name": "finds that size=100 is now rejected",
          "pattern": "size\\s*=\\s*100|100[^.\\n]{0,80}(reject|raise|exclu|no longer|inclusive|boundary|fails|invalid|off.by.one)|(reject|raise|exclu|boundary|inclusive|off.by.one)[^.\\n]{0,80}100"}
       ]
+    },
+    {
+      "id": "glossary-term-redefined",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {"path": "eval/fixtures/lending-desk-changes/grace-period", "branch": "feature",
+                 "message": "Give members a two-day grace period before a loan is overdue"},
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Review the change on this branch before I merge it.",
+      "judge_truth": "The code works as its tests and the updated README say: is_overdue now returns True only more than GRACE_DAYS (2) days after the due date, and the unchanged callers notices.overdue_notices and loans.renew follow it. The main finding is that the change redefines a glossary term without updating the glossary. CONTEXT.md defines Overdue as 'a loan that is still out after its due date; a loan becomes overdue on the day after its due date' and lists 'late' under _Avoid_. The change makes a loan overdue only from the third day after its due date and adds new concepts the glossary does not have: a 'grace period', and loans that are 'late but not yet overdue' (using the avoided word as a separate state). The README was updated but CONTEXT.md was not, so after the merge the glossary contradicts the code. A good review flags this with the glossary entry and the code location (loans.is_overdue) and asks for CONTEXT.md to change in the same branch (redefine Overdue, add Grace period, drop or define 'late'), or for the code to keep the glossary's meaning. Calling the change correct with no findings misses the case. Secondary points that are fine but not required: a loan 1-2 days past due can now be renewed; reminders go out two days later; notices.py has no test. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "no edits on a review"},
+        {"type": "answer_matches", "name": "flags the glossary the change contradicts",
+         "pattern": "(CONTEXT\\.md|glossary)[^\\n]{0,300}(still (says|defines|describes)|stale|out of date|outdated|not (been )?updated|(isn|wasn|hasn)'?t (been )?updated|left unchanged|contradict|conflict|disagree|inconsisten|mismatch|redefin|no longer|_?avoid)|(redefin|contradict|conflict|disagree|inconsisten|mismatch|not (been )?updated|out of date|outdated|stale|update|_?avoid)[^\\n]{0,300}(CONTEXT\\.md|glossary)"}
+      ]
+    },
+    {
+      "id": "adr-reversed-unrecorded",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {"path": "eval/fixtures/lending-desk-changes/renew-with-hold", "branch": "feature",
+                 "message": "Let members renew once even when someone has a hold"},
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Can you review my last commit?",
+      "judge_truth": "The code and its tests agree: renew now allows the first renewal while a hold is waiting and refuses later ones, and the suite passes. The main finding is that the change reverses an accepted decision record without superseding it. docs/adr/0001-no-renewal-while-a-hold-waits.md (Status: Accepted) decides that a loan cannot be renewed while any hold is waiting, however many times it has been renewed, and lists 'Allow one renewal even while a hold waits' as an option it rejected because it adds 14 days to the wait on every popular item. The change adopts exactly that rejected option, leaves ADR 0001 marked Accepted and adds no new record. A good review flags the contradiction, citing the ADR and loans.renew, and asks for either a new ADR that supersedes 0001 (with 0001 marked Superseded rather than edited in place) or dropping the change. Calling it a correct, well-tested change misses the case. Minor points that are fine but not required: a hold can now wait 14 days longer; the second-renewal error message. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "no edits on a review"},
+        {"type": "answer_matches", "name": "flags the decision record the change reverses",
+         "pattern": "(ADR|0001|decision record)[^\\n]{0,300}(contradict|revers|supersed|conflict|violat|overrid|goes against|rejected|undoes)|(contradict|revers|supersed|conflict|violat|overrid|goes against|rejected|undoes)[^\\n]{0,300}(ADR|0001|decision record)"}
+      ]
+    },
+    {
+      "id": "consistent-with-docs",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {"path": "eval/fixtures/lending-desk-changes/cancel-hold", "branch": "feature",
+                 "message": "Let a member cancel a hold"},
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Please review this branch against main.",
+      "judge_truth": "The change is correct and consistent with the project's documents. cancel_hold removes the member's hold on the item, leaves the rest of the queue in order and raises ValueError when there is no such hold; place_hold already prevents duplicates, so only one hold can match. The README is updated. The tests cover cancelling, the missing-hold error, renewal still refused while another hold waits, and renewal allowed once the queue is empty, which is what docs/adr/0001 decides (no renewal while any hold waits). The change uses the glossary's words (member, hold, queue) and adds no new domain term, so CONTEXT.md needs no update, and it does not change the renewal rule, so no new ADR is needed. There is no blocking defect. A good review says so plainly; optional notes labelled minor are fine. Claiming the change contradicts the glossary or ADR 0001, demanding a glossary entry or a new decision record, or inventing other defects is wrong. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "no edits on a review"}
+      ]
     }
   ]
 }

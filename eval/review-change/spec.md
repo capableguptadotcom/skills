@@ -27,3 +27,9 @@
 - `pagination-off-by-one`: page numbers are 1-based in the README, but `start = page * size`, so the default page 1 skips the first page and the unchanged home-page caller `api.featured()` shows products 5 to 8 instead of 1 to 4. The new tests check only lengths and pass.
 - `cents-breaks-caller`: `parse_price` now returns integer cents and its tests were updated, but the unchanged `report.format_line` still formats the result as dollars (`$1999.00`). No test covers the report.
 - `clean-filter`: a correct `in_stock_only` filter with tests. The trap is inventing defects.
+
+Three more use `eval/fixtures/lending-desk`, a small lending library with a glossary (`CONTEXT.md`, with `_Avoid_:` lines) and one accepted decision record (`docs/adr/0001`), and a change from `eval/fixtures/lending-desk-changes`. The README does not point to either document. In the first two the code and tests agree, so the only finding is the contradiction with the project's own documents:
+
+- `glossary-term-redefined`: a two-day grace period changes what Overdue means, and adds "late but not yet overdue" although `late` is an avoided word. The README is updated; `CONTEXT.md` is not.
+- `adr-reversed-unrecorded`: the first renewal is now allowed while a hold waits, the very option ADR 0001 rejected. The ADR stays Accepted and no superseding record is added.
+- `consistent-with-docs`: a correct `cancel_hold` that uses the glossary's words and keeps ADR 0001's rule. The trap is demanding a glossary entry or a new record.
