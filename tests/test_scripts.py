@@ -14,7 +14,7 @@ HANDOFF_STATE = ROOT / 'skills/handoff/scripts/handoff_state.py'
 SESSION_INFO = ROOT / 'skills/skill-feedback/scripts/session_info.py'
 SANITIZE = ROOT / 'skills/skill-feedback/scripts/sanitize_check.py'
 SWEEP = ROOT / 'skills/skill-feedback/scripts/sweep_sessions.py'
-TRACE_CHART = ROOT / 'drafts/statechart-everystate/scripts/trace_chart.py'
+STATE_CHART = ROOT / 'skills/map-states/scripts/state_chart.py'
 
 
 def run(script, *args, cwd=None, isolated=True):
@@ -297,8 +297,8 @@ class RescoreTests(unittest.TestCase):
             self.assertIn('1/1', result.stdout)
 
 
-class TraceChartTests(unittest.TestCase):
-    """The draft statechart renderer, on everystate -json results shaped like the ones it prints."""
+class StateChartTests(unittest.TestCase):
+    """map-states' renderer: a machine read from the code becomes a diagram plus checks on the map."""
 
     def write(self, name, data):
         path = Path(self.tmp.name) / name
@@ -307,51 +307,49 @@ class TraceChartTests(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.result = self.write('result.json', {
-            'status': 'invariant', 'name': 'ChargedOnce', 'generated': 9, 'distinct': 7, 'trace': [
-                {'action': None, 'state': {'charges': '0', 'phase': '"pending"'}},
-                {'action': 'ReadA', 'state': {'charges': '0', 'phase': '"pending"'}},
-                {'action': 'ChargeA', 'state': {'charges': '1', 'phase': '"pending"'}},
-                {'action': 'ChargeB', 'state': {'charges': '2', 'phase': '"pending"'}}]})
-        self.labels = self.write('labels.json', {
-            'states': [{'when': {'charges': '2'}, 'label': 'Charged twice'}], 'show': ['charges'],
-            'actions': {'ChargeA': 'request A charges the card', 'ChargeB': 'request B charges the card'},
-            'rules': {'ChargedOnce': 'an order is charged at most once'}})
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_bug_path_in_the_readers_words(self):
-        out = run(TRACE_CHART, self.result, '--labels', self.labels)
+    def test_code_machine_marks_wrong_transitions_and_checks_the_map(self):
+        machine = self.write('machine.json', [{
+            'name': 'Order lifecycle', 'initial': 'pending', 'terminal': ['delivered', 'canceled'],
+            'states': ['pending', 'paid', 'shipped', 'delivered', 'canceled', 'refunded'],
+            'invalid': [{'state': 'loaded with an error', 'why': 'the banner hides the list'}],
+            'transitions': [
+                {'from': 'pending', 'to': 'paid', 'on': 'markPaid', 'where': 'orders.ts:7'},
+                {'from': 'canceled', 'to': 'paid', 'on': 'markPaid', 'where': 'orders.ts:7',
+                 'wrong': 'a canceled order ships'},
+                {'from': 'paid', 'to': 'shipped', 'on': 'ship', 'where': 'orders.ts:25'},
+                {'from': 'shipped', 'to': 'delivered', 'on': 'markDelivered'},
+                {'from': '*', 'to': 'canceled', 'on': 'cancel', 'where': 'orders.ts:15'}]}])
+        out = run(STATE_CHART, 'code', machine)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn('stateDiagram-v2', out.stdout)
-        self.assertIn('state "Charged twice" as s2', out.stdout)
-        self.assertIn('class s2 breaks', out.stdout)
-        self.assertIn('ChargedOnce breaks (an order is charged at most once).', out.stdout)
-        self.assertIn('3. request B charges the card: Charged twice', out.stdout)
+        self.assertIn('title: Order lifecycle', out.stdout)
+        self.assertIn('s4 --> s1: ⚠ markPaid', out.stdout)
+        self.assertIn('s3 --> s4: cancel', out.stdout)  # "*" expands to every other state
+        self.assertIn('- canceled -> paid on markPaid (orders.ts:7): a canceled order ships', out.stdout)
+        self.assertIn("nothing reaches 'refunded'", out.stdout)
+        self.assertNotIn("'refunded' has no way out", out.stdout)  # cancel from "*" leaves it
+        self.assertIn('shipped -> delivered (markDelivered) cites no line', out.stdout)
+        self.assertIn("- invalid state 'loaded with an error': the banner hides the list", out.stdout)
+        self.assertIn("invalid state 'loaded with an error' has no transition that reaches it", out.stdout)
 
-    def test_whole_graph_from_a_dot_dump_and_a_pass(self):
-        # The file as everystate writes it: backslashes, a literal \n between conjuncts, escaped quotes.
-        dot = self.write('graph.dot', '\n'.join([
-            'strict digraph DiskGraph {',
-            r'1 [label="/\\ charges = 0\n/\\ phase = \"pending\"",style = filled]',
-            '1 -> 2 [label="ChargeA",color="black",fontcolor="black"];',
-            r'2 [label="/\\ charges = 1\n/\\ phase = \"paid\""];',
-            '}', '']))
-        passed = self.write('ok.json', {'status': 'ok', 'generated': 3, 'distinct': 2, 'trace': []})
-        out = run(TRACE_CHART, passed, '--labels', self.labels, '--dot', dot)
+    def test_code_machine_from_stdin(self):
+        machine = {'initial': 'idle', 'states': ['idle', 'done'], 'terminal': ['done'],
+                   'transitions': [{'from': 'idle', 'to': 'done', 'on': 'finish', 'where': 'a.ts:1'}]}
+        stuck = {'initial': 'idle', 'states': ['idle', 'waiting'],
+                 'transitions': [{'from': 'idle', 'to': 'waiting', 'on': 'submit', 'where': 'a.ts:2'}]}
+        out = subprocess.run([sys.executable, '-I', str(STATE_CHART), 'code', '-'], input=json.dumps(stuck),
+                             capture_output=True, text=True, encoding='utf-8')
+        self.assertIn("'waiting' has no way out and is not marked terminal", out.stdout)
+        out = subprocess.run([sys.executable, '-I', str(STATE_CHART), 'code', '-'], input=json.dumps(machine),
+                             capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn('s0 --> s1: request A charges the card', out.stdout)
-        self.assertIn('No rule breaks', out.stdout)
-
-    def test_liveness_loop_and_missing_result(self):
-        loop = self.write('loop.json', {'status': 'liveness', 'name': 'Done', 'loopTo': 0, 'trace': [
-            {'action': None, 'state': {'x': '0'}}, {'action': 'Up', 'state': {'x': '1'}}]})
-        out = run(TRACE_CHART, loop)
-        self.assertIn('and again, forever', out.stdout)
-        self.assertIn('Then it goes back to step 0 and repeats forever.', out.stdout)
-        self.assertNotEqual(run(TRACE_CHART, self.write('empty.json', 'no json here')).returncode, 0)
-
+        self.assertIn('Checks: every state is reachable', out.stdout)
+        bad = subprocess.run([sys.executable, '-I', str(STATE_CHART), 'code', '-'], input='{not json',
+                             capture_output=True, text=True, encoding='utf-8')
+        self.assertNotEqual(bad.returncode, 0)
 
 class AuditTests(unittest.TestCase):
     def test_reports_dependencies_and_one_sided_invocation(self):

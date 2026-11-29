@@ -1,6 +1,6 @@
 # statechart-everystate (draft): specification
 
-A draft, not a pack skill: [drafts/statechart-everystate](../../drafts/statechart-everystate/). For evaluation, its `SKILL.draft.md` is copied as `SKILL.md` with `scripts/trace_chart.py` into a folder outside the repository. [`model-check.SKILL.md`](model-check.SKILL.md) is the same procedure with the chart step replaced by a written retelling, so the two isolate what the diagram adds.
+A draft, not a pack skill: [drafts/statechart-everystate](https://github.com/capableguptadotcom/skills/tree/05d8fbe254/drafts/statechart-everystate), since folded into [`map-states`](../../skills/map-states/), whose own suite is [eval/map-states](../map-states/). For evaluation, its `SKILL.draft.md` is copied as `SKILL.md` with `scripts/trace_chart.py` into a folder outside the repository. [`model-check.SKILL.md`](model-check.SKILL.md) is the same procedure with the chart step replaced by a written retelling, so the two isolate what the diagram adds.
 
 **Job.** Answer "can these steps happen in a bad order?" for a small flow, by model-checking it with everystate and reporting the bug path in the product's words.
 

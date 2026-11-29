@@ -4,6 +4,27 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- New skill `map-states`, built from the `statechart` draft and reshaped around a request teams make: "Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates."
+  - It finds where existing code keeps state: status fields, flag bags, React state, and lifecycles spread over webhooks, jobs and UI actions.
+  - It draws each machine as a Mermaid state diagram from the code, with every transition citing its line, and flags transitions that should not happen, invalid states, races and lost updates.
+  - It clears the safe machines, and it edits nothing.
+  - `scripts/state_chart.py` (read-only Python) draws a machine read from code and reports unreachable states, dead ends and uncited transitions. The draft folder is removed.
+  - Model checking with everystate was evaluated as an optional step for races that reading cannot settle. No run used it (0 of 32 runs with the skill; reading settled every race), so its reference and the script's trace mode were removed before release. The rest of the skill is as evaluated. The everystate work stays in the second pstack review and at commit `05d8fbe`.
+  - Evaluated on a synthetic Next.js and TypeScript storefront (`eval/map-states`) with five machines, three with planted defects. Opus judged both orders; wins or ties, suite rubric / outcome-only:
+
+    | Host | Comparison | Wins or ties |
+    | --- | --- | --- |
+    | Claude Code, Sonnet, 3 repeats | by name vs no skill | 11/12 (65–99%) / 10/12 (55–95%) |
+    | Claude Code, Sonnet, 3 repeats | host decides vs no skill | 10/12 (55–95%) / 11/12 (65–99%) |
+    | Codex, 2 repeats | by name vs no skill | 8/8 (68–100%) / 8/8 (68–100%) |
+
+  - No skill also finds the planted defects. The skill wins on clearing the correct machines instead of hedging, on mapping every machine, and on giving each finding its sequence and rank. One answer with the skill over-reported on the safe token refresh.
+  - It loaded on its own for the audit and the diagram request (6/6), not for a rename (0/3), and not for a pointed question about the safe refresh (0/3). Installed beside `diagnose` and `review-change`, it never displaced them: it loaded once together with `diagnose`, and the owners loaded in 12 of 13 runs where expected.
+  - The "error never cleared" check was widened after the runs to accept other wordings ("never clears", "preserves the old error"). Every results file was rescored: one Claude Code run and four Codex runs changed to pass, and none changed to fail.
+  - In Codex, full audits with the skill are about twice as long and take twice as long. The judge still preferred them.
+- Eval harness: a case can set `answer_chars` to show the judge more of each answer. The first judging cut audits off at 6,000 characters and scored the missing part as missed findings. `map-states`' `full-audit` uses 16,000, and every `map-states` pair was judged again with it.
+- README lists `map-states`.
+
 - `deepen-prompt` is now written as the four questions a user asked in their own words (what a top professional would do, the rawest material, the methods and tools, what other than you or me would show it is right), plus the details the earlier version had: ask for the prompt if there is none, look in the workspace even when the prompt names no files, fix a decision rule before a comparison runs, and keep the same deliverable, audience and permissions. 548 words down to about 380. Smoke test only, one run per case, no blind comparison: Claude Code (Sonnet) 4/4 checks and Codex 4/4. The first draft said to open only what the prompt names; on `churn-summary-prompt` the agent opened nothing and missed the export and the missing denominator, so the workspace line was widened.
 - `shape-change` gives a slice map when asked to break a whole product into slices: an ordered list, riskiest first, with one line per slice on what it proves and the order left to the user. Before, it filled the plan template for the whole platform. There is one new mode line in step 2 and one paragraph in `references/exploration.md`. New case `slice-map` on a README-only fixture `agent-platform-idea`, and the suite gains an `outcome_rubric`. These are smoke tests on Claude Code with Sonnet, 3 repeats:
   - Checks passed: no skill 2/3. Before the change, 0/3 named and 0/3 host decides. After it, 3/3 and 3/3.
@@ -27,7 +48,7 @@ Each release records what changed and the evaluation summary that justified it.
     | `blast-radius` | 9/9 (70–100%) / 5/9 (27–81%) | vs `review-change`: 9/9 (70–100%) / 7/9 (45–94%) |
     | `unslop` | 8/9 (56–98%) / 6/9 (35–88%) | no owner |
 
-  - New draft [drafts/statechart-everystate](drafts/statechart-everystate/): `statechart` without Java, TLC or a TypeScript runtime.
+  - New draft [drafts/statechart-everystate](https://github.com/capableguptadotcom/skills/tree/05d8fbe254/drafts/statechart-everystate): `statechart` without Java, TLC or a TypeScript runtime. Since folded into `map-states` (above).
     - Instructions in `SKILL.draft.md` (not installable).
     - `trace_chart.py` (read-only Python) turns everystate's `-json` trace, and optionally its state graph, into a Mermaid chart and a numbered bug path. Tested in `tests/test_scripts.py`.
     - everystate 0.4.1 matched TLC 2.19 on all 33 of upstream statechart's recorded cases (exit code, rule and shortest trace; state counts where TLC printed them; state graphs).

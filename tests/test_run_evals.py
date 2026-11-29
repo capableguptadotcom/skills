@@ -212,6 +212,23 @@ class WilsonTest(unittest.TestCase):
 
 
 class JudgeTieTest(unittest.TestCase):
+    def test_judge_sees_answer_chars_of_a_long_answer(self):
+        sent = []
+
+        class Done:
+            stdout = json.dumps({'result': '{"winner": "A", "reason": "r"}'})
+
+        original = run_evals.subprocess.run
+        run_evals.subprocess.run = lambda *a, **k: sent.append(k['input']) or Done()
+        try:
+            first, second = {'answer': 'A' * 9000 + 'END'}, {'answer': 'b'}
+            run_evals.ask_judge({'prompt': 'p', 'judge_truth': 't'}, first, second, 'opus')
+            run_evals.ask_judge({'prompt': 'p', 'judge_truth': 't', 'answer_chars': 16000}, first, second, 'opus')
+        finally:
+            run_evals.subprocess.run = original
+        self.assertNotIn('END', sent[0])  # cut at the 6,000-character default
+        self.assertIn('END', sent[1])
+
     def test_explicit_tie_is_a_tie_not_an_error(self):
         results = []
         with tempfile.TemporaryDirectory() as d:

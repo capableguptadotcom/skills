@@ -665,7 +665,9 @@ def hidden_results(case, row):
 
 def ask_judge(case, first, second, model, rubric=None):
     lines = rubric or DEFAULT_RUBRIC
-    limit = 16000 if case.get('simulated_user') else 6000  # a conversation is judged whole
+    # A conversation is judged whole; a case whose answer is a long report (an audit of several machines)
+    # raises answer_chars, or the judge sees a cut-off answer and scores what it cannot see as missing.
+    limit = case.get('answer_chars', 16000 if case.get('simulated_user') else 6000)
     prompt = JUDGE_PROMPT.format(task=case['prompt'], truth=case['judge_truth'],
                                  rubric='\n'.join(f'{i}. {line}' for i, line in enumerate(lines, 1)),
                                  a=first['answer'][:limit], pa=first.get('patch', '')[:patch_limit(case, 4000)] or '(none)',
