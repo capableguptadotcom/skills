@@ -1,0 +1,150 @@
+[
+  {
+    "id": "s01-cold",
+    "text": "Writing code is no longer the slow part. {cue:fast}An agent can write a thousand lines before your coffee cools. {cue:slow}What is still slow, and expensive, is everything around the code: {cue:decide}deciding what to build, {cue:coherent}keeping the design coherent, {cue:prove}and proving that it works. {cue:this}This video is about that part, and about the skills we built so the agent does it with you."
+  },
+  {
+    "id": "s02-skill",
+    "text": "First, what a skill is. {cue:folder}A skill is a small folder of instructions, templates and scripts that teaches the agent one job. {cue:pick}You don't call most of them. You describe the work in plain words, and the agent picks the skill whose description matches. {cue:name}A few, like handoff and simulate discussion, you call by name. {cue:boundary}And every skill says what it will not do. Planning does not write code. A review does not edit files. {cue:why}That boundary is the point: it stops the agent from running ahead of a decision you haven't made."
+  },
+  {
+    "id": "s03-pack",
+    "text": "The pack has ten skills you'll use day to day. {cue:decide}Four help you decide: shape change, research, simulate discussion, and deepen prompt, which sharpens a task before a long or delegated run. {cue:record}Two write things down: project wiki and handoff. {cue:build}Two build: develop and simplify code. {cue:prove}One checks the work: review change. {cue:fix}And one investigates: diagnose. {cue:colors}Keep these colors in mind. Each one means a kind of work, for the rest of the video."
+  },
+  {
+    "id": "s04-loop",
+    "text": "Here is how they fit together. {cue:idea}Every piece of work starts as an idea. {cue:shape}Decide before you build: who it's for, what success looks like, and the riskiest assumption. {cue:side}If a fact is missing, research it. If a trade-off is hard, argue it out. {cue:record}Then write the decisions down, in the repository, next to the code. {cue:plan}Plan one slice: a thin piece that works end to end, and ends in a check someone can run. {cue:build}Build it and prove it. {cue:review}Review it against what you agreed, not only against the code. {cue:commit}Commit the code and the docs together, {cue:loop}and go round again for the next slice. {cue:bug}When something surprises you, diagnose it before you change it. {cue:handoff}And when the session ends, leave a note."
+  },
+  {
+    "id": "s05-questions",
+    "text": "If you remember one thing, make it three questions you ask before every prompt. {cue:q1}Is it decided? If not, you're not ready to build. {cue:q2}Is it written down? If it only lives in a chat, the next session starts from nothing. {cue:q3}Can I prove it? If there's no check that could fail, you don't know it works. {cue:then}Now let's watch this happen in real sessions. Everything you'll see was typed into Claude Code, and every output is what came back."
+  },
+  {
+    "id": "c1-01",
+    "text": "Scenario one: a new project, from nothing. {cue:idea}The idea: a board where our ops team registers AI agents running on customers' hosts, and sees which ones are alive. We'll call it AgentBoard. {cue:facts}We ran it end to end with the pack: eleven steps, real sessions, about thirty-seven minutes of agent time. {cue:watch}Watch where that time goes. Most of it isn't code."
+  },
+  {
+    "id": "c1-02",
+    "text": "We start with one sentence and an instruction: grill me before we design anything. {cue:skill}Shape change loads, {cue:q1}and asks one question at a time, each with a recommendation. {cue:incident}We mention an incident: a customer's agent hung for most of a day, and nobody noticed. {cue:challenge}It immediately tests the obvious design against that incident. A hung agent usually still has a running process, so a heartbeat from a background thread keeps arriving. {cue:gap}We choose a smaller first version anyway, and it writes down the cost: version one would not have caught last month's incident. Cutting scope is fine. Pretending you didn't is the mistake."
+  },
+  {
+    "id": "c1-03",
+    "text": "It also finds holes in decisions we had just agreed to. {cue:restart}We agreed on a sequence counter. What happens when an agent restarts? The counter resets, every report after that is ignored, and the agent looks stale forever. {cue:conflict}And two of our answers couldn't both be true. The agents run on customer hosts, but the server is only reachable from our network. {cue:lesson}This is the cheapest moment to find these. Before the code exists, a contradiction costs one sentence to fix."
+  },
+  {
+    "id": "c1-04",
+    "text": "Two side questions. {cue:research}Research answers from primary sources: Prometheus, Kubernetes, and five more, each one cited. {cue:infer}Look at how it labels its own claim: usually is my inference from these seven systems, not a survey. {cue:discuss}Then simulate discussion argues push against poll, with distinct voices. {cue:best}The incident owner makes the best point of the whole run: the question isn't push or pull, it's where the signal is sent from. Send it from inside the work loop, and a hung loop goes quiet."
+  },
+  {
+    "id": "c1-05",
+    "text": "And then that idea was lost. {cue:nosave}Neither answer was saved to the repository. {cue:adr}So the decision record for heartbeats says: alternatives, none recorded. {cue:timer}And the sample agent, built later, sends its heartbeat from a timer: the exact pattern the discussion warned against. {cue:lesson}The agent can't remember a conversation it wasn't in. If an answer matters, save it as a file."
+  },
+  {
+    "id": "c1-06",
+    "text": "Now break the idea into slices. {cue:skill}Shape change throws out an earlier list. {cue:layers}Those slices were layers: registration, reporting, state, dashboard. None of them was usable until the last one landed. {cue:vertical}Instead, each slice cuts through every layer, and ends in something a person can see working. {cue:first}Slice one is a walking skeleton: one agent, reporting through the real network path, visible on the board. Riskiest first."
+  },
+  {
+    "id": "c1-07",
+    "text": "Before any code, project wiki writes the system down: a map, a glossary, eleven invariants, and two decision records. {cue:gap}Look at its first claim: no code exists, so every rule below is a gap. Decided, but not enforced and not proven. {cue:inv}Each invariant names the slice that will enforce it, and the test that will prove it. {cue:term}And the glossary catches one word doing two jobs. Status means the state the server works out, and also the text the agent sends. One word with two meanings is where bugs start."
+  },
+  {
+    "id": "c1-08",
+    "text": "Then plan one slice, into a named file. {cue:scope}It checks the scope first. The wiki says live status means live, stale or offline, and that's slice two, not slice one. {cue:timing}It does the arithmetic on our own target. Report every ten seconds, refresh every five, and a change can take fifteen seconds to show. That misses the ten second goal. {cue:stack}It suggested Python. We said TypeScript, and the plan followed. {cue:done}And every slice ends in done when: a check you can run."
+  },
+  {
+    "id": "c1-09",
+    "text": "Did that need the skill? We ran the same prompt on the same repo with no skills. {cue:base}It wrote a good plan: the same design, the same boundary tests. {cue:diff}The differences: with the skill, three end-to-end slices, each with its own done when, and three more questions for the owner. {cue:decided}Without it, nine build steps, and it decided on its own that an agent that never reported shows as offline. With the skill, it asked us. {cue:fair}One run is a smoke test, not a measurement. The fair claim is more structure and more of your decisions, not a different class of plan."
+  },
+  {
+    "id": "c1-10",
+    "text": "Building is the shortest part. {cue:prompt}Build slice one, prove it with a test, mark it done, stop. {cue:break}All eight tests passed the first time, so it broke the code five ways on purpose, to prove the tests could fail. {cue:admit}It also admits a shortcut: it built on two choices still marked proposed, without asking. {cue:s2}In slice two, it wrote the tests first and watched all five fail. {cue:s3}In slice three, it ran the real server, killed an agent, and read the timestamps: stale at thirty seconds, offline at two minutes. {cue:plan}Each time, it marked the slice done in the plan, with the evidence."
+  },
+  {
+    "id": "c1-11",
+    "text": "Then a bug. We planted this one, and we'll be honest about how it went. {cue:prompt}Agents still show online after I kill them. Why? {cue:cause}Diagnose finds it. The clock is in seconds and the thresholds are in milliseconds, so a dead agent goes stale eight hours late. {cue:why}And it explains why nineteen tests missed it: they build their own clock instead of using the real one. {cue:caveat}A caveat: its first command read the commit we had labelled plant demo bug. So we ran it again on a copy with no history. Same cause, plus a second symptom on the dashboard. {cue:fix}Then, fix it. It wrote a test that fails for the right reason, fixed the clock, and watched the real app go stale."
+  },
+  {
+    "id": "c1-12",
+    "text": "Last, review the branch against the plan and the invariants. {cue:green}All twenty tests pass. {cue:p1}And it finds a real bug that nobody planted. The report handler copies the agent's state, waits for the request body, then decides from the old copy. {cue:repro}It proves it with a timed script: headers at twenty-nine seconds, the tick at thirty, the body at thirty and a half. The report is accepted, and the agent stays stale. {cue:edits}It changed nothing. A review reports; you decide. {cue:lesson}Green tests tell you what you checked. A review against intent finds what you didn't."
+  },
+  {
+    "id": "c1-13",
+    "text": "Then, handoff. {cue:fresh}We ran it in a fresh session, and it said so: the objective comes from the commits and docs, not from anything the user said. {cue:missed}So the note missed the race bug the review had just found. {cue:lesson}Run handoff at the end of the session that did the work, while it still knows what happened."
+  },
+  {
+    "id": "c3-01",
+    "text": "Scenario two. You inherit a codebase with real progress and almost no docs. {cue:repo}This is our payment service: FastAPI, Stripe and Razorpay, about two thousand lines. {cue:docs}No tests. A README that contradicts itself. An agents file that lists files which don't exist. {cue:first}Before you change anything, recover what the system actually does."
+  },
+  {
+    "id": "c3-02",
+    "text": "The prompt asks for a wiki, labelled observed from code, not accepted. {cue:skill}Project wiki loads. {cue:out}Four minutes later there are six pages: eleven rules the code enforces, and sixteen gaps, rules a document states but no code enforces. {cue:look}Now look at what it refuses to invent. {cue:l1}Every page says observed, not accepted, and names the revision it read. {cue:l2}No source names an owner, so every owner is unknown. {cue:l3}And because the repo has no tests, the proof for every rule is: none. That honesty is what makes the wiki safe to build on."
+  },
+  {
+    "id": "c3-03",
+    "text": "The gaps need decisions, and only a person can make them. {cue:q}It asks one question at a time, with the choices spelled out. Is Stripe for dollars and Razorpay for rupees a business rule, or just a habit? {cue:a}We answer: a rule. {cue:record}After three answers, we ask it to record them. {cue:table}Two become accepted decision records. One becomes a planned fix, because the docs already stated it. {cue:unknown}Where we gave no reason, the record says the reason is unknown. {cue:note}One honest note: we expected shape change to run this interview. Project wiki ran it instead, because the prompt said the wiki. It still worked."
+  },
+  {
+    "id": "c3-04",
+    "text": "Then support reports a bug. {cue:prompt}Notice the prompt: the symptom, in the customer's terms, and why. No guess at the cause. {cue:skill}Diagnose loads, {cue:repro}and before it explains anything, it reproduces it: two refunds of eight hundred sent, sixteen hundred in total, on a one thousand payment. {cue:where}Then it points at the line: the check compares each refund with the payment, and ignores the refunds already made. {cue:unsure}And it says what it hasn't confirmed. {cue:gap}One gap: the skill asks for competing causes, each with a check that could reject it. Here the cause was obvious, so it skipped that table. On a harder bug, ask for it."
+  },
+  {
+    "id": "c3-05",
+    "text": "Then we typed two words: fix it. {cue:skill}Develop loads, {cue:red}writes the regression tests first, and runs them against the old code. Five fail. {cue:green}After the fix, all six pass. {cue:but}But read the diff. {cue:api}It also made refunds require an idempotency key, which breaks every existing caller. {cue:choice}And it decided what a refund with no amount means. It flagged both, which is good. {cue:lesson}But the refund rules were an open question from the grilling, and now they're settled in code, with no decision record. A two-word prompt hands the agent every decision you didn't make. Ask for the smallest fix, and to check with you before changing the API. Then read the diff, not just the summary."
+  },
+  {
+    "id": "c3-06",
+    "text": "Last, a small plan. {cue:skill}Shape change loads, and reads the wiki first. {cue:carry}The currency rule we confirmed in the grilling is already in the plan, with its source and its date. {cue:asks}It asks only the two choices still open, with a recommendation for each. {cue:small}And it says this change is small enough to ship in one piece, with no slices. That's the payoff of writing things down: the next session starts where the last one stopped."
+  },
+  {
+    "id": "c2-01",
+    "text": "Scenario three: one feature, in a codebase that's well documented. {cue:app}This is Screen AI, our conversational screening product. It has a glossary, a module map, and eleven decision records. {cue:ask}The request: show an edited label on each saved answer the respondent has corrected. {cue:catch}One catch before we start. Those docs had never been committed. They lived in one working copy. For everyone else, and for the agent, docs that aren't in git don't exist. We copied them into our test clone so the run had them."
+  },
+  {
+    "id": "c2-02",
+    "text": "First, a question, not a change. Why does a screening allow only one respondent? {cue:skill}Project wiki loads, {cue:adr}and the answer comes from the decision record, ADR seven, not from a guess at the code. {cue:gap}It adds that the code doesn't fully enforce the rule yet, {cue:unknown}and that the record doesn't say who approved it, so that's unknown. {cue:nofiles}It changed no files. A why question gets an answer, not an edit."
+  },
+  {
+    "id": "c2-03",
+    "text": "Now the plan. The prompt says: read the glossary, the module map and the decision records first, and grill me only on what they don't answer. {cue:skill}Shape change does exactly that. {cue:settled}Six questions never reach the owner, because the docs already settle them: what edited means, why a rejected stale edit doesn't count, why drafts don't count, and which four languages need the label. {cue:asks}It asks only three choices that are really ours: where the label appears, whether to show the earlier wording, and who writes the translations. {cue:miss}One small miss: the second question mostly repeats what we had asked for."
+  },
+  {
+    "id": "c2-04",
+    "text": "In the plan, every decision points to its source: a glossary term, a decision record, or our answer. {cue:adr}The stale correction row cites ADR ten. {cue:out}And it says what is deliberately left out: the PDF, the earlier wording, and the known gap in ADR ten. {cue:why}A reviewer can check the work against intent, without interviewing anyone again."
+  },
+  {
+    "id": "c2-05",
+    "text": "Slice one, the backend flag. {cue:red}It writes the test first, and sees it fail where expected. {cue:green}Then green. {cue:base}Two other backend tests fail. Instead of shrugging, it runs them on the base revision. They fail there too, so they predate this change. {cue:recipe}And running the test exposed a wrong assumption in the plan's own test recipe. It fixed the test, not the product, and recorded the change in the plan. A plan is a hypothesis. The checks correct it."
+  },
+  {
+    "id": "c2-06",
+    "text": "Slice two puts the label on screen, in the chat and in the hands-free view. {cue:shot}This is the real result. {cue:notrun}And it says what it could not run. The real-backend test needs two environment variables that weren't set. A mocked browser test is evidence about the screen, not about the whole path."
+  },
+  {
+    "id": "c2-07",
+    "text": "The review checks the change against the plan, the glossary and the decision records. {cue:paths}It traces both ways an answer can be corrected, to confirm the glossary meaning of edited holds, including the stale correction case from ADR ten. {cue:open}It reports slice three as unfinished plan work, not as a bug. {cue:p3}Its one finding: a test step that is weaker than its name, and always passes for an unrelated reason. {cue:fix}Asked to fix it, develop rewrites the step, then breaks the app on purpose to prove the new step fails. It does, and the app is restored."
+  },
+  {
+    "id": "c2-08",
+    "text": "During slice two, a parallel test run failed across unrelated tests. {cue:prompt}We asked diagnose why. {cue:tries}It tried three setups that could tell the causes apart: a warm cache, a cold cache, and a reused server. All seventy-seven tests passed every time. {cue:honest}So it said: I couldn't reproduce this, so I can't tell you the cause yet. {cue:confirm}Then it named the evidence that would settle it. I don't know yet, and here's how we'd find out, is a valid diagnosis. A confident guess is not."
+  },
+  {
+    "id": "c2-09",
+    "text": "Last, the docs. Update the docs this change made wrong, and nothing else. {cue:one}It checked every page that mentions corrections, said why each one still holds, and changed one: the plan. {cue:discuss}Worth discussing: the conversation feature page still doesn't mention the new label. Nothing there became false, so the request was met. Describing new behavior is a different request, so ask for it when you want it. {cue:simplify}And simplify code found almost nothing to simplify. In a codebase with a clear style, that's the right answer."
+  },
+  {
+    "id": "s90-cheatsheet",
+    "text": "Here's the whole pack as prompts you can type. {cue:r1}For a new idea, ask to be grilled before anything is designed. {cue:r2}For a missing fact, ask for research with sources. {cue:r3}For a hard call, simulate the discussion. {cue:r4}To record the system, ask for the project wiki. {cue:r5}To plan, name one slice and where the plan goes. {cue:r6}To build, say: build slice two, prove it, mark it done, stop. {cue:r7}For a bug, describe the symptom and ask why. Don't name the cause; let it test yours against the others. {cue:r8}To review, name what the change must match: the plan, the glossary, the decisions. {cue:r9}And when you stop for the day, handoff."
+  },
+  {
+    "id": "s91-read",
+    "text": "Typing the prompt is half the job. The other half is reading what comes back. {cue:a1}First, did the right skill load? It's one line, and it tells you which rules the agent is following. {cue:a2}Are its questions choices only you can make, or facts it should have read from the repo? {cue:a3}Does every slice end in a check that could fail? {cue:a4}When it says done, which checks ran, at which revision, and what was not checked? {cue:a5}For a bug: did it reproduce before explaining, and which causes did it reject? {cue:a6}For a review: does each finding name a trigger, a wrong outcome and a location, and what couldn't it cover? {cue:a7}And did the docs change in the same diff as the code?"
+  },
+  {
+    "id": "s92-mistakes",
+    "text": "Four mistakes we see most. {cue:m1}Jumping to build. If the decision isn't made, the agent will make it for you, silently. {cue:m2}Naming the cause in a bug report. You anchor the agent on your guess. Describe the symptom instead. {cue:m3}One endless session. Plans and decisions belong in files, so a fresh session can pick them up. {cue:m4}And accepting done without evidence. Done means a check passed at this revision, and you saw it."
+  },
+  {
+    "id": "s93-close",
+    "text": "To get the pack, install it per repository and commit it, so everyone on the team gets the same version. {cue:report}If a skill does the wrong thing, open an issue with the skill problem template, with a small example. That's how the pack gets better. {cue:end}Decide before you build. Write it down. Prove it works. That's the job now, and the agent can do it with you."
+  }
+]

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>agentboard</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 2rem; color: #222; }
+  table { border-collapse: collapse; }
+  th, td { padding: .35rem .75rem; text-align: left; border-bottom: 1px solid #ddd; vertical-align: top; }
+  thead tr:first-child th { border-bottom: 2px solid #888; }
+  .observed { background: #eef4ff; }
+  .reported { background: #fff6e5; border-left: 3px solid #888; }
+  .muted { color: #777; }
+  .live { color: #1a7f37; font-weight: 600; }
+  .stale { color: #9a6700; font-weight: 600; }
+  .offline { color: #cf222e; font-weight: 600; }
+  .status { white-space: pre-wrap; word-break: break-word; max-width: 40ch; }
+  #conn { font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>agentboard <span id="conn" class="muted">connecting…</span></h1>
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2">Agent</th>
+      <th class="observed" colspan="3">Observed by the board</th>
+      <th class="reported" colspan="2">Reported by the agent</th>
+    </tr>
+    <tr>
+      <th class="observed">State</th>
+      <th class="observed">Last seen</th>
+      <th class="observed">State changed</th>
+      <th class="reported">Status</th>
+      <th class="reported">Sent at</th>
+    </tr>
+  </thead>
+  <tbody id="agents"></tbody>
+</table>
+<p id="empty" class="muted">No agents registered.</p>
+<script>
+  // Agent-supplied strings are only ever set via textContent.
+  let agents = [];
+  let offset = 0; // server clock minus browser clock, so "ago" uses server time
+
+  function cell(text, cls) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    if (cls) td.className = cls;
+    return td;
+  }
+
+  function ago(ms) {
+    const s = Math.max(0, Math.round((Date.now() + offset - ms) / 1000));
+    return s < 120 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+  }
+
+  function render() {
+    const tbody = document.getElementById("agents");
+    tbody.replaceChildren(...agents.map((a) => {
+      const tr = document.createElement("tr");
+      tr.append(
+        cell(a.label, a.name ? "" : "muted"),
+        cell(a.state ?? "never reported", `observed ${a.state ?? "muted"}`),
+        cell(a.last_seen === null ? "" : ago(a.last_seen), "observed"),
+        cell(a.state_changed_at === null ? "" : ago(a.state_changed_at), "observed"),
+        cell(a.reported ? a.reported.status : "", "reported status"),
+        cell(a.reported?.sent_at ?? "", "reported"),
+      );
+      if (a.last_seen !== null) tr.children[2].title = new Date(a.last_seen).toISOString();
+      if (a.state_changed_at !== null) {
+        tr.children[3].title = new Date(a.state_changed_at).toISOString();
+      }
+      return tr;
+    }));
+    document.getElementById("empty").hidden = agents.length > 0;
+  }
+
+  const es = new EventSource("/events");
+  es.onopen = () => { document.getElementById("conn").textContent = "live"; };
+  es.onerror = () => { document.getElementById("conn").textContent = "reconnecting…"; };
+  es.onmessage = (e) => {
+    const board = JSON.parse(e.data);
+    offset = board.server_now - Date.now();
+    agents = board.agents;
+    render();
+  };
+  setInterval(render, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+Plan the slice 'register an agent and see its live status' with the plan template. Save it to docs/plans/register-agent.md.

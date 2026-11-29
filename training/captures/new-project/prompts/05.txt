@@ -1,0 +1,1 @@
+Create the project wiki from what we've decided: system map, glossary (agent, registration, heartbeat, status), invariants, and decision records for heartbeat-push and where agents run. Mark anything undecided as Unknown.

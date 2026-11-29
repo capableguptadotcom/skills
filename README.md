@@ -32,6 +32,10 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | `/simulate-discussion should we split the billing service?` | Argues the case from several viewpoints, then names the evidence that would settle it. |
 | `/deepen-prompt` followed by a task | Looks at what the task names, says what an expert would add, the raw material to start from, the methods and a check that could fail, then rewrites the task at the same size. It doesn't do the task. |
 
+## Learn the pack
+
+The [training video](training/README.md) walks through three real projects, one chapter each: a new project, an inherited codebase with few docs, and a feature in a documented codebase. Every prompt and output in it comes from a real session. Watch the MP4 from the [release](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v1). Feedback on the video goes in an issue. The video is updated as the pack changes.
+
 ## Install
 
 In your project's root folder:

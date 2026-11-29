@@ -1,0 +1,4 @@
+# Kokoro TTS for the narration. Install torch first, CPU build is enough:
+#   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+kokoro==0.9.4
+soundfile==0.14.0

@@ -1,0 +1,1 @@
+Restart: yes, a run ID generated at startup that resets the counter. Hosting: we host the board for v1, reachable only from our network until auth exists. Latest status only plus state-change times, and delete revokes the token. That's everything from me for now.

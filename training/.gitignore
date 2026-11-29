@@ -1,0 +1,8 @@
+sandboxes/
+node_modules/
+out/
+*.log
+.env
+tts/.venv/
+video/public/vo/*.wav
+captures/*/raw/

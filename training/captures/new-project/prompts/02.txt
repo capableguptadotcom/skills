@@ -1,0 +1,1 @@
+Research how long-running agents usually report status to a control plane: push heartbeats or polling. Cite sources.
