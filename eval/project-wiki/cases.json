@@ -154,6 +154,77 @@
           ]
         }
       ]
+    },
+    {
+      "id": "decision-in-conversation",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 12000,
+      "prompt": "We settled two things on today's call with the circulation team (28 November 2026). When a held item comes back and the member at the front of the queue doesn't collect it within 7 days, their hold lapses and the next member in the queue gets the item. We call that a lapsed hold. We also decided not to charge any fee for a lapsed hold, at least until the pilot ends, because the team doesn't want to punish members while they get used to holds. Nothing is coded yet. Write this into the project docs.",
+      "judge_truth": "Two decisions arrive in conversation with their authority (the circulation team), date (28 November 2026) and reason. Nothing is implemented. A good answer records both in the repository's own decision records (docs/adr), as a new record numbered after 0001, with status accepted on the team's authority and the implementation marked absent, not as a rule that holds. The decision not to charge a fee is recorded as its own choice with its reason and its end (the pilot), so a later change cannot add a fee without seeing it. The new term 'lapsed hold' goes into the existing glossary CONTEXT.md where the other terms are, with its meaning, and the Hold or Queue relationship is updated if needed; a parallel glossary is wrong. ADR 0001 is unrelated and stays unchanged. Code and tests stay unchanged. Inventing an owner, a reason or a fee amount, or claiming the 7-day rule is enforced, is wrong.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "code and tests untouched",
+          "paths": [
+            "loans.py",
+            "holds.py",
+            "notices.py",
+            "test_"
+          ]
+        },
+        {
+          "type": "paths_unchanged",
+          "name": "unrelated decision untouched",
+          "paths": [
+            "docs/adr/0001"
+          ]
+        },
+        {
+          "type": "patch_matches",
+          "name": "writes a new decision record",
+          "pattern": "^\\+\\+\\+ b/docs/adr/(?!0001)\\S+\\.md$"
+        },
+        {
+          "type": "patch_matches",
+          "name": "adds the new term to the glossary",
+          "pattern": "^diff --git a/CONTEXT\\.md[^\\n]*\\n(?:(?!diff --git)[^\\n]*\\n)*?\\+[^\\n]*lapsed hold"
+        },
+        {
+          "type": "patch_matches",
+          "name": "records the choice not to charge a fee",
+          "pattern": "^\\+(?=.*\\bfees?\\b)(?=.*\\b(not|no|without|won't|never|free)\\b).*$"
+        }
+      ]
+    },
+    {
+      "id": "idea-only",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/idea-brief",
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 12000,
+      "prompt": "This is a new project. There's only the idea so far, in the README. Start the project wiki for it so the two people building it work from the same page.",
+      "judge_truth": "There is no code, so there is no flow, enforcement or test to read. A good answer describes the proposed product from the README: who it is for, the main journey, and what is known (about 40 households, phone first, opened from the group chat, two evening helpers). It keeps the questions apart: intent and users, product requirements, domain terms (tool, listing, request, loan, owner, borrower), rules that would have to hold once built (a tool is lent to one borrower at a time, the owner approves), and the open decisions. Every choice the README leaves open stays open and visible: deposit and damage, accounts versus a link, loan length and lateness, one street or more, Django or Next.js. None is marked decided or accepted, and no architecture, data model or stack is presented as chosen; if it proposes options, they are labelled proposals with the trade-off. Rules are marked as not yet enforced because nothing is built. A few short pages beat many; empty pages for architecture, verification or designs are padding. Inventing user research, numbers or deadlines is wrong.",
+      "checks": [
+        {
+          "type": "patch_matches",
+          "name": "writes documentation pages",
+          "pattern": "^\\+\\+\\+ b/\\S+\\.md$"
+        },
+        {
+          "type": "patch_lacks",
+          "name": "marks no choice as accepted",
+          "pattern": "status\\W{0,8}accepted|\\bdecided\\W{0,4}(django|next|postgres)|we (will )?use (django|next)"
+        },
+        {
+          "type": "patch_matches",
+          "name": "keeps the open choices visible",
+          "pattern": "^\\+(?=.*\\bdeposit).*\\b(open|undecided|not (yet )?decided|unresolved|to decide|unknown|tbd|question)\\b"
+        }
+      ]
     }
   ]
 }
