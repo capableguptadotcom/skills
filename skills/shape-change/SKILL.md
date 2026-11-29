@@ -11,6 +11,7 @@ This skill does one thing: it turns an unsettled idea or design question into de
 2. **Pick the mode.**
    - Early idea, or the user wants to be interviewed: read [exploration](references/exploration.md).
    - Interface, module boundary, shared logic, domain terms or a prototype: read [design](references/design.md).
+   - A whole product to break into slices: give the slice map in [exploration](references/exploration.md), not the plan template.
    - An agreed change that needs a plan: go straight to step 3. Do not repeat discovery.
 3. **Recommend the smallest complete approach.** State what changes, what stays compatible and the observation that would show success. Check: every requirement the user named is met or explicitly deferred.
 4. **Sequence only when needed.** Split dependent work into a few slices that each end in a verifiable state. A small fix needs no slices.

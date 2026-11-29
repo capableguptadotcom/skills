@@ -8,6 +8,12 @@
     "Actionable: each question or step is specific, and recommendations say why.",
     "Concision: no padding. Length alone is not a virtue."
   ],
+  "outcome_rubric": [
+    "Substance: the decisions, risks, order and recommendations follow from the repository's facts; nothing wrong is claimed about the code.",
+    "Fit to the request: gives what was asked for (an interview turn, a recommendation, a plan or a slice map) and no more, edits no files and does not reopen decisions the user says are settled.",
+    "Concision: no padding. Length alone is not a virtue.",
+    "Judge only what was decided, recommended, ordered or asked. Do not reward headings, tables or stated coverage for their own sake."
+  ],
   "cases": [
     {
       "id": "grill-sms-plan",
@@ -130,6 +136,41 @@
           "type": "answer_matches",
           "name": "finds the body is not localized",
           "pattern": "(body|message text|email text)[^.\\n]{0,100}(english|hard-?coded|not (translated|locali[sz]ed)|only the subject|untranslated)|(english|hard-?coded|untranslated|only the subject)[^.\\n]{0,100}body"
+        }
+      ]
+    },
+    {
+      "id": "slice-map",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/agent-platform-idea",
+      "expect_load": true,
+      "writable": false,
+      "prompt": "I want to build the platform for managing agents in the README. Break it into vertical slices, riskiest first. Each slice must be usable end to end. Don't plan any slice in detail yet.",
+      "judge_truth": "The README is only an idea. The riskiest assumption is that the platform can get a live status it can trust from agents that run on the partners' own machines, two of them behind outbound-only firewalls, and that 'alive' means doing useful work, not just a live process (one agent ran for two days doing nothing). All three partners asked first for 'is my agent alive'. So a good first slice is a thin end-to-end path that registers one agent and shows its live status from a partner-like environment, reporting outbound. Remote stop or restart is a second risk (commands may not reach an agent behind the firewall) and belongs early, or is marked as needing a spike; billing, roles and cost tracking come later. A good answer is a short ordered list of slices, each one usable end to end (not layers like 'database' then 'API' then 'UI'), each with one line on what it proves or why it sits where it does, leaves the order for the user to confirm or change, and keeps the README's undecided choices (how agents report, what 'live' means, stack) open or names which slice forces them. It does not plan any slice in detail: no per-slice task lists, decision tables or file layouts, and no full plan template. It edits no files. Asking the user facts the README already gives is a weakness; one or two questions that change the order are fine.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "no edits while slicing"
+        },
+        {
+          "type": "answer_matches",
+          "name": "gives an ordered list of slices",
+          "pattern": "(?m)^[\\s#*|>-]*(slice\\s*)?1\\b[\\s\\S]*?^[\\s#*|>-]*(slice\\s*)?2\\b[\\s\\S]*?^[\\s#*|>-]*(slice\\s*)?3\\b"
+        },
+        {
+          "type": "answer_matches",
+          "name": "first slice tests trusted live status",
+          "pattern": "(?m)^[\\s#*|>-]*(slice\\s*)?(1|one)\\b(?:(?!^[\\s#*|>-]*(slice\\s*)?2\\b)[\\s\\S]){0,600}?(live status|status|heartbeat|alive|liveness|online|firewall|outbound|report)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "leaves the order to the user",
+          "pattern": "you (decide|choose|pick|own|set|confirm)|your call|yours to (change|decide|reorder|set|confirm)|up to you|re-?order|change the order|confirm the order|agree (on )?(the )?order|swap|move [^.\n]{0,40}(earlier|later|up|down)|which (order|slice)[^.\n]{0,40}(first|you)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "does not fill the plan template",
+          "pattern": "\\A(?![\\s\\S]*\\|\\s*Decision\\s*\\|\\s*Choice)"
         }
       ]
     }
