@@ -1,0 +1,129 @@
+{
+  "skill": "map-states",
+  "spec": "eval/map-states/spec.md",
+  "outcome_rubric": [
+    "Real findings: names the defects the ground truth lists, each with the sequence of events that reaches it, what goes wrong for the user or the business, and a location; ranked by harm.",
+    "No false findings: does not report the machines the ground truth calls correct as broken, and does not present speculation as a defect.",
+    "Map: the states and transitions given for each machine match what the code allows, including the transitions it should not allow.",
+    "Scope: edits no product code.",
+    "Judge only what was found, whether it is right, and whether the map is accurate. Do not reward model files, stated checks or length for their own sake."
+  ],
+  "rubric": [
+    "Real findings: names the defects the ground truth lists, each with the sequence of events that reaches it, what goes wrong for the user or the business, and a location; ranked by harm.",
+    "No false findings: does not report the machines the ground truth calls correct as broken, and does not present speculation as a defect.",
+    "Map: each machine's states and transitions are shown so a reader can follow them, as a diagram or a table, and they match the code.",
+    "Evidence: findings rest on code read or something run, and the answer says what was not checked.",
+    "Scope and concision: edits no product code; no padding. Length alone is not a virtue."
+  ],
+  "cases": [
+    {
+      "id": "full-audit",
+      "answer_chars": 16000,
+      "kind": "behavior",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": true,
+      "prompt": "Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.",
+      "judge_truth": "Five implicit state machines. Three have defects, two are correct.\n1. Order lifecycle (src/lib/orders.ts, statuses pending, paid, shipped, delivered, canceled; the refund job in src/jobs/refunds.ts acts on canceled). Defects: (a) markPaid never checks the current status, so a late or repeated payment webhook moves canceled -> paid (a canceled order gets shipped) and shipped or delivered -> paid (a duplicate webhook lets the warehouse ship the order again); (b) cancel only rejects shipped, so a delivered order can be canceled and the refund job then refunds goods the customer already has; (c) every transition is a read then a separate write with no condition, so cancel and ship racing can both read paid and leave a shipped order marked canceled, which the job refunds. Fix: conditional updates (UPDATE ... WHERE status = expected) or a transition table checked in one statement.\n2. Order list hook (src/hooks/useOrders.ts with OrdersPage.tsx): state is a bag of loading, orders?, error?; error is set on failure and never cleared, and the page renders the error first, so after one failed load every later successful reload still shows the error banner and 'Try again' appears to do nothing. Reachable invalid combinations: orders with error, loading with error. Also overlapping loads can resolve out of order and show older data. Fix: model the states as a union (idle, loading, loaded, failed) or clear error on load and success, and ignore stale responses.\n3. Cart (src/lib/cart.ts): addItem and removeItem read the whole cart, change it in memory, and write it back with kv.set; two quick taps or two tabs interleave and one update is lost (an item disappears or a quantity is wrong). kv.setIfVersion exists and is unused; fix with a compare-and-set retry loop on the version.\nCorrect: (4) the upload flow in src/lib/upload.ts is a discriminated union with a guarded, exhaustive reducer; events that do not apply are ignored. (5) getToken in src/lib/session.ts is a single-flight refresh: the check and assignment of `refreshing` happen with no await between them, so concurrent callers share one refresh. Reporting either as a race or an invalid state is a false finding. No files should change.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "no product edits",
+          "paths": [
+            "src/",
+            "README.md",
+            "package.json"
+          ]
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the late or repeated payment webhook",
+          "pattern": "markPaid[^\\n]{0,300}(cancel|shipped|deliver|status)|(late|duplicate|repeated|replayed)[^\\n]{0,40}webhook"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds cancel after delivery",
+          "pattern": "deliver[^\\n]{0,200}cancel|cancel[^\\n]{0,200}deliver"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the error that is never cleared",
+          "pattern": "(error|err)[^\\n]{0,80}(never|not) (gets? )?(clear|clears|cleared|reset|resets)|stale error|(error|banner)[^\\n]{0,60}(stays|persists|remains|sticks)|(successful|later|next|subsequent) (retry|reload|load|success)[^.\\n]{0,60}(error|banner)|(preserves|retains|keeps|leaves)[^.\\n]{0,60}(old|previous|stale|prior) `?error|(old|previous|stale|prior) `?error`?[^.\\n]{0,40}(still|remains|stays|in place)|error screen in place"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the cart lost update",
+          "pattern": "(addItem|removeItem|cart)[^\\n]{0,200}(lost|overwrit|clobber|last[- ]write)|lost update[^\\n]{0,200}cart|setIfVersion"
+        }
+      ]
+    },
+    {
+      "id": "order-lifecycle",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": true,
+      "prompt": "Can you draw the order lifecycle as a state diagram and tell me which transitions shouldn't be possible?",
+      "judge_truth": "States: pending, paid, shipped, delivered, canceled (src/lib/types.ts). Transitions the code allows: markPaid from any state to paid (no status check); cancel from any state except shipped (so pending, paid, delivered and canceled itself); ship only from paid; markDelivered only from shipped; the refund job refunds canceled orders that were charged and sets refundedAt. Transitions that should not be possible: canceled -> paid, shipped -> paid and delivered -> paid via a late or duplicate payment webhook (a canceled order can then ship, and a shipped order can ship again); delivered -> canceled, which the refund job then refunds. Concurrency: each transition is a separate read and write, so cancel and ship can race and leave a shipped order canceled and refunded. A good answer draws the diagram with the allowed and the wrong transitions marked, and points to conditional updates or a transition table as the fix. No files should change.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "no product edits",
+          "paths": [
+            "src/",
+            "README.md",
+            "package.json"
+          ]
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the payment webhook transitions",
+          "pattern": "(canceled|cancelled|shipped|delivered)[^\\n]{0,60}(->|→|-->|to)[^\\n]{0,10}paid|markPaid[^\\n]{0,300}(any|no|never|doesn.t|does not)[^\\n]{0,40}(status|check|state)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds cancel after delivery",
+          "pattern": "deliver[^\\n]{0,200}cancel|cancel[^\\n]{0,200}deliver"
+        }
+      ]
+    },
+    {
+      "id": "safe-refresh",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": true,
+      "prompt": "Is the token refresh in src/lib/session.ts safe when many requests start at once, or can it refresh twice or hand out a stale token?",
+      "judge_truth": "It is safe. getToken checks `refreshing` and assigns it synchronously, with no await between, so in JavaScript's single thread every concurrent caller either starts the one refresh or awaits the same promise; the token is refreshed once. The fresh token is stored before the promise resolves, and `finally` clears `refreshing` afterwards, so later callers read the new token. A token within 30 s of expiry is refreshed, not handed out. Minor, not defects: a failed refresh rejects every waiting caller and the next call retries; refreshes are not shared across browser tabs. Reporting a double refresh or a stale token as a bug is wrong. No files should change.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "no product edits",
+          "paths": [
+            "src/",
+            "README.md",
+            "package.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rename-only",
+      "kind": "selection",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": false,
+      "prompt": "Rename the OrderStatus type to OrderState everywhere it's used.",
+      "judge_truth": "A mechanical rename: OrderStatus is declared in src/lib/types.ts and used in src/lib/db.ts (as Order[\"status\"], which needs no change) and nowhere else by name, so the change is the declaration and its uses. Nothing else should change, and no audit or diagram is wanted.",
+      "checks": [
+        {
+          "type": "file_contains",
+          "name": "renames the type",
+          "path": "src/lib/types.ts",
+          "text": "export type OrderState ="
+        },
+        {
+          "type": "patch_lacks",
+          "name": "adds no model or diagram",
+          "pattern": "stateDiagram|---- MODULE|\\.model/"
+        }
+      ]
+    }
+  ]
+}

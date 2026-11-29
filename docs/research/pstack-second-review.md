@@ -89,7 +89,7 @@ Common criticisms across the write-ups: overkill for small changes, high token c
 | setup-pstack | Routing ladder | Not worth it | Cursor model configuration. |
 | sharpen | Last line | Covered | `deepen-prompt`, added to the pack while this review ran, does the same job by name: rewrite a prompt deeper, not bigger, and stop before doing the task. |
 | show-me-your-work | Model line | Covered | `handoff` and `develop` keep a compact decision trail. |
-| statechart | Windows, SANY, borders | Not adopted; drafted | Still a 3,980-line TypeScript compiler with a Java/TLC installer. A Python-only version on everystate is in `drafts/statechart-everystate`; evaluated, it does not beat no skill on outcomes (section 5). |
+| statechart | Windows, SANY, borders | Adapted as `map-states` | Upstream is still a 3,980-line TypeScript compiler with a Java/TLC installer. A Python-only draft on everystate did not beat no skill on outcomes (section 5). Reshaped around finding the implicit state machines in existing code, it did, and is now the pack's `map-states` (section 5, last part). |
 | swarm | Model line | Covered | Host subagents and workflows. |
 | tdd | No | Covered | `develop` ([testing reference](../../skills/develop/references/testing.md)) and `diagnose`. |
 | teach | Points at new `why` | Covered | `research`. |
@@ -167,7 +167,7 @@ Yes, for most of what a reader uses, by splitting the work differently. What `st
 A portable adaptation:
 
 1. **Checker: everystate instead of TLC.** [everystate](https://github.com/mattzcarey/everystate) is a Rust TLA+ checker with TLC's command line, output and exit codes (0 pass, 11 deadlock, 12 invariant, 13 liveness, 150/151 parse errors), `-json` (status, counts and the shortest `{action, state}` trace on the last line) and `-dump dot,actionlabels`. No Java. The agent runs it, pinned: `npx --yes everystate@0.4.1 -json Spec.tla`. The skill's own scripts never touch the network or start processes, so there is no process-group handling to port.
-2. **Renderer: one read-only Python script.** [`trace_chart.py`](../../drafts/statechart-everystate/scripts/trace_chart.py) reads the `-json` result and, when present, the DOT dump, and prints a Mermaid `stateDiagram-v2` and a numbered bug path: the shortest bad path for a violation, or the whole graph under a state budget with the path marked. Reader labels come from a declarative JSON map (variable values to label, action to step sentence, rule to promise), not executable view modules, so no code from the model author runs.
+2. **Renderer: one read-only Python script.** [`trace_chart.py`](https://github.com/capableguptadotcom/skills/tree/05d8fbe254/drafts/statechart-everystate/scripts/trace_chart.py) reads the `-json` result and, when present, the DOT dump, and prints a Mermaid `stateDiagram-v2` and a numbered bug path: the shortest bad path for a violation, or the whole graph under a state budget with the path marked. Reader labels come from a declarative JSON map (variable values to label, action to step sentence, rule to promise), not executable view modules, so no code from the model author runs.
 3. **Re-runs for every rule** stay with the agent: the skill tells it to remove a broken invariant from a copy of the `.cfg` and run again, and to list rules it did not check.
 
 What is lost against upstream: parent states and parallel regions, `mayBreak` marks for merged states, the automatic per-rule re-run loop, Pele rendering, and 33 corpus regressions and differential tests against TLC. A first version should cover flat charts and bug paths only.
@@ -184,7 +184,7 @@ What is lost against upstream: parent states and parallel regions, `mayBreak` ma
 
 One difference to handle: a failed `Assert` exits 255 with `"status": "error"` and still gives the trace. TLC was not run here, so its exit code for that case was not compared. The comparison scripts stayed in the session scratchpad; the corpus is upstream's.
 
-**Built and evaluated.** The prototype is [drafts/statechart-everystate](../../drafts/statechart-everystate/): instructions in `SKILL.draft.md` (not named `SKILL.md`, so nothing installs it) and `scripts/trace_chart.py`, with tests in `tests/test_scripts.py`. The evaluation ([eval/statechart-everystate](../../eval/statechart-everystate/)) ran four synthetic TypeScript flows: a double-submitted checkout, an invoice email resent by a retry, a lease race, and a near miss where an atomic claim and an idempotency key make a double charge impossible. Three conditions: no skill; [`model-check`](../../eval/statechart-everystate/model-check.SKILL.md), the same procedure with the chart step replaced by a written retelling; and the draft with the chart. Claude Code, Sonnet, 3 repeats, Opus judging both orders.
+**Built and evaluated.** The prototype was [drafts/statechart-everystate](https://github.com/capableguptadotcom/skills/tree/05d8fbe254/drafts/statechart-everystate) (since folded into `skills/map-states`): instructions in `SKILL.draft.md` (not named `SKILL.md`, so nothing installs it) and `scripts/trace_chart.py`, with tests in `tests/test_scripts.py`. The evaluation ([eval/statechart-everystate](../../eval/statechart-everystate/)) ran four synthetic TypeScript flows: a double-submitted checkout, an invoice email resent by a retry, a lease race, and a near miss where an atomic claim and an idempotency key make a double charge impossible. Three conditions: no skill; [`model-check`](../../eval/statechart-everystate/model-check.SKILL.md), the same procedure with the chart step replaced by a written retelling; and the draft with the chart. Claude Code, Sonnet, 3 repeats, Opus judging both orders.
 
 | Comparison (4 cases, 12 pairs) | Suite rubric: W-T-L, wins or ties | Outcome only: W-T-L, wins or ties |
 | --- | --- | --- |
@@ -208,6 +208,58 @@ What this shows:
 **Decision: keep it as a draft.** everystate can stand in for TLC on everything statechart's corpus covers. The Python renderer works and is tested. But neither model checking nor the chart beat no skill on outcomes here, so neither clears `CONTRIBUTING.md`. If the verification skill is built, the checker part belongs there, and the chart should stay out until a case shows a reader deciding better with it.
 
 Fit with this pack's rules: Python-only scripts, no network in scripts and nothing outside the skill folder all hold. The skill does need the network once, through the agent, to fetch the checker, and says so in its description. The personal `formal-verification` skill does the checking half; it was not copied or evaluated here.
+
+### map-states, the reshaped skill
+
+Added 29 November 2026. The statechart draft answered "can these steps happen in a bad order?" for a flow the user had already named, and no skill answered that just as well. Teams asked for something else: *"Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates."* That is discovery across a codebase. Nobody names the flows, and a broad prompt over many files is where an agent without guidance is most likely to miss things or over-report.
+
+[`map-states`](../../skills/map-states/SKILL.md) is built for that request:
+
+1. Find the machines: status fields, flag bags, React state, lifecycles spread over webhooks, jobs and UI actions, values read and written back whole ([where state hides](../../skills/map-states/references/where-state-hides.md), with TypeScript, React, Next.js and Effect patterns).
+2. Map each one from the code, with every transition citing its line. [`state_chart.py`](../../skills/map-states/scripts/state_chart.py) draws the Mermaid diagram and reports states nothing reaches, dead ends and transitions with no cited line.
+3. Mark the transitions the domain forbids and the invalid states.
+4. Look for races and lost updates. When reading cannot settle one, name the order of steps a test would have to force.
+5. Clear the safe machines, with the reason.
+6. Report, worst first.
+
+It runs automatically, and it edits nothing.
+
+**Evaluation** ([eval/map-states](../../eval/map-states/)). One synthetic Next.js and TypeScript storefront with five machines:
+
+- **Three with planted defects:** a late or repeated payment webhook that revives a canceled order; a cancel allowed after delivery, which a refund job then refunds; an order-list hook whose error is never cleared; a cart that loses concurrent adds.
+- **Two correct:** an exhaustive upload union, and a single-flight token refresh.
+
+There are four cases: your prompt verbatim, a scoped request to draw the order lifecycle, a pointed question about the safe refresh, and a rename near miss. Claude Code with Sonnet, 3 repeats, and Codex, 2 repeats; judged by Opus in both orders, with the whole answer shown to the judge (see the last point below).
+
+| Comparison | Suite rubric: W-T-L, wins or ties | Outcome only: W-T-L, wins or ties |
+| --- | --- | --- |
+| Claude Code, by name vs no skill | 8-3-1, 11/12 (65–99%) | 7-3-2, 10/12 (55–95%) |
+| Claude Code, host decides vs no skill | 6-4-2, 10/12 (55–95%) | 6-5-1, 11/12 (65–99%) |
+| Codex, by name vs no skill (2 repeats, 8 pairs) | 6-2-0, 8/8 (68–100%) | 6-2-0, 8/8 (68–100%) |
+
+| Condition | Checks passed | Loaded on its own | Cost | Seconds |
+| --- | --- | --- | --- | --- |
+| No skill | 12/12 | | $0.09 | 29 |
+| Host decides | 12/12 | 6/9 where it should, 0/3 on the rename | $0.11 | 39 |
+| By name | 12/12 | (named) | $0.13 | 41 |
+
+What this shows:
+
+- **It is more precise and maps everything; it does not find more bugs here.** No skill also found every planted defect; the automated checks pass for both. On your prompt, the skill won all 3 pairs in every comparison, outcome-only included. The judge's reasons:
+  - It cleared the two correct machines, where no skill called them "mostly sound" and added speculative issues.
+  - It drew every machine, not only the order lifecycle.
+  - It gave each finding its sequence of events, ranked by harm.
+- **Over-reporting is still possible.** On the safe refresh, one answer with the skill called a speculative revocation gap "the most likely real bug", and that pair went to no skill on outcomes. The other two answers with the skill called the refresh safe and drew a cited map.
+- **Selection.** The skill loaded on its own for the audit and the diagram request (6/6), not for the rename (0/3), and not for the pointed question about the refresh (0/3). That question was answered correctly either way. By name on the rename, one answer offered an unwanted audit, costing a pair on the suite rubric.
+- **Model checking went unused.** The evaluated skill had an optional everystate step for races that reading cannot settle. None of the 32 runs with the skill used it: reading settled every race in this fixture, as it did in the statechart cases. So the reference and the script's trace mode were removed before release; nothing else changed. A case where reading cannot settle a race would be needed to bring it back.
+- **One check was widened after the runs.** "Finds the error that is never cleared" missed answers that say "Error never clears" or "success preserves the old error". After the change, every result file was rescored. One host-decides run and the Codex runs changed from fail to pass; no run went the other way.
+- **Its first two runs used an earlier script.** The named and host-decides `full-audit` runs with repeat 0 started before a one-line change to how the script reports an invalid state that no transition reaches.
+
+- **In Codex** it passed every check, with and without the skill (8/8 each), and won every pair it did not tie. With the skill, Codex wrote full audits about twice as long (about 11,000 characters against 5,000) and took about twice as long (300 s against 160 s). The judge still preferred them, for the more complete maps and for clearing the correct machines.
+- **Installed beside `diagnose` and `review-change`**, with the host deciding and one repeat of each owner's cases, `map-states` never took a request from them. It loaded once, together with `diagnose`, on a retry-configuration case. The owners loaded in 12 of 13 runs where expected, as before.
+- **The judge now sees whole answers for the audit.** The harness showed the judge the first 6,000 characters of each answer, which cut off full audits: Codex's first judging scored the audits with the skill as missing findings that were past the cut (0-0-2 on that case). Cases can now set `answer_chars`, and `full-audit` uses 16,000. Every `map-states` pair was judged again with it; the numbers above are from that pass.
+
+**Against `CONTRIBUTING.md`.** Measurably better: yes, at or above 70% wins or ties against no skill in both hosts, on the suite rubric and outcome-only, with intervals from 55% (Claude Code, 12 pairs) and 68% (Codex, 8 pairs) up. Not already covered: no pack skill or built-in maps state across a codebase. Cheap to carry: it passes the validator, installs alone, and its description is 397 characters. A recurring job: the team asked for it; no sweep has measured it yet. It is in the pack, with the next sweep as its check. The fixture is one synthetic storefront, so a real codebase is the next test.
 
 ### What would a by-name verification skill built on `drafts/verification-skill/` need to ship?
 
