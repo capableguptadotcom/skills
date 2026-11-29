@@ -1,0 +1,1 @@
+Invoices are emailed on the first day of each billing period. Past invoices are under Billing, Invoices.

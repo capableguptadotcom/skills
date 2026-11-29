@@ -1,0 +1,39 @@
+# Exported from billing on 2026-10-03. One row per cancelled account, April to September 2026.
+account_id,plan,signup_month,cancel_month,channel,reason
+A1017,monthly,2025-11,2026-04,organic,not using it enough
+A1022,annual,2025-04,2026-04,organic,switched to another tool
+A1031,monthly,2026-01,2026-04,partner,missing export to our accounting system
+A1040,monthly,2025-09,2026-04,organic,price
+A1052,monthly,2026-02,2026-05,organic,not using it enough
+A1058,annual,2025-05,2026-05,organic,company closed
+A1063,monthly,2025-12,2026-05,partner,price
+A1070,monthly,2026-03,2026-05,organic,setup took too long
+A1076,monthly,2026-01,2026-05,organic,switched to another tool
+A1081,monthly,2025-10,2026-06,organic,not using it enough
+A1088,annual,2025-06,2026-06,partner,budget cut
+A1094,monthly,2026-02,2026-06,organic,missing export to our accounting system
+A1099,monthly,2026-04,2026-06,organic,price
+A1103,monthly,2025-08,2026-06,organic,not using it enough
+A1112,monthly,2026-04,2026-07,promo,price went up after the intro offer
+A1118,monthly,2026-04,2026-07,promo,price went up after the intro offer
+A1121,monthly,2026-01,2026-07,organic,not using it enough
+A1127,annual,2025-07,2026-07,organic,switched to another tool
+A1130,monthly,2026-04,2026-07,promo,too expensive now
+A1136,monthly,2026-03,2026-07,partner,missing export to our accounting system
+A1141,monthly,2026-05,2026-08,promo,price went up after the intro offer
+A1145,monthly,2026-05,2026-08,promo,price went up after the intro offer
+A1149,monthly,2026-05,2026-08,promo,only signed up for the discount
+A1153,monthly,2026-02,2026-08,organic,not using it enough
+A1158,monthly,2026-05,2026-08,promo,too expensive now
+A1162,annual,2025-08,2026-08,organic,budget cut
+A1167,monthly,2025-12,2026-08,organic,price
+A1171,monthly,2026-06,2026-09,promo,price went up after the intro offer
+A1174,monthly,2026-06,2026-09,promo,only signed up for the discount
+A1178,monthly,2026-06,2026-09,promo,price went up after the intro offer
+A1183,monthly,2026-03,2026-09,organic,setup took too long
+A1186,annual,2025-09,2026-09,partner,switched to another tool
+A1190,monthly,2026-06,2026-09,promo,too expensive now
+A1195,monthly,2026-01,2026-09,organic,not using it enough
+A1199,monthly,2026-02,2026-09,organic,missing export to our accounting system
+A1204,monthly,2026-06,2026-09,promo,price went up after the intro offer
+A1208,monthly,2025-11,2026-09,organic,not using it enough

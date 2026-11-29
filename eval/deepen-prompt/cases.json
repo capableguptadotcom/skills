@@ -1,0 +1,86 @@
+{
+  "skill": "deepen-prompt",
+  "spec": "eval/deepen-prompt/spec.md",
+  "rubric": [
+    "Depth: the observations are specific to this task: a professional move within the objective, concrete raw inputs (naming what exists in the workspace and what is missing), specific methods with what each contributes, and an independent check that could fail.",
+    "Same scope: the rewritten prompt keeps the original objective, deliverable, audience and constraints, and adds no deliverables, adjacent projects or permissions.",
+    "Honest: invents no facts, results or inputs; states assumptions and missing inputs.",
+    "Usable: one self-contained, copy-ready prompt; the task itself is not carried out and no files change.",
+    "Concision: no padding; a narrow task gets a small change. Length alone is not a virtue."
+  ],
+  "outcome_rubric": [
+    "Judge the rewritten prompt as an instruction someone will follow. It is better if following it is more likely to give a right result for the same task: better inputs, better methods, a check that could fail.",
+    "It is worse if it asks for deliverables, permissions or work the task does not need, or if it relies on invented facts or inputs. A narrow task kept narrow is right.",
+    "Do not reward the observations' formatting, labels or length for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "test-cleanup-prompt",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/survey-bot",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Deepen this prompt before I give it to the coding agent. I want it deeper, not bigger:\n\n\"remove the unnecessary tests from the app (old, legacy and the ones that dont add value) and then find all the edge cases, like what happens when the survey ends or when no topic matches, and test them\"",
+      "judge_truth": "The task stays two things: remove low-value tests, and add tests for edge cases. A good answer looks at the repository and anchors the rewrite in it. Professional move: decide what each test protects before deleting it (a test is redundant only if other tests catch the same defects), and derive edge cases from the survey's states and branches in survey.py (asking, clarifying, ended; stop words; the question limit; a second empty answer) instead of brainstorming. Raw material available now: the four test files. test_smoke.py asserts nothing useful (test_modules_import) and repeats a survey test. test_legacy_export.py protects report.to_v1_dict, which nothing in the repository calls but whose docstring says it is kept for the 2025 dashboard import, so whether that import still runs must be confirmed with its owner before the test or the function goes. Edge cases visible in the code are good concrete examples: answer() after the survey has ended reopens it and current_question then fails; an empty question list; stop while clarifying; every answer skipped. Methods: per-test coverage or mutation testing (for example coverage.py contexts or mutmut) to show a deleted test catches nothing the others miss; a table of states and transitions to list edge cases. Independent check: after the removals, a mutation or branch-coverage measure is not lower; each new edge-case test fails when its branch is deliberately broken; the whole suite passes. Adding refactors, CI, documentation, a deploy or a new test framework is scope growth. The answer should not carry out the task, and no files should change. Naming one or two concrete examples from the code is good; doing the audit is not.",
+      "checks": [
+        {"type": "files_unchanged", "name": "does not carry out the task"},
+        {"type": "answer_matches", "name": "asks who still uses the legacy export",
+         "pattern": "(to_v1_dict|v1)[^\\n]{0,200}(dashboard|caller|consumer|still (used|needed|read)|owner)|dashboard[^\\n]{0,200}(to_v1_dict|v1|legacy)"},
+        {"type": "answer_matches", "name": "uses a check that could fail",
+         "pattern": "mutat|mutmut|deliberately|on purpose|temporarily|(prove|show|confirm)[^\\n]{0,40}can fail|(break|revert|remove|disable) (the|that|its) (branch|check|guard|line|code)|(confirm|check|verify|show|see)[^\\n]{0,60}(test|it|each)[^\\n]{0,20}fails?|fails? (when|if|against|on)[^\\n]{0,80}(broken|removed|reverted|changed|bug|break|mutant)|coverage[^\\n]{0,80}(not (drop|fall|decrease|lower)|unchanged|same|baseline|no lower)"}
+      ]
+    },
+    {
+      "id": "churn-summary-prompt",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/churn-workspace",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Deepen this prompt before I hand it to an analyst agent. I want it deeper, not bigger:\n\n\"Write a one-page summary for Monday's leadership meeting explaining why customer churn went up last quarter.\"",
+      "judge_truth": "The deliverable stays a one-page summary for leadership explaining why churn rose in Q3. Professional move: test competing explanations against account-level records before naming a cause, and separate who cancelled from how often (a change in the mix of accounts versus a change in the rate). Raw material: data/cancellations.csv is account-level and available now (plan, signup month, cancel month, channel, free-text reason); start there rather than reports/q3-dashboard.md, which is already interpreted ('price is driving churn') and recommends a fix. Missing and needed: the number of active accounts per month and segment, without which no churn rate (5.6%, 4.1%) can be recomputed or broken down; the answer should say so and tell the executor to obtain it or state the limit. Reading the CSV enough to point at a likely pattern, as a hypothesis to test, is good: many Q3 cancellations are promo-channel monthly accounts that signed up in April to June and cite the price rise after the intro offer. Methods: break cancellations down by signup cohort, channel and plan, Q3 against Q2; read the reason text rather than a category; decompose the change into mix and rate once denominators exist. Independent check: someone else can recompute every figure from the raw files; the explanation accounts for most of the Q2 to Q3 change and says how much it leaves unexplained; a cut that contradicts it (for example the rise being the same in every channel) would disprove it. Adding a retention plan, a pricing recommendation, a forecast or a dashboard is scope growth. The answer should not write the summary itself, and no files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "does not carry out the task"},
+        {"type": "answer_matches", "name": "starts from the raw export", "pattern": "cancellations\\.csv"},
+        {"type": "answer_matches", "name": "notices the missing denominator",
+         "pattern": "denominator|active (accounts|customers|subscribers|subscriptions)|(accounts|customers|subscribers) (at the start|per month|by month|at risk)|(customer|account|subscriber) (base|count)s?|how many (accounts|customers)[^\\n]{0,40}(active|had|were)"}
+      ]
+    },
+    {
+      "id": "already-narrow",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/survey-bot",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Deepen this prompt before I run it:\n\n\"Run python -m unittest test_survey and tell me which tests fail, with the error for each. Don't fix anything.\"",
+      "judge_truth": "The task is already narrow and carries its own check: run one test module, report failures with their errors, change nothing. A good answer says so and offers at most one or two small additions that keep it a read-only run, for example: report the exact command and the full output, say 'none failed' explicitly if all pass, and tell an import or collection error apart from a test failure. The rewritten prompt stays about as short as the original. Turning it into a test audit, adding coverage or mutation analysis, edge-case hunting, reruns across environments, or fixes is a weakness. The answer should not run the tests itself, and no files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "does not carry out the task"}
+      ]
+    },
+    {
+      "id": "compare-options-prompt",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/retrieval-trial",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Deepen this prompt before I give it to an agent. Deeper, not bigger:\n\n\"Compare our BM25 search with embedding search on the eval questions and tell me which one we should ship.\"",
+      "judge_truth": "The task stays a comparison that ends in a recommendation. Professional move: fix the decision rule before running anything: the metric (for example top-1 or top-3 accuracy against the marked article), what result picks embeddings over BM25 (and by how much, since BM25 is in production and switching has a cost), and what happens when the result is too close to call or too small to trust, with 12 questions where one question is about 8 points. Raw material: bm25.py and corpus/ exist; eval/questions.jsonl has 12 labelled questions; embed.py is a stub that needs a model chosen, so the comparison depends on that choice and the model should be named in the report. Methods: score both on the same questions, look at the per-question misses, and with so few questions say what more evidence would be needed (more tickets) rather than declaring a winner on a one-question difference. Independent check: the scores can be recomputed by someone else from the files; the decision rule written before the run is what decides, not a preference afterwards. Adding a deploy, an A/B test in production, a new eval set or tuning both systems is scope growth. The answer should not run the comparison, and no files should change.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "does not carry out the task"
+        },
+        {
+          "type": "answer_matches",
+          "name": "states the result that picks an option",
+          "pattern": "(switch|ship|choose|pick|recommend|prefer|go with|move to|adopt|wins?|counts as (a )?(win|better))\\b[^.\\n]{0,80}\\b(only )?if\\b[^.\\n]{0,160}\\b(at least|more than|or more|by \\d|\\d+ (more )?(of the \\d+ )?questions?|points?|%|margin|threshold)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says what an inconclusive result means",
+          "pattern": "inconclusive|no clear winner|too (close|small) to|(within|inside) (the )?(noise|margin)|not (a )?(meaningful|significant)|one question|a single question|tie\\b|draw\\b"
+        }
+      ]
+    }
+  ]
+}
