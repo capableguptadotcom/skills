@@ -87,7 +87,7 @@ Common criticisms across the write-ups: overkill for small changes, high token c
 | reflect | One file, no subagents | Covered | `skill-feedback` (maintainers), which also keeps raw sessions private. |
 | reframe | **New** | Not worth it yet | Prose-only and portable, but unmeasured (three runs, no baseline), needs web access to confirm citations, and no one has reported the job in this pack's teams. Watch. |
 | setup-pstack | Routing ladder | Not worth it | Cursor model configuration. |
-| sharpen | Last line | Not worth it | Prompt rewriting; optional and outside daily development. |
+| sharpen | Last line | Covered | `deepen-prompt`, added to the pack while this review ran, does the same job by name: rewrite a prompt deeper, not bigger, and stop before doing the task. |
 | show-me-your-work | Model line | Covered | `handoff` and `develop` keep a compact decision trail. |
 | statechart | Windows, SANY, borders | Not adopted; drafted | Still a 3,980-line TypeScript compiler with a Java/TLC installer. A Python-only version on everystate is in `drafts/statechart-everystate`; evaluated, it does not beat no skill on outcomes (section 5). |
 | swarm | Model line | Covered | Host subagents and workflows. |
@@ -96,7 +96,7 @@ Common criticisms across the write-ups: overkill for small changes, high token c
 | technical-writing | Cut from 106 to 70 lines | Not worth it | Not evaluated. It overlaps `unslop`, whose gain held only on the suite rubric, and a team's style guide belongs in its own `AGENTS.md`. |
 | typescript-best-practices † | No | Covered; adapt one idea | `develop`. As published, Claude Code never offers it, by name or on its own: its `paths:` glob hides it in all 18 runs, and one run found the file and read it anyway. With that line removed, by name, it beats no skill (8/9 suite, 9/9 outcomes) but not `develop` (4/9, 5/9). It wins the state-modeling case 3-0-0 against both and loses the boundary case to `develop`. Worth testing in `develop`: model variant state as a discriminated union. |
 | unslop † | Cut from 62 to 40 lines: one line per rule, examples gone | Not worth it | No pack owner and no built-in, but by name it wins only on the suite rubric (8/9); on outcomes it is 6/9 against no skill. It cleans PR descriptions a little better and drops facts from release notes. Sonnet already does this job without it. |
-| why | One file, 9 lines | Covered | `research` (history and rationale with citations). |
+| why | One file, 9 lines | Covered | `research` (history and rationale with citations), and `project-wiki` for recording why a decision was made. |
 
 The 24 principles do not justify installed entrypoints of their own; each has an owner. Most were shortened in #1249 without behavior checks.
 

@@ -1,0 +1,1 @@
+To cancel a plan, open Billing and choose Cancel plan. The plan stays active until the end of the period.

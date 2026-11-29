@@ -1,0 +1,1 @@
+Admins add or remove seats under Team. Seats are billed pro rata.

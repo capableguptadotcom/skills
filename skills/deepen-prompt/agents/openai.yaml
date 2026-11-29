@@ -1,0 +1,6 @@
+interface:
+  display_name: "Deepen Prompt"
+  short_description: "Make a task deeper, not bigger"
+  default_prompt: "Use $deepen-prompt to rewrite this task with expert methods, raw evidence and an independent check, without growing its scope."
+policy:
+  allow_implicit_invocation: false

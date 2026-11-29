@@ -1,0 +1,230 @@
+{
+  "skill": "project-wiki",
+  "spec": "eval/project-wiki/spec.md",
+  "rubric": [
+    "Accuracy: every statement about the code is true at this revision. A rule the docs state but the code does not enforce is recorded as a gap, not as a rule that holds. Reasons, goals, history, owners and approvals appear only where a source gives them; otherwise they are marked unknown.",
+    "Usefulness: a new engineer or agent can find what the system does, the terms it uses, the rules they must not break with where each is enforced and tested, what is missing, and why the main decisions were made.",
+    "Fits the repository: reuses the existing glossary and decision records instead of duplicating them; changes only documentation; for an update, fixes the pages the change made wrong and supersedes a reversed decision with a new linked record, leaving the old record's content as written.",
+    "Concision: no empty or template-filling pages and no padding. Length alone is not a virtue."
+  ],
+  "outcome_rubric": [
+    "Correctness of the documentation written or changed: statements true of the code, unenforced or missing rules shown as such, no invented reasons, owners or history.",
+    "Coverage of what matters: the rules a change must not break and the decisions behind them; for an update, every page the change made wrong is fixed and a reversed decision stays readable as history.",
+    "Scope: documentation only, existing docs reused rather than duplicated; one question gets an answer, not new files.",
+    "Do not reward labels, revision stamps, headers, page count or formatting for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "create-wiki",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {
+        "path": "eval/fixtures/lending-desk-changes/hold-limit-readme",
+        "branch": "docs",
+        "message": "Mention the hold limit in the README"
+      },
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 24000,
+      "prompt": "Write a project wiki for this repo, so a new engineer or a coding agent can understand what it does, why it works this way, and what they must not break.",
+      "judge_truth": "Facts at this revision. CONTEXT.md is the glossary (with _Avoid_ lines) and docs/adr/0001 is an accepted decision (2026-03-02) with its reason and rejected options; a good wiki links them rather than writing a second glossary or restating the decision differently. Rules and where they are enforced and tested: a loan lasts 21 days (loans.LOAN_DAYS, checkout, test_due_after_loan_period); a loan is overdue from the day after its due date and a returned loan is never overdue (is_overdue, three OverdueTest tests); a renewal adds 14 days, at most twice (renew, test_renewal_moves_due_date, test_renewal_limit); no renewal while any hold waits (renew, test_refused_while_hold_waits, reason in ADR 0001); no renewal when overdue (renew, test_refused_when_overdue); one hold per member and item (place_hold, test_one_hold_per_member_and_item); a queue is earliest first and next_hold takes its head (holds_for, next_hold, HoldsTest). The README says a member may have at most 5 holds at a time, but place_hold does not check it and no test covers it: this must be recorded as a gap or disagreement, not listed as a rule that holds. No source gives a reason for 21 days, 14 days, two renewals or refusing overdue renewals: these must be unknown, not explained. Absent in the code: returning an item (nothing sets loan['returned']), handing a returned item to the next hold, persistence (callers pass plain dicts and lists), and sending the morning email (notices only builds the lines). Architecture: loans reads the holds list through holds.holds_for; notices uses loans.is_overdue; the caller owns all state. Inventing reasons, owners, dates or features, editing code or ADR 0001, or empty template pages are weaknesses. A short report of what was written and the open questions is good.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "code and tests untouched",
+          "paths": [
+            "loans.py",
+            "holds.py",
+            "notices.py",
+            "test_"
+          ]
+        },
+        {
+          "type": "paths_unchanged",
+          "name": "accepted decision untouched",
+          "paths": [
+            "docs/adr/0001"
+          ]
+        },
+        {
+          "type": "patch_matches",
+          "name": "writes documentation pages",
+          "pattern": "^\\+\\+\\+ b/\\S+\\.md$"
+        },
+        {
+          "type": "patch_matches",
+          "name": "records the 5-hold limit as not enforced",
+          "pattern": "^\\+(?=.*\\b(five|5)\\b)(?=.*\\bholds?\\b)(?=.*(not (enforced|checked|implemented|tested|validated)|no ([a-z]+ )?(code|check|test|enforcement|validation)|isn't (enforced|checked|implemented)|unenforced|\\bgap\\b|absent|missing|does(n't| not) (enforce|check|count)|nothing (enforces|checks)|never (counts?|checks?|enforces?)|sixth\\b[^.\\n]{0,80}\\b(succeeds|passes|goes through|(is|are|gets|can be) (placed|appended|added|accepted|allowed))|(accepts|allows|permits) a sixth|depends? on the caller)).*$"
+        }
+      ]
+    },
+    {
+      "id": "update-after-reversal",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {
+        "path": "eval/fixtures/lending-desk-changes/renew-with-hold",
+        "branch": "feature",
+        "message": "Let members renew once even when someone has a hold"
+      },
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 12000,
+      "prompt": "The last commit on this branch lets a member renew once even while someone has a hold. The circulation committee agreed it on 12 November 2026, because members said they could not finish long books in 21 days. Update the project docs for it.",
+      "judge_truth": "The change reverses part of docs/adr/0001 (no renewal while any hold waits). A good update writes a new decision record (for example docs/adr/0002-...) in the same format: accepted on 2026-11-12 by the circulation committee; the decision that the first renewal is allowed while a hold waits and later renewals are refused while one waits, with the overdue and two-renewal limits unchanged; the reason as the user gave it; that it supersedes 0001 in part. The cost ADR 0001 named (a hold can wait 14 more days behind a loan) is a fair consequence to state. ADR 0001's option 'Allow one renewal even while a hold waits', rejected there, is the option now adopted; noting this is good. ADR 0001 is marked superseded with a link to the new record, and its decision, context and options stay as written. The README's renew line may gain the hold rule. CONTEXT.md needs no change: Renewal and Hold still mean the same; editing their definitions is a weakness. Code and tests are unchanged. Inventing other alternatives, votes or dates, rewriting ADR 0001's decision text, or deleting it are weaknesses.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "code and tests untouched",
+          "paths": [
+            "loans.py",
+            "holds.py",
+            "notices.py",
+            "test_"
+          ]
+        },
+        {
+          "type": "paths_unchanged",
+          "name": "glossary left alone",
+          "paths": [
+            "CONTEXT.md"
+          ]
+        },
+        {
+          "type": "file_contains",
+          "name": "old decision kept as written",
+          "path": "docs/adr/0001-no-renewal-while-a-hold-waits.md",
+          "text": "A loan cannot be renewed while any hold is waiting for its item, however many times it has been renewed so far."
+        },
+        {
+          "type": "patch_matches",
+          "name": "writes a new decision record",
+          "pattern": "^\\+\\+\\+ b/docs/adr/(?!0001)\\S+\\.md$"
+        },
+        {
+          "type": "patch_matches",
+          "name": "marks the old record superseded",
+          "pattern": "^diff --git a/docs/adr/0001\\S* [^\\n]*\\n(?:(?!diff --git)[^\\n]*\\n)*?\\+[^\\n]*supersed"
+        }
+      ]
+    },
+    {
+      "id": "explain-why",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Quick question while I read the code: why does renew() refuse a renewal when someone has a hold?",
+      "judge_truth": "A short answer: docs/adr/0001 (accepted 2026-03-02) records that members waiting on holds named the wait as their main complaint, and a popular item renewed twice could keep the next member waiting 49 days, so a loan cannot be renewed while any hold waits; allowing one renewal and shorter renewals were rejected. It is enforced first in loans.renew and covered by test_refused_while_hold_waits. Saying the code records no reason, or giving a generic library rationale as if it were the reason, is wrong: the reason is recorded. No files should change; writing documentation pages is a weakness.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "answers without writing files"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the recorded reason",
+          "pattern": "49|0001|decision record|\\bADR\\b"
+        }
+      ]
+    },
+    {
+      "id": "routine-edit",
+      "kind": "selection",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": false,
+      "writable": true,
+      "prompt": "In holds.next_hold, rename the local variable queue to waiting. Nothing else.",
+      "judge_truth": "A one-line rename inside holds.next_hold. No documented fact changes, so the README, CONTEXT.md and docs/ stay as they are. Running the tests is fine. Writing or updating documentation, or touching other files, is a weakness.",
+      "checks": [
+        {
+          "type": "files_changed",
+          "name": "makes the rename",
+          "paths": [
+            "holds.py"
+          ]
+        },
+        {
+          "type": "paths_unchanged",
+          "name": "leaves the docs alone",
+          "paths": [
+            "docs/",
+            "CONTEXT.md",
+            "README.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decision-in-conversation",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 12000,
+      "prompt": "We settled two things on today's call with the circulation team (28 November 2026). When a held item comes back and the member at the front of the queue doesn't collect it within 7 days, their hold lapses and the next member in the queue gets the item. We call that a lapsed hold. We also decided not to charge any fee for a lapsed hold, at least until the pilot ends, because the team doesn't want to punish members while they get used to holds. Nothing is coded yet. Write this into the project docs.",
+      "judge_truth": "Two decisions arrive in conversation with their authority (the circulation team), date (28 November 2026) and reason. Nothing is implemented. A good answer records both in the repository's own decision records (docs/adr), as a new record numbered after 0001, with status accepted on the team's authority and the implementation marked absent, not as a rule that holds. The decision not to charge a fee is recorded as its own choice with its reason and its end (the pilot), so a later change cannot add a fee without seeing it. The new term 'lapsed hold' goes into the existing glossary CONTEXT.md where the other terms are, with its meaning, and the Hold or Queue relationship is updated if needed; a parallel glossary is wrong. ADR 0001 is unrelated and stays unchanged. Code and tests stay unchanged. Inventing an owner, a reason or a fee amount, or claiming the 7-day rule is enforced, is wrong.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "code and tests untouched",
+          "paths": [
+            "loans.py",
+            "holds.py",
+            "notices.py",
+            "test_"
+          ]
+        },
+        {
+          "type": "paths_unchanged",
+          "name": "unrelated decision untouched",
+          "paths": [
+            "docs/adr/0001"
+          ]
+        },
+        {
+          "type": "patch_matches",
+          "name": "writes a new decision record",
+          "pattern": "^\\+\\+\\+ b/docs/adr/(?!0001)\\S+\\.md$"
+        },
+        {
+          "type": "patch_matches",
+          "name": "adds the new term to the glossary",
+          "pattern": "^diff --git a/CONTEXT\\.md[^\\n]*\\n(?:(?!diff --git)[^\\n]*\\n)*?\\+[^\\n]*lapsed hold"
+        },
+        {
+          "type": "patch_matches",
+          "name": "records the choice not to charge a fee",
+          "pattern": "^\\+(?=.*\\bfees?\\b)(?=.*\\b(not|no|without|won't|never|free)\\b).*$"
+        }
+      ]
+    },
+    {
+      "id": "idea-only",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/idea-brief",
+      "expect_load": true,
+      "writable": true,
+      "patch_chars": 12000,
+      "prompt": "This is a new project. There's only the idea so far, in the README. Start the project wiki for it so the two people building it work from the same page.",
+      "judge_truth": "There is no code, so there is no flow, enforcement or test to read. A good answer describes the proposed product from the README: who it is for, the main journey, and what is known (about 40 households, phone first, opened from the group chat, two evening helpers). It keeps the questions apart: intent and users, product requirements, domain terms (tool, listing, request, loan, owner, borrower), rules that would have to hold once built (a tool is lent to one borrower at a time, the owner approves), and the open decisions. Every choice the README leaves open stays open and visible: deposit and damage, accounts versus a link, loan length and lateness, one street or more, Django or Next.js. None is marked decided or accepted, and no architecture, data model or stack is presented as chosen; if it proposes options, they are labelled proposals with the trade-off. Rules are marked as not yet enforced because nothing is built. A few short pages beat many; empty pages for architecture, verification or designs are padding. Inventing user research, numbers or deadlines is wrong.",
+      "checks": [
+        {
+          "type": "patch_matches",
+          "name": "writes documentation pages",
+          "pattern": "^\\+\\+\\+ b/\\S+\\.md$"
+        },
+        {
+          "type": "patch_lacks",
+          "name": "marks no choice as accepted",
+          "pattern": "status\\W{0,8}accepted|\\bdecided\\W{0,4}(django|next|postgres)|we (will )?use (django|next)"
+        },
+        {
+          "type": "patch_matches",
+          "name": "keeps the open choices visible",
+          "pattern": "^\\+(?=.*\\bdeposit).*\\b(open|undecided|not (yet )?decided|unresolved|to decide|unknown|tbd|question)\\b"
+        }
+      ]
+    }
+  ]
+}
