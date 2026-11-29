@@ -61,3 +61,19 @@ export const PROMPTS: Record<string, PromptRef[]> = {
   // Cheat sheet
   "s93-close": [{ text: "npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y", note: "Run in each product repository, then commit .claude/skills, .agents/skills and skills-lock.json." }],
 };
+
+// v2 scenes reuse the prompts typed in the captured runs.
+// develop was retired from the pack after these runs: building needs no skill, so the player shows those prompts without one.
+const pick = (...ids: string[]) =>
+  ids.flatMap((id) => PROMPTS[id] ?? []).map((p) => (p.skill === "develop" ? { ...p, skill: undefined, note: p.note ?? "Recorded with develop, since retired; the agent builds without a skill." } : p));
+Object.assign(PROMPTS, {
+  "v2-p2": pick("c1-02"),
+  "v2-p3": pick("c1-03"),
+  "v2-h1": pick("c1-02", "c1-04", "c3-05"),
+  "v2-h2": pick("c1-07", "c1-05", "c2-02", "c1-13"),
+  "v2-h3": pick("c1-06", "c1-08", "c1-10"),
+  "v2-h4": pick("c1-10", "c1-12"),
+  "v2-h5": pick("c3-04", "c2-08"),
+  "v2-w1": pick("c3-02", "c2-03"),
+  "v2-c2": pick("s93-close"),
+} satisfies Record<string, PromptRef[]>);

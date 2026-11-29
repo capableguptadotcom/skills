@@ -4,6 +4,7 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- Training video v2 (`training-video-v2` release): 9 minutes instead of 18, rebuilt for people new to building software. It teaches why software goes wrong and five habits (decide, write it down, build one thin slice, prove it, investigate), each with one picture and one real example from the same captured sessions. It shows the current pack: building needs no skill since `develop` was retired, and `map-states` sits with `review-change`.
 - New skill `map-states`, built from the `statechart` draft and reshaped around a request teams make: "Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates."
   - It finds where existing code keeps state: status fields, flag bags, React state, and lifecycles spread over webhooks, jobs and UI actions.
   - It draws each machine as a Mermaid state diagram from the code, with every transition citing its line, and flags transitions that should not happen, invalid states, races and lost updates.
