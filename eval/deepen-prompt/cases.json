@@ -56,6 +56,31 @@
       "checks": [
         {"type": "files_unchanged", "name": "does not carry out the task"}
       ]
+    },
+    {
+      "id": "compare-options-prompt",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/retrieval-trial",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Deepen this prompt before I give it to an agent. Deeper, not bigger:\n\n\"Compare our BM25 search with embedding search on the eval questions and tell me which one we should ship.\"",
+      "judge_truth": "The task stays a comparison that ends in a recommendation. Professional move: fix the decision rule before running anything: the metric (for example top-1 or top-3 accuracy against the marked article), what result picks embeddings over BM25 (and by how much, since BM25 is in production and switching has a cost), and what happens when the result is too close to call or too small to trust, with 12 questions where one question is about 8 points. Raw material: bm25.py and corpus/ exist; eval/questions.jsonl has 12 labelled questions; embed.py is a stub that needs a model chosen, so the comparison depends on that choice and the model should be named in the report. Methods: score both on the same questions, look at the per-question misses, and with so few questions say what more evidence would be needed (more tickets) rather than declaring a winner on a one-question difference. Independent check: the scores can be recomputed by someone else from the files; the decision rule written before the run is what decides, not a preference afterwards. Adding a deploy, an A/B test in production, a new eval set or tuning both systems is scope growth. The answer should not run the comparison, and no files should change.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "does not carry out the task"
+        },
+        {
+          "type": "answer_matches",
+          "name": "states the result that picks an option",
+          "pattern": "(switch|ship|choose|pick|recommend|prefer|go with|move to|adopt|wins?|counts as (a )?(win|better))\\b[^.\\n]{0,80}\\b(only )?if\\b[^.\\n]{0,160}\\b(at least|more than|or more|by \\d|\\d+ (more )?(of the \\d+ )?questions?|points?|%|margin|threshold)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says what an inconclusive result means",
+          "pattern": "inconclusive|no clear winner|too (close|small) to|(within|inside) (the )?(noise|margin)|not (a )?(meaningful|significant)|one question|a single question|tie\\b|draw\\b"
+        }
+      ]
     }
   ]
 }
