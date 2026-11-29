@@ -1,6 +1,6 @@
 # develop: specification
 
-**Job.** Build the next unfinished slice of an agreed plan, prove it with a check that could catch a wrong fix, record the slice as done in the plan, and stop. This is the job under test in November 2026; the skill in `skills/develop/` may still describe the older, broader job ("deliver an agreed change with evidence").
+**Job.** Build the next unfinished slice of an agreed plan, prove it with a check that could catch a wrong fix, record the slice as done in the plan, and stop. This is the job under test in November 2026; `develop` was retired from the pack on 29 November 2026, so the `with` and `named` conditions need `--skill-path drafts/develop-v2/develop`.
 
 **Output.** Code and tests for one slice, the plan file updated, and a short report: the slice, the evidence, the next slice.
 

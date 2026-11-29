@@ -13,7 +13,7 @@ flowchart TD
   M --> W["project-wiki: system map, glossary,<br/>invariants, first ADRs"]
   W --> P["shape-change: plan ONE slice<br/>docs/plans/&lt;slice&gt;.md"]
   P --> S["statechart for any flow with states<br/>linked from the wiki"]
-  S --> D["develop: build the slice, prove it,<br/>mark it done, stop"]
+  S --> D["Build the slice, prove it,<br/>mark it done, stop (no skill)"]
   D --> R["review-change"]
   R -->|finding| D
   R --> C["Commit code + wiki + ADRs together"]
@@ -37,7 +37,7 @@ Who owns each step:
 | Plan one slice | `shape-change` (plan template) | One slice from the map | `docs/plans/<slice>.md` with decisions, open questions and slices with "done when" | Every "done when" is a check someone can run |
 | State model | statechart (personal) | A flow with states | A chart page, linked from the wiki | Every state and transition has a name |
 | Sharpen a prompt | `deepen-prompt` | A prompt you're about to hand to an agent | The same task with inputs and a check that could fail | Use it before long or delegated runs only |
-| Build | `develop` | The plan and one slice | Code, tests, evidence, the slice marked done | The slice's check passes at this revision |
+| Build | **No skill.** Ask for it by the convention below | The plan and one slice | Code, tests, evidence, the slice marked done | The slice's check passes at this revision |
 | Bug on the way | `diagnose` | A failure | The cause and a reproduction, then a fix if you asked | The reproduction passes |
 | Review | `review-change` | The diff and the plan | Findings with evidence | No findings left that you'd act on |
 | Tidy | `simplify-code` | Code that works but is hard to read | Same behavior, clearer code | The checks still pass |
@@ -54,7 +54,7 @@ Who owns each step:
 
 They stay current by habit, not machinery: commit docs with the code; keep counts and full file lists out of maps; supersede an ADR instead of editing it; add a new term to the glossary the day someone first says it. In trials, agents kept a committed wiki current in 20 runs out of 20 with nothing more.
 
-**How does a slice go from the plan to code? Is `develop` needed?** The minimum is a convention: the plan is a file, each slice has a "done when" check, and you say *"Build slice 2 of `docs/plans/register-agent.md`. Prove it, mark it done, stop."* The open question is whether `develop` does that better than an agent with no skill. A separate session is testing it ([develop-next-slice](#local_9e108990-0d83-40f1-a9d1-6132af911b5b)). Until it reports, use the convention: it works with or without `develop`.
+**How does a slice go from the plan to code? Is `develop` needed?** The minimum is a convention: the plan is a file, each slice has a "done when" check, and you say *"Build slice 2 of `docs/plans/register-agent.md`. Prove it, mark it done, stop."* `develop` did not do that better than an agent with no skill, so it was retired ([open decisions, part 9](../open-decisions.md)). Use the convention.
 
 **Which gaps does this expose?** See the ranked actions at the end.
 
@@ -94,7 +94,7 @@ Example feature: *"Show why an agent went offline."*
 1. **Merge `project-wiki` into the pack.** It already has evaluation cases. Without it, nothing in the pack writes the architecture, invariants or ADRs that every later step reads. *Action:* review the `skill/project-wiki` branch, run its cases against no skill, merge if it wins.
 2. **Give the whole-system breakdown an owner, but test first.** This is the biggest hole in the flow. *Action:* add an `eval/shape-change` case: "break a platform idea into ordered vertical slices, riskiest first, don't plan them." If `shape-change` fails it, add a short slice-map step to its exploration reference. Don't add a new skill.
 3. **Make `review-change` check a diff against the glossary, ADRs and statechart.** This is where drift gets caught. *Action:* finish the `eval/review-glossary-adr` case (a diff that contradicts an ADR or narrows a term), confirm it fails today, then change the skill.
-4. **Settle what `develop` is for.** *Action:* wait for [develop-next-slice](#local_9e108990-0d83-40f1-a9d1-6132af911b5b). If `develop` doesn't beat no skill at "build slice N, prove it, mark it done, stop," keep the convention and slim `develop` down or drop it.
+4. **Settle what `develop` is for.** *Done:* it did not beat no skill at "build slice N, prove it, mark it done, stop," so it was retired and the convention stays ([open decisions, part 9](../open-decisions.md)).
 5. **Name the plan's home and status.** `assets/plan.md` has no place for "done" or for where it's saved. *Action:* a case that builds a slice and checks the plan is marked done. If it fails, add a status column to the template.
 6. **Keep statecharts personal, linked from the wiki.** *Action:* one line in the `project-wiki` page guide: "link state models, don't copy them."
 7. **Write down the habits.** *Action:* add four lines to each app's `AGENTS.md`: commit docs with code; no counts or file lists in maps; supersede ADRs; add new terms to the glossary. Ship no script.
