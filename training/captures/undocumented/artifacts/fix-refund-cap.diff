@@ -1,0 +1,242 @@
+diff --git a/payment_service/app/api/v1/payments.py b/payment_service/app/api/v1/payments.py
+index 17262ff..3bf6d99 100644
+--- a/payment_service/app/api/v1/payments.py
++++ b/payment_service/app/api/v1/payments.py
+@@ -162,9 +162,11 @@ def create_refund(
+     db: Session = Depends(get_db),
+     payment_service: PaymentService = Depends(PaymentService),
+     current_user: User = Depends(get_current_user),
++    idempotency_key: str = Depends(idempotency_key_dependency),
+ ):
+     """
+     Create a refund for a specific payment. Users can only refund their own payments.
++    Requires an Idempotency-Key header so a retried request cannot refund twice.
+     """
+     # Check if payment exists and belongs to user
+     payment = (
+diff --git a/payment_service/services/payment.py b/payment_service/services/payment.py
+index b5d44dc..921e186 100644
+--- a/payment_service/services/payment.py
++++ b/payment_service/services/payment.py
+@@ -7,6 +7,7 @@ import stripe
+ 
+ # from services.analytics import analytics_service
+ from dotenv import load_dotenv
++from sqlalchemy import func
+ from sqlalchemy.orm import Session
+ 
+ from core.exceptions import GatewayError
+@@ -314,23 +315,42 @@ class PaymentService:
+ 
+     def create_refund(self, db: Session, payment, refund_request):
+         """Create a refund for a payment through the appropriate gateway."""
+-        from schemas.payment import RefundRequest
++        from db.models import Refund
++
++        # Lock the payment row so concurrent refunds for the same payment are
++        # checked one at a time. The lock is held until the pending refund row
++        # below is committed, so the next request counts it.
++        payment = (
++            db.query(Payment)
++            .filter(Payment.id == payment.id)
++            .with_for_update()
++            .populate_existing()
++            .one()
++        )
+ 
+-        # Determine refund amount
+-        refund_amount = (
+-            refund_request.amount if refund_request.amount else payment.amount
++        # Every refund that has not failed counts toward the payment amount,
++        # including pending ones whose gateway call has not finished.
++        already_refunded = (
++            db.query(func.coalesce(func.sum(Refund.amount), 0))
++            .filter(Refund.payment_id == payment.id, Refund.status != "failed")
++            .scalar()
+         )
++        remaining = payment.amount - already_refunded
+ 
+-        if refund_amount > payment.amount:
++        # No amount means "refund whatever is left".
++        refund_amount = refund_request.amount if refund_request.amount else remaining
++
++        if refund_amount <= 0 or refund_amount > remaining:
++            db.rollback()
+             raise GatewayError(
+-                detail="Refund amount cannot exceed payment amount",
++                detail=(
++                    "Refund amount exceeds the refundable balance "
++                    f"({remaining} of {payment.amount} remaining)"
++                ),
+                 gateway=payment.gateway,
+                 gateway_code="invalid_amount",
+             )
+ 
+-        # Create refund record
+-        from db.models import Refund
+-
+         refund = Refund(
+             payment_id=payment.id,
+             amount=refund_amount,
+diff --git a/payment_service/tests/conftest.py b/payment_service/tests/conftest.py
+new file mode 100644
+index 0000000..279a234
+--- /dev/null
++++ b/payment_service/tests/conftest.py
+@@ -0,0 +1,14 @@
++import os
++import sys
++import tempfile
++from pathlib import Path
++
++# The app reads DATABASE_URL at import time, so point it at a throwaway SQLite file first.
++_db_file = Path(tempfile.mkdtemp()) / "test.db"
++os.environ["DATABASE_URL"] = f"sqlite:///{_db_file.as_posix()}"
++os.environ.setdefault("SECRET_KEY", "test-secret")
++os.environ.setdefault("RAZORPAY_KEY_ID", "rzp_test")
++os.environ.setdefault("RAZORPAY_KEY_SECRET", "rzp_test_secret")
++os.environ.setdefault("STRIPE_API_SECRET_KEY", "sk_test")
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+diff --git a/payment_service/tests/test_refunds.py b/payment_service/tests/test_refunds.py
+new file mode 100644
+index 0000000..0794f48
+--- /dev/null
++++ b/payment_service/tests/test_refunds.py
+@@ -0,0 +1,136 @@
++import uuid
++from unittest.mock import MagicMock
++
++import pytest
++from fastapi.testclient import TestClient
++
++import services.payment as payment_module
++from app.main import app
++from core.security import User, get_current_user
++from db.base import Base, SessionLocal, engine
++from db.models import Payment, PaymentStatus, Refund
++
++USER_ID = "user_1"
++
++
++@pytest.fixture(autouse=True)
++def fresh_db():
++    Base.metadata.drop_all(bind=engine)
++    Base.metadata.create_all(bind=engine)
++    yield
++
++
++@pytest.fixture
++def razorpay(monkeypatch):
++    fake = MagicMock()
++    fake.order.payments.return_value = {"items": [{"id": "pay_X"}]}
++    counter = iter(range(1, 100))
++    fake.payment.refund.side_effect = lambda pid, body: {
++        "id": f"rfnd_{next(counter)}",
++        "status": "processed",
++    }
++    monkeypatch.setattr(payment_module, "razorpay_client", fake)
++    return fake
++
++
++@pytest.fixture
++def client():
++    app.dependency_overrides[get_current_user] = lambda: User(id=USER_ID)
++    yield TestClient(app)
++    app.dependency_overrides.clear()
++
++
++def make_payment(amount=100000):
++    db = SessionLocal()
++    payment = Payment(
++        user_id=USER_ID,
++        gateway="razorpay",
++        amount=amount,
++        currency="INR",
++        status=PaymentStatus.SUCCEEDED,
++        order_id=f"order_{uuid.uuid4().hex}",
++    )
++    db.add(payment)
++    db.commit()
++    payment_id = payment.id
++    db.close()
++    return payment_id
++
++
++def refund(client, payment_id, amount=None, key=None):
++    body = {} if amount is None else {"amount": amount}
++    return client.post(
++        f"/api/v1/payments/{payment_id}/refund",
++        json=body,
++        headers={"Idempotency-Key": key or uuid.uuid4().hex},
++    )
++
++
++def refunded_amounts(razorpay):
++    return [c.args[1]["amount"] for c in razorpay.payment.refund.call_args_list]
++
++
++def test_second_partial_refund_beyond_payment_is_rejected(client, razorpay):
++    payment_id = make_payment(100000)
++
++    assert refund(client, payment_id, 80000).status_code == 200
++    second = refund(client, payment_id, 80000)
++
++    assert second.status_code == 402
++    assert refunded_amounts(razorpay) == [80000]
++
++
++def test_partial_refunds_up_to_payment_amount_are_allowed(client, razorpay):
++    payment_id = make_payment(100000)
++
++    assert refund(client, payment_id, 60000).status_code == 200
++    assert refund(client, payment_id, 40000).status_code == 200
++    assert refund(client, payment_id, 1).status_code == 402
++    assert refunded_amounts(razorpay) == [60000, 40000]
++
++
++def test_failed_refund_does_not_count_toward_total(client, razorpay):
++    payment_id = make_payment(100000)
++    razorpay.payment.refund.side_effect = RuntimeError("gateway down")
++    assert refund(client, payment_id, 80000).status_code == 402
++
++    razorpay.payment.refund.side_effect = lambda pid, body: {
++        "id": "rfnd_ok",
++        "status": "processed",
++    }
++    assert refund(client, payment_id, 80000).status_code == 200
++
++
++def test_refund_without_amount_refunds_remaining_balance(client, razorpay):
++    payment_id = make_payment(100000)
++
++    assert refund(client, payment_id, 30000).status_code == 200
++    rest = refund(client, payment_id)
++
++    assert rest.status_code == 200
++    assert rest.json()["amount"] == 70000
++    assert refund(client, payment_id).status_code == 402
++    assert refunded_amounts(razorpay) == [30000, 70000]
++
++
++def test_refund_requires_idempotency_key(client, razorpay):
++    payment_id = make_payment()
++
++    response = client.post(
++        f"/api/v1/payments/{payment_id}/refund", json={"amount": 1000}
++    )
++
++    assert response.status_code in (400, 422)
++    razorpay.payment.refund.assert_not_called()
++
++
++def test_retry_with_same_idempotency_key_does_not_refund_again(client, razorpay):
++    payment_id = make_payment()
++
++    assert refund(client, payment_id, 80000, key="retry-1").status_code == 200
++    assert refund(client, payment_id, 80000, key="retry-1").status_code == 409
++
++    assert refunded_amounts(razorpay) == [80000]
++    db = SessionLocal()
++    assert db.query(Refund).filter(Refund.payment_id == payment_id).count() == 1
++    db.close()

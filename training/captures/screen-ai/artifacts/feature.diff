@@ -1,0 +1,370 @@
+diff --git a/backend/src/sessions/participant-projection.ts b/backend/src/sessions/participant-projection.ts
+index d5481ac..36ff472 100644
+--- a/backend/src/sessions/participant-projection.ts
++++ b/backend/src/sessions/participant-projection.ts
+@@ -59,7 +59,12 @@ export function participantSession(session: OwnedSession, liveConfigured = false
+     if (handsFree) result.hands_free_available = true;
+   }
+   const messages = records(session.messages ?? []).map(message => fields(message, ['role', 'text']));
+-  const answers = records(session.intake_answers ?? []).map(answer => fields(answer, ['answer_id', 'title', 'content', 'source_id', 'source_version', 'question_id', 'explanation']));
++  const answers = records(session.intake_answers ?? []).map(answer => {
++    const projected = fields(answer, ['answer_id', 'title', 'content', 'source_id', 'source_version', 'question_id', 'explanation']);
++    // Derived label only: the correction history and earlier wording stay server-side.
++    if (Array.isArray(answer.corrections) && answer.corrections.length > 0) projected.edited = true;
++    return projected;
++  });
+   result.messages = messages;
+   if (participantValuePresent(session.identity)) result.identity = fields(session.identity, ['kind', 'verified']);
+   if (participantValuePresent(session.assessment)) {
+diff --git a/backend/test/functional/report-account.test.ts b/backend/test/functional/report-account.test.ts
+index 6397020..c7de332 100644
+--- a/backend/test/functional/report-account.test.ts
++++ b/backend/test/functional/report-account.test.ts
+@@ -19,10 +19,10 @@ async function setup(language = 'en', audience = 'self', modality = 'text') {
+     respondent_role: audience === 'self' ? null : 'parent', mode: modality, consent: true })));
+   assert.ok(command.ok);
+   const session = engine.create(command.value, '2040-01-01T00:00:00Z');
+-  function input(text: string, correction = false) {
++  function input(text: string, correction = false, version?: number) {
+     const first = session.intake_answers[0];
+     const command = clinicalInputContract.validateJson(JSON.stringify({ input_id: randomUUID(), text, modality,
+-      ...(correction && first ? { correction_target: first.source_id, correction_version: first.source_version } : {}) }));
++      ...(correction && first ? { correction_target: first.source_id, correction_version: version ?? first.source_version } : {}) }));
+     assert.ok(command.ok); acceptInput(session, command.value);
+   }
+   function finish() {
+@@ -58,6 +58,33 @@ for (const [language, heading] of [['en', 'What you shared'], ['hi', 'आपन
+   });
+ }
+ 
++test('the participant projection marks only answers with an accepted correction as edited, without exposing history', async () => {
++  const hidden = ['corrections', 'original_text', 'current_source_id'];
++  const projectedAnswers = (session: object) => participantSession({ ...session }).intake_answers as Record<string, unknown>[];
++
++  const f = await setup(); f.input('FIRST_ACCOUNT'); f.input('SECOND_ACCOUNT');
++  for (const answer of projectedAnswers(f.session)) assert.ok(!Object.hasOwn(answer, 'edited'), 'uncorrected answer has no edited flag');
++
++  f.input('CORRECTED_FIRST', true);
++  assert.equal(f.session.intake_answers[0]!.corrections.length, 1);
++  const [corrected, untouched] = projectedAnswers(f.session);
++  assert.equal(corrected!.content, 'CORRECTED_FIRST');
++  assert.equal(corrected!.edited, true);
++  assert.ok(!Object.hasOwn(untouched!, 'edited'));
++  for (const answer of [corrected!, untouched!]) for (const name of hidden) assert.ok(!Object.hasOwn(answer, name), name);
++  assert.ok(!JSON.stringify(projectedAnswers(f.session)).includes('FIRST_ACCOUNT'), 'earlier wording stays off the browser');
++
++  const s = await setup(); s.input('TARGET_ACCOUNT'); s.input('OTHER_ACCOUNT');
++  // Any version other than the target's current one is a stale precondition (conversation.ts acceptInput).
++  s.input('STALE_EDIT', true, s.session.intake_answers[0]!.source_version + 1);
++  const conflicting = s.session.intake_answers.find(answer => answer.content === 'STALE_EDIT');
++  assert.equal(conflicting?.kind, 'update', 'stale edit is saved as a separate update entry');
++  assert.equal(s.session.intake_answers[0]!.corrections.length, 0);
++  const staleAnswers = projectedAnswers(s.session);
++  assert.equal(staleAnswers.length, 3);
++  for (const answer of staleAnswers) assert.ok(!Object.hasOwn(answer, 'edited'), String(answer.content));
++});
++
+ test('a voice account about a child remains attributed to the parent, not the child', async () => {
+   const f = await setup('en', 'caregiver', 'voice');
+   f.input('Fictional parent observation about school mornings.'); f.finish();
+diff --git a/docs/plans/edited-answer-label.md b/docs/plans/edited-answer-label.md
+new file mode 100644
+index 0000000..2118c89
+--- /dev/null
++++ b/docs/plans/edited-answer-label.md
+@@ -0,0 +1,62 @@
++# Plan: Show an "Edited" label on each saved answer the respondent has corrected
++
++Written against `codex/focus-gesture-handoff` (after `0f9aa87`). The [module map](../module-map.md) describes `937fd74`. Since then `participant-projection.ts`, `AssessmentSession.tsx` and `HandsFreeScreen.tsx` have changed, and the line references below were checked against the newer source.
++
++## Decisions
++
++| Decision | Choice | Source or reason |
++| --- | --- | --- |
++| What counts as edited | A saved answer whose current wording comes from an accepted **correction**, i.e. `corrections.length > 0` on the answer. | [Glossary: Correction, Current answer](../../GLOSSARY.md#words-and-their-interpretation). Both methods already record this: [conversation.ts:264](../../backend/src/sessions/conversation.ts), [legacy-session.ts:170](../../backend/src/sessions/legacy-session.ts). |
++| Draft changes before Send | Not edited. | Glossary: *Draft*. Only the submitted text becomes saved input. |
++| Stale correction (conflict) | The target answer is **not** marked as edited. The stale edit, which the code currently saves as a separate `update` entry, is not marked either. | [ADR 0010](../adr/0010-resolve-competing-corrections.md): the competing edit is not an accepted replacement. The plan does not touch the known gap. |
++| When the label appears | Only after the correction is saved and appears in the participant projection. It does not appear while the request is pending or unconfirmed. | Glossary: *Input receipt*. The label reflects saved state, not intent. |
++| What the browser receives | A derived `edited: true` flag. It never receives the `corrections` history, `original_text` or `current_source_id`. | Label only (user decision). This also keeps earlier wording off shared devices. |
++| Where it appears | On-screen saved answers only: the conversational chat history, the saved-answers list after **End without a report**, the hands-free answer list, and the retained-method review and update lists. | User decision. |
++| PDF / screening report | Deferred. | User decision. The report also has its own assembly path ([ADR 0004](../adr/0004-export-the-saved-conclusion.md)). |
++| Earlier wording | Not shown. | User decision. |
++| Translations | English is final. Hindi, Telugu and Arabic are drafts and need **native-speaker review** before release (see below). | User decision. |
++
++## Open questions
++
++- Native-speaker approval of the Hindi, Telugu and Arabic labels. The team's language reviewers decide. The answer changes only the catalog strings.
++
++## Approach
++
++**Backend: participant projection.** In [participant-projection.ts:62](../../backend/src/sessions/participant-projection.ts), add `edited: true` to an answer when its `corrections` array is non-empty, and omit the field otherwise. Derive it inside the projection and copy no new stored field. Both methods share the `Answer` shape ([legacy-types.ts:39](../../backend/src/sessions/legacy-types.ts)), so one change covers both. Saved sessions need no migration, because their `corrections` arrays already exist. Clients that ignore the new optional field are unaffected.
++
++**Browser type.** Add `edited?: boolean` to `intake_answers` in [api.ts:91](../../frontend/app/api.ts).
++
++**Copy.** Add an `edited` key to each catalog in [report-copy.ts](../../frontend/app/report-copy.ts) so the typed catalog checks cover it. Surfaces that read a different catalog (`i18n.ts`, `hands-free-copy.ts`) take the string from the same source rather than adding a separate translation.
++
++| Locale | Draft | Status |
++| --- | --- | --- |
++| en | Edited | Final |
++| hi | संपादित | **Needs native-speaker review** |
++| te | మార్చబడింది | **Needs native-speaker review** |
++| ar | معدَّلة (feminine, agreeing with إجابة) | **Needs native-speaker review** |
++
++**Rendering.** Show a small text label next to each saved answer that has `edited`. It is visible text, not colour or an icon alone, and it sits inside the answer's `<article>` so screen readers announce it with the answer. The existing "Edit answer N" button and its aria-label stay as they are. The label goes in these places:
++
++- [AssessmentSession.tsx:355–367](../../frontend/app/AssessmentSession.tsx): saved-answer branch (not the correction form), including long answers rendered through `SavedAnswer`. The same list serves the ended-without-summary view.
++- [HandsFreeScreen.tsx:148](../../frontend/app/HandsFreeScreen.tsx): answer list.
++- [LegacyUpdates.tsx:108](../../frontend/app/LegacyUpdates.tsx) and [ScreeningExperience.tsx:1052](../../frontend/app/ScreeningExperience.tsx): retained review and update lists.
++
++Follow [DESIGN.md](../../DESIGN.md) for styling, using a muted secondary text style.
++
++**Deliberately left out:** the PDF and report, earlier-wording disclosure, edit counts or timestamps, and any change to correction-conflict handling (ADR 0010 gap).
++
++## Slices
++
++1. **Projection flag.** ✅ **Done** (2026-11-29, on `codex/focus-gesture-handoff` after `3824a94`): test *the participant projection marks only answers with an accepted correction as edited, without exposing history* in `report-account.test.ts` passes, and failed before the projection change. The stale case uses a mismatched `correction_version` on an uncorrected answer, because an uncorrected answer's version changes only through a correction. Done when a backend test (next to the projection assertions in [report-account.test.ts](../../backend/test/functional/report-account.test.ts)) shows that:
++   - an uncorrected answer has no `edited`;
++   - an answer with an accepted correction has `edited: true` and no `corrections`, `original_text` or `current_source_id`;
++   - a stale-version correction leaves the target without `edited`, and the separately saved conflicting entry also has none.
++2. **Conversational and hands-free label.** ✅ **Done** (2026-11-29, on `codex/focus-gesture-handoff` after `3dbab3f`): test *the Edited label appears only after the projected answer carries edited, in chat and after ending* in `assessment-session.spec.ts` passes, and failed before the label was rendered. It holds the correction response to check the pending state. After review finding P3 (`f5df739`), the fixture's correction receipt carries the new wording but not `edited`, so the test also shows the saved wording without a label until the projection carries the flag (restored by reload). That revised test passes on its own (`--workers=1`, 2026-11-29); the full-suite run below predates the revision. Test *the hands-free answer list labels only answers the projection marks as edited* in `live-product.spec.ts` passes, and failed without the `HandsFreeScreen` change. Both suites pass in full (77 tests, `--workers=1`), and `npm run typecheck` passes. The `edited` key was added to all four `report-copy.ts` catalogs, so the label can render (slice 3 still verifies the language contract). The real-backend `assessment-conversational/lifecycle.spec.ts` was not run, because it needs `SCREENING_CI_MANIFEST` and `E2E_MAIL_SINK`. Done when Playwright tests (in [assessment-session.spec.ts](../../frontend/tests/assessment-session.spec.ts) / [assessment-conversational/lifecycle.spec.ts](../../frontend/tests/assessment-conversational/lifecycle.spec.ts)) show that:
++   - the label is absent before a correction;
++   - the label is absent while the correction is pending;
++   - the label is present after the projected answer carries `edited`, in both the active chat and the ended-without-summary list.
++3. **Retained surfaces and languages.** Done when [legacy-accessibility.spec.ts](../../frontend/tests/legacy-accessibility.spec.ts) shows the label on a corrected retained answer, and the language-contract type check passes with the new key in all four catalogs.
++
++## How we will know it works
++
++In the running app (local dev or the [native integration harness](../../frontend/scripts/start-e2e.mjs)), start an English screening and answer two questions. Edit the first answer and save it. Only the first answer shows **Edited**, and it still shows the label after a page reload (restored from the owned session). Repeat in Hindi to confirm the drafted label renders. Open the same answer in two tabs, save an edit in one, then save from the other. Neither the original answer nor the conflicting entry gains a label from the stale edit. Record route, viewport, language and appearance for any screenshots per [frontend/AGENTS.md](../../frontend/AGENTS.md).
+diff --git a/frontend/app/AssessmentSession.module.css b/frontend/app/AssessmentSession.module.css
+index fe1e02f..8ccf5da 100644
+--- a/frontend/app/AssessmentSession.module.css
++++ b/frontend/app/AssessmentSession.module.css
+@@ -59,6 +59,7 @@
+ .conversation .correcting textarea { min-height: 180px; max-height: 45dvh; font-size: 16px; line-height: 1.55; resize: vertical; }
+ .correcting :global(.answer-actions) { margin-block-start: 10px; }
+ .savedAnswers { margin-block-start: 24px; }
++.edited { display: block; margin-block-start: 4px; font-size: 14px; color: var(--muted); }
+ @media (max-height: 540px) {
+   .conversation > .dock { max-height: 100%; overflow-y: auto; margin-inline: -2px; padding-inline: 2px; }
+   .conversation :global(.assessment-chat-composer) textarea { max-height: calc(1lh + 19px); }
+diff --git a/frontend/app/AssessmentSession.tsx b/frontend/app/AssessmentSession.tsx
+index f9b281b..50c6664 100644
+--- a/frontend/app/AssessmentSession.tsx
++++ b/frontend/app/AssessmentSession.tsx
+@@ -357,6 +357,7 @@ export default function AssessmentSession({ session, draft, onDraft, controller,
+               (answer.content.length > 240 || answer.content.split('\n', 5).length === 5)
+               ? <SavedAnswer text={answer.content} labels={t} />
+               : <p className="preserve">{answer.content}</p>}
++            {answer.edited && <small className={styles.edited}>{c.edited}</small>}
+             {!ending && !session.report && answer.source_id && index < savedAnswers.length && (!ended || session.allowed_actions.includes('edit_answer')) &&
+               !pending.some(request => request.id === answer.source_id || 'correction_target' in request.body && request.body.correction_target === answer.source_id) &&
+               <button className="quiet" aria-label={interpolate(c.editAnswer, { position: index + 1 })} disabled={editing !== null || recording}
+diff --git a/frontend/app/HandsFreeScreen.module.css b/frontend/app/HandsFreeScreen.module.css
+index ef1f762..d9df604 100644
+--- a/frontend/app/HandsFreeScreen.module.css
++++ b/frontend/app/HandsFreeScreen.module.css
+@@ -12,6 +12,7 @@
+ .history { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px; background: var(--soft); }
+ .history h2, .history p { width: fit-content; max-width: 94%; margin: 0 0 14px; padding: 12px 17px; border-radius: 5px 19px 19px;
+   color: var(--ink); background: var(--surface); font: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
++.history .edited { display: block; margin-block-start: 4px; text-align: end; font-size: 14px; color: var(--muted); }
+ .history .answer { margin-inline-start: auto; border-radius: 19px 19px 5px; background: var(--selected); }
+ .compact { position: relative; display: flex; align-items: center; gap: 14px; padding: 22px 18px 14px; border-top: 1px solid var(--line); }
+ .grip { position: absolute; inset: 0 auto auto calc(50% - 36px); width: 72px; height: 44px; cursor: grab; touch-action: none; user-select: none; }
+diff --git a/frontend/app/HandsFreeScreen.tsx b/frontend/app/HandsFreeScreen.tsx
+index 461fbcc..fc87cd6 100644
+--- a/frontend/app/HandsFreeScreen.tsx
++++ b/frontend/app/HandsFreeScreen.tsx
+@@ -4,6 +4,7 @@ import type { Session } from './api';
+ import type { useLiveVoice } from './useLiveVoice';
+ import { translation } from './i18n';
+ import { handsFreeCopy } from './hands-free-copy';
++import { reportCopy } from './report-copy';
+ import LiveFace, { type FaceActivity } from './LiveFace';
+ import styles from './HandsFreeScreen.module.css';
+ 
+@@ -28,7 +29,7 @@ function Caption({ text, label }: { text: string; label: string }) {
+ }
+ 
+ export default function HandsFreeScreen({ session, live, playing, volume, onClose }: Props) {
+-  const copy = handsFreeCopy(session.language);
++  const copy = handsFreeCopy(session.language), edited = reportCopy(session.language).edited;
+   const dialog = useRef<HTMLDialogElement>(null), field = useRef<HTMLDivElement>(null);
+   const small = useRef<HTMLSpanElement>(null), large = useRef<HTMLSpanElement>(null);
+   const face = useRef<HTMLButtonElement>(null), expanded = useRef<HTMLDivElement>(null);
+@@ -145,7 +146,8 @@ export default function HandsFreeScreen({ session, live, playing, volume, onClos
+     <div className={styles.field} ref={field} data-view={focus ? 'focus' : 'thread'}>
+       <div className={styles.thread} inert={focus} aria-hidden={focus}>
+         <div ref={history} className={styles.history} aria-label={copy.conversation} tabIndex={0}>
+-          {session.intake_answers?.map((a, i) => <div key={a.source_id ?? i}><p>{a.title}</p><p className={styles.answer}>{a.content}</p></div>)}
++          {session.intake_answers?.map((a, i) => <div key={a.source_id ?? i}><p>{a.title}</p><p className={styles.answer}>{a.content}</p>
++            {a.edited && <small className={styles.edited}>{edited}</small>}</div>)}
+           {session.pending_interaction && <h2>{session.prompt}</h2>}
+         </div>
+         <div className={styles.compact}><span ref={small} className={styles.small} />
+diff --git a/frontend/app/api.ts b/frontend/app/api.ts
+index efa5a3e..d819b29 100644
+--- a/frontend/app/api.ts
++++ b/frontend/app/api.ts
+@@ -89,7 +89,7 @@ export type Session = {
+   state: string;
+   messages: { role: string; text: string }[];
+   intake_answers?: { answer_id?: string; title: string; content: string; source_id?: string; source_version?: number;
+-    question_id?: string; explanation?: string }[];
++    question_id?: string; explanation?: string; edited?: boolean }[];
+   prompt: string;
+   allowed_actions: string[];
+   processing_status: string;
+diff --git a/frontend/app/report-copy.ts b/frontend/app/report-copy.ts
+index f39b5d2..d3bd3d0 100644
+--- a/frontend/app/report-copy.ts
++++ b/frontend/app/report-copy.ts
+@@ -29,7 +29,7 @@ const copy = defineLocaleCopy({
+     guidance: 'Please review this guidance', conversation: 'Your conversation', complete: 'Your conversation is complete', failed: 'We couldn’t complete this step. Your answers are saved.',
+     terminalFailure: 'We couldn’t complete this screening and cannot retry this step. Your answers remain visible here. You can start a new screening; these answers and any draft will not carry over.',
+     sending: 'Sending…', thinking: 'Saved. Reviewing your answers…', preparing: 'Preparing your report…',
+-    correct: 'Correct this answer', editAnswer: 'Edit answer {position}', edit: 'Edit', add: 'Add information', write: 'Write in your own words…', update: 'Add an update or correction…', sendCopy: 'Send a copy',
++    correct: 'Correct this answer', editAnswer: 'Edit answer {position}', edit: 'Edit', edited: 'Edited', add: 'Add information', write: 'Write in your own words…', update: 'Add an update or correction…', sendCopy: 'Send a copy',
+     receipt: 'We couldn’t confirm this was saved. Your words are still here.', retrySending: 'Retry sending', earlier: 'This earlier session saved an intake summary. Start a new screening for a report with findings and next steps.',
+     professional: 'Professional review', priority: 'Assessment priority {position}', observations: 'Reported observations', limits: 'Limits and alternatives', further: 'Further assessment', requirements: 'Evidence against the relevant requirements', supporting: 'Supporting', contradicting: 'Contradicting', unknown: 'Not established', references: 'Source references', ageMonths: '{months} months',
+   },
+@@ -60,7 +60,7 @@ const copy = defineLocaleCopy({
+     guidance: 'कृपया यह मार्गदर्शन पढ़ें', conversation: 'आपकी बातचीत', complete: 'आपकी बातचीत पूरी हो गई है', failed: 'यह चरण पूरा नहीं हो सका। आपके उत्तर सुरक्षित हैं।',
+     terminalFailure: 'यह स्क्रीनिंग पूरी नहीं हो सकी और इस चरण की दोबारा कोशिश नहीं की जा सकती। आपके उत्तर यहाँ दिखाई देते रहेंगे। आप नई स्क्रीनिंग शुरू कर सकते हैं; ये उत्तर और कोई भी ड्राफ़्ट उसमें शामिल नहीं होंगे।',
+     sending: 'भेजा जा रहा है…', thinking: 'उत्तर सहेजे गए हैं। उनकी समीक्षा हो रही है…', preparing: 'आपकी रिपोर्ट तैयार हो रही है…',
+-    correct: 'इस उत्तर को सुधारें', editAnswer: 'उत्तर संपादित करें {position}', edit: 'संपादित करें', add: 'जानकारी जोड़ें', write: 'अपने शब्दों में लिखें…', update: 'जानकारी या सुधार जोड़ें…', sendCopy: 'एक प्रति भेजें',
++    correct: 'इस उत्तर को सुधारें', editAnswer: 'उत्तर संपादित करें {position}', edit: 'संपादित करें', edited: 'संपादित', add: 'जानकारी जोड़ें', write: 'अपने शब्दों में लिखें…', update: 'जानकारी या सुधार जोड़ें…', sendCopy: 'एक प्रति भेजें',
+     receipt: 'सहेजे जाने की पुष्टि नहीं हो सकी। आपके शब्द यहाँ सुरक्षित हैं।', retrySending: 'फिर भेजें', earlier: 'इस पुराने सत्र में प्रारंभिक सारांश सहेजा गया था। निष्कर्ष और अगले कदम वाली रिपोर्ट के लिए नई स्क्रीनिंग शुरू करें।',
+     professional: 'पेशेवर समीक्षा', priority: 'आकलन की प्राथमिकता {position}', observations: 'बताए गए अवलोकन', limits: 'सीमाएँ और अन्य संभावनाएँ', further: 'आगे का आकलन', requirements: 'संबंधित आवश्यकताओं के आधार पर साक्ष्य', supporting: 'समर्थन करने वाला', contradicting: 'विरोधी', unknown: 'स्थापित नहीं', references: 'स्रोत संदर्भ', ageMonths: '{months} महीने',
+   },
+@@ -91,7 +91,7 @@ const copy = defineLocaleCopy({
+     guidance: 'దయచేసి ఈ మార్గదర్శకాన్ని చూడండి', conversation: 'మీ సంభాషణ', complete: 'మీ సంభాషణ పూర్తయింది', failed: 'ఈ దశను పూర్తి చేయలేకపోయాము. మీ సమాధానాలు సేవ్ అయ్యాయి.',
+     terminalFailure: 'ఈ స్క్రీనింగ్‌ను పూర్తి చేయలేకపోయాము. ఈ దశను మళ్లీ ప్రయత్నించలేము. మీ సమాధానాలు ఇక్కడ కనిపిస్తాయి. మీరు కొత్త స్క్రీనింగ్‌ను ప్రారంభించవచ్చు; ఈ సమాధానాలు మరియు ఏ డ్రాఫ్ట్ కూడా కొత్త స్క్రీనింగ్‌లో చేరవు.',
+     sending: 'పంపుతున్నాము…', thinking: 'సేవ్ అయ్యాయి. మీ సమాధానాలను సమీక్షిస్తున్నాము…', preparing: 'మీ నివేదిక సిద్ధం చేస్తున్నాము…',
+-    correct: 'ఈ సమాధానం సరిచేయండి', editAnswer: 'సమాధానం మార్చండి {position}', edit: 'మార్చండి', add: 'వివరాలు జోడించండి', write: 'మీ మాటల్లో రాయండి…', update: 'వివరాలు లేదా సవరణ జోడించండి…', sendCopy: 'ఒక కాపీ పంపండి',
++    correct: 'ఈ సమాధానం సరిచేయండి', editAnswer: 'సమాధానం మార్చండి {position}', edit: 'మార్చండి', edited: 'మార్చబడింది', add: 'వివరాలు జోడించండి', write: 'మీ మాటల్లో రాయండి…', update: 'వివరాలు లేదా సవరణ జోడించండి…', sendCopy: 'ఒక కాపీ పంపండి',
+     receipt: 'సేవ్ అయినట్లు నిర్ధారించలేకపోయాము. మీ మాటలు ఇక్కడే ఉన్నాయి.', retrySending: 'మళ్లీ పంపండి', earlier: 'ఈ పాత సెషన్‌లో ప్రారంభ సారాంశం సేవ్ అయింది. ఫలితాలు మరియు తదుపరి చర్యలతో నివేదిక కోసం కొత్త స్క్రీనింగ్ ప్రారంభించండి.',
+     professional: 'నిపుణుల సమీక్ష', priority: 'అంచనా ప్రాధాన్యత {position}', observations: 'తెలిపిన పరిశీలనలు', limits: 'పరిమితులు మరియు ఇతర అవకాశాలు', further: 'తదుపరి అంచనా', requirements: 'సంబంధిత అవసరాలపై ఆధారాలు', supporting: 'మద్దతు ఇచ్చేవి', contradicting: 'విరుద్ధమైనవి', unknown: 'నిర్ధారణ కాలేదు', references: 'మూల సూచనలు', ageMonths: '{months} నెలలు',
+   },
+@@ -122,7 +122,7 @@ const copy = defineLocaleCopy({
+     guidance: 'يرجى مراجعة هذه الإرشادات', conversation: 'محادثتك', complete: 'اكتملت محادثتك', failed: 'تعذر إكمال هذه الخطوة. إجاباتك محفوظة.',
+     terminalFailure: 'تعذر إكمال هذا الفحص ولا يمكن إعادة محاولة هذه الخطوة. تبقى إجاباتك ظاهرة هنا. يمكنك بدء فحص جديد؛ لن تنتقل إليه هذه الإجابات أو أي مسودة.',
+     sending: 'جارٍ الإرسال…', thinking: 'حُفظت إجاباتك. جارٍ مراجعتها…', preparing: 'جارٍ إعداد تقريرك…',
+-    correct: 'تصحيح هذه الإجابة', editAnswer: 'تعديل الإجابة {position}', edit: 'تعديل', add: 'إضافة معلومات', write: 'اكتب بكلماتك…', update: 'أضف معلومات أو تصحيحًا…', sendCopy: 'إرسال نسخة',
++    correct: 'تصحيح هذه الإجابة', editAnswer: 'تعديل الإجابة {position}', edit: 'تعديل', edited: 'معدَّلة', add: 'إضافة معلومات', write: 'اكتب بكلماتك…', update: 'أضف معلومات أو تصحيحًا…', sendCopy: 'إرسال نسخة',
+     receipt: 'تعذر تأكيد الحفظ. كلماتك ما زالت هنا.', retrySending: 'إعادة الإرسال', earlier: 'حفظت هذه الجلسة السابقة ملخصًا أوليًا. ابدأ فحصًا جديدًا للحصول على تقرير بالنتائج والخطوات التالية.',
+     professional: 'مراجعة مهنية', priority: 'أولوية التقييم {position}', observations: 'الملاحظات المُبلغ عنها', limits: 'القيود والاحتمالات الأخرى', further: 'تقييم إضافي', requirements: 'الأدلة المتعلقة بالمتطلبات ذات الصلة', supporting: 'مؤيد', contradicting: 'متناقض', unknown: 'غير مثبت', references: 'مراجع المصادر', ageMonths: '{months} أشهر',
+   },
+diff --git a/frontend/tests/assessment-session.spec.ts b/frontend/tests/assessment-session.spec.ts
+index 3bb4f87..ffe1f84 100644
+--- a/frontend/tests/assessment-session.spec.ts
++++ b/frontend/tests/assessment-session.spec.ts
+@@ -754,3 +754,68 @@ for (const safety of [false, true]) {
+     expect(input).not.toHaveProperty('correction_target');
+   });
+ }
++
++test('the Edited label appears only after the projected answer carries edited, in chat and after ending', async ({ page }, testInfo) => {
++  let current = queued(initial(), { input_id: 'first', text: 'Homework takes hours.' });
++  current = { ...queued(current, { input_id: 'second', text: 'Mornings are calm.' }), state: 'active', prompt: 'What helps?',
++    allowed_actions: ['message', 'edit_answer', 'stop', 'end_without_summary'],
++    assessment_status: { ...current.assessment_status!, inquiry_policy: 'conversational-screening-v1', input_revision: 2,
++      processed_input_revision: 2, pending_input: false, report_work: { status: 'idle' } } };
++  let release!: () => void;
++  const held = new Promise<void>(resolve => { release = resolve; });
++  await page.route('**/api/sessions/assessment-session/inputs', async route => {
++    const input = route.request().postDataJSON() as ClinicalInput;
++    await held;
++    // The receipt's projection carries the new wording but not the flag, so a label inferred client-side would show here.
++    current = { ...current, revision: current.revision + 1, intake_answers: current.intake_answers!.map(answer =>
++      answer.source_id === input.correction_target ? { ...answer, content: input.text, source_version: 2 } : answer) };
++    return route.fulfill({ status: 202, json: saved(current, input) });
++  });
++  await page.route('**/api/sessions/assessment-session/actions', route => {
++    const action = route.request().postDataJSON();
++    current = { ...current, revision: current.revision + 1, state: 'stopped', allowed_actions: [],
++      assessment_status: { ...current.assessment_status!, exploration: 'ended', report_intent: 'declined', report_work: { status: 'declined' } } };
++    return route.fulfill({ json: { ...current, input_receipt: { saved: true, input_id: action.action_id, revision: current.revision,
++      input_revision: current.assessment_status!.input_revision } } });
++  });
++  await setup(page, () => current);
++  const answers = page.locator('article.message.user');
++  const edited = reportCopy('en').edited;
++  const label = page.getByText(edited, { exact: true });
++  await expect(answers).toHaveCount(2);
++  await expect(label).toHaveCount(0);
++
++  await page.getByRole('button', { name: 'Edit answer 1', exact: true }).click();
++  await page.getByLabel('Correct this answer', { exact: true }).fill('Homework takes minutes.');
++  await page.getByRole('button', { name: 'Save correction', exact: true }).click();
++  // Pending: the request is held, so the answer stays in the read-only correction form.
++  const field = answers.nth(0).getByLabel('Correct this answer', { exact: true });
++  await expect(field).toHaveJSProperty('readOnly', true);
++  await expect(field).toHaveValue('Homework takes minutes.');
++  await expect(answers.nth(0).getByRole('button', { name: 'Save correction', exact: true })).toBeDisabled();
++  await expect(label).toHaveCount(0);
++
++  // Saved, with the new wording shown as a saved answer, but the projection has no flag yet: still no label.
++  release();
++  await expect(field).toHaveCount(0);
++  await expect(answers.nth(0).locator('p.preserve')).toHaveText('Homework takes minutes.');
++  await expect(label).toHaveCount(0);
++
++  // Once the projection carries edited (restored here by reloading), only that answer shows the label.
++  current = { ...current, intake_answers: current.intake_answers!.map((answer, index) => index === 0 ? { ...answer, edited: true } : answer) };
++  await page.reload();
++  await page.getByRole('button', { name: 'Resume screening', exact: true }).click();
++  await expect(answers).toHaveCount(2);
++  await expect(answers.nth(0).getByText(edited, { exact: true })).toBeVisible();
++  await expect(answers.nth(1).getByText(edited, { exact: true })).toHaveCount(0);
++  await expect(label).toHaveCount(1);
++  await page.screenshot({ path: testInfo.outputPath('edited-label-chat.png'), style: 'nextjs-portal { display: none }' });
++
++  await page.getByRole('button', { name: reportCopy('en').end, exact: true }).click();
++  await page.getByRole('dialog').getByRole('button', { name: reportCopy('en').endWithoutReport, exact: true }).click();
++  await expect(page.getByRole('heading', { name: 'Screening ended', exact: true })).toBeVisible();
++  await expect(answers).toHaveCount(2);
++  await expect(answers.nth(0)).toContainText('Homework takes minutes.');
++  await expect(answers.nth(0).getByText(edited, { exact: true })).toBeVisible();
++  await expect(label).toHaveCount(1);
++});
+diff --git a/frontend/tests/live-product.spec.ts b/frontend/tests/live-product.spec.ts
+index cdfca7c..b25f9ac 100644
+--- a/frontend/tests/live-product.spec.ts
++++ b/frontend/tests/live-product.spec.ts
+@@ -19,7 +19,7 @@ const words = {
+   ar: ['فقط في صباح المدرسة.', 'بدأ الشهر الماضي.'],
+ };
+ 
+-async function setup(page: Page, language: Locale = 'en', options: { handsFree?: boolean; capability?: boolean; endpoint?: boolean; unsupported?: boolean; nativeMic?: boolean } = {}) {
++async function setup(page: Page, language: Locale = 'en', options: { handsFree?: boolean; capability?: boolean; endpoint?: boolean; unsupported?: boolean; nativeMic?: boolean; answers?: Session['intake_answers'] } = {}) {
+   const t = translation(language);
+   const c = reportCopy(language);
+   await page.addInitScript(installMedia, { unsupported: options.unsupported ?? false, nativeMic: options.nativeMic });
+@@ -30,7 +30,7 @@ async function setup(page: Page, language: Locale = 'en', options: { handsFree?:
+   let current: Session = {
+     id: 'live-product', revision: 1, audience: 'self', language, state: 'active',
+     method_version: 'general-agent-v2', live_voice_available: options.capability ?? true, hands_free_available: options.handsFree,
+-    messages: [], intake_answers: [], prompt: prompts[language][turn],
++    messages: [], intake_answers: options.answers ?? [], prompt: prompts[language][turn],
+     pending_interaction: { id: 'question-0', type: 'history_question', text: prompts[language][turn], options: [] },
+     allowed_actions: ['message', 'stop', 'end_without_summary'], processing_status: 'completed',
+     assessment_status: { input_revision: 0, processed_input_revision: 0, pending_input: false,
+@@ -1138,3 +1138,17 @@ declare global {
+       marker(): string; marked(id: string, end: number): void; propose(offset?: number): void; acknowledge(): void };
+   }
+ }
++
++test('the hands-free answer list labels only answers the projection marks as edited', async ({ page }) => {
++  const f = await setup(page, 'en', { handsFree: true, answers: [
++    { source_id: 'a1', title: 'What have you noticed?', content: 'Only on school mornings.', edited: true },
++    { source_id: 'a2', title: 'When did it start?', content: 'It started last month.' }] });
++  await installHandsFreePeer(page, true);
++  await f.button('Start hands-free Live').click();
++  await f.button('Start listening').click();
++  const history = page.getByRole('dialog').getByLabel('Conversation', { exact: true });
++  const entries = history.locator(':scope > div');
++  await expect(entries).toHaveCount(2);
++  await expect(entries.nth(0).getByText(f.c.edited, { exact: true })).toBeVisible();
++  await expect(entries.nth(1).getByText(f.c.edited, { exact: true })).toHaveCount(0);
++});

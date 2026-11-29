@@ -1,0 +1,522 @@
+[
+  {
+    "id": "setup",
+    "stage": "setup",
+    "clone": {
+      "source": "<home>/repos-v2/screen-ai (read only; never modified)",
+      "target": "<home>/repos/skills-video/sandboxes/screen-ai",
+      "command": "git clone --no-hardlinks <home>/repos-v2/screen-ai <home>/repos/skills-video/sandboxes/screen-ai && git remote remove origin",
+      "clone_commit": "0f9aa87 Keep question text clear of the companion during the Focus gesture",
+      "branch": "codex/focus-gesture-handoff (the original's checked-out branch; no remote)"
+    },
+    "docs_layer": {
+      "commit": "ca9fbd8 Add documentation layer (glossary, module map, ADRs) from working copy",
+      "why": "In the original, AGENTS.md, GLOSSARY.md, docs/module-map.md and docs/adr/ are untracked, and README.md and docs/README.md have uncommitted edits that link to them. A plain clone has none of the documentation the scenario depends on. The module map describes develop at 937fd74 (HEAD~1 of the clone), so the docs match the committed code.",
+      "how": "Copied the four untracked doc paths byte-for-byte and applied the uncommitted diff for README.md and docs/README.md only (read with git --no-optional-locks diff, so the original's index was not touched). Dropped two docs/README.md rows that link to untracked plans/verification folders not copied. No uncommitted code, prototypes, .claude/ settings, debug.log or .env files were copied. All local links in the copied docs resolve."
+    },
+    "install": {
+      "commit": "55a26d5 Install skills pack",
+      "command": "npx -y skills add capableguptadotcom/skills --copy --agent claude-code codex -y",
+      "output_trimmed": "Installation complete. Installed 8 skills: develop, diagnose, handoff, research, review-change, shape-change, simplify-code, simulate-discussion (copied) -> .claude/skills/<name> and .agents/skills/<name>. skills-lock.json written.",
+      "pack_revision": "origin/main 7e376d1; installed SKILL.md trees for develop, diagnose, review-change, shape-change and simplify-code are byte-identical to origin/main (diff -rq).",
+      "skill_feedback": "Not installed by the CLI (it is maintainer-only); a global copy exists in ~/.claude/skills and was never invoked.",
+      "project_wiki": {
+        "attempted": "npx -y skills add https://github.com/capableguptadotcom/skills/tree/skill/project-wiki --skill project-wiki --copy --agent claude-code codex -y",
+        "result": "Failed: 'Remote branch skill not found in upstream origin' (the CLI splits the branch name skill/project-wiki at the slash).",
+        "fallback": "git -C <home>/repos/skills archive skill/project-wiki skills/project-wiki, copied into .claude/skills/project-wiki and .agents/skills/project-wiki. Branch revision 0083f91. Not recorded in skills-lock.json."
+      },
+      "other_skills_present": "The clone already tracks .agents/skills/verify-screening-worker-fences (Codex only). User-level Claude Code plugins and synced skills were present in the host and visible to every session; none was invoked."
+    },
+    "dependencies": {
+      "backend": "npm ci (Node 22.14.0): ok, 0 vulnerabilities",
+      "frontend": "npm ci: ok; Playwright 1.63.0 with already-installed Chromium",
+      "env": "No API keys, database URL or provider settings were set or read. No .env file was opened."
+    },
+    "baseline_tests": {
+      "backend": {
+        "command": "cd backend && npm test",
+        "tail": "# tests 1621\n# pass 1619\n# fail 1\n# cancelled 1",
+        "result": "pass except 2 environment failures: report-material.test (Arabic PDF check needs Python module 'bidi', not installed) and voice-realtime.test outbound narration WebSocket (cancelled: 'Promise resolution is still pending but the event loop has already resolved'). Both stayed the same throughout."
+      },
+      "frontend": {
+        "command": "npm run typecheck && npx playwright test tests/assessment-session.spec.ts",
+        "tail": "24 passed (50.6s)",
+        "result": "pass"
+      },
+      "not_run": "assessment-conversational/* (needs SCREENING_CI_MANIFEST, E2E_MAIL_SINK and an owned PostgreSQL), backend parity compare, docker image smoke."
+    },
+    "feature": {
+      "request": "Show an 'Edited' label on each saved answer the respondent has corrected, so they can see at a glance which answers they changed.",
+      "slug": "edited-answer-label",
+      "why_this_feature": [
+        "Touches glossary terms (Correction, Current answer, Source event, Draft, Input receipt, Correction conflict) and ADR 0010 (competing corrections): the docs settle what 'edited' means and what must not count.",
+        "User-visible label plus a backend rule (the participant projection decides which answers are edited and must not leak correction history).",
+        "Buildable and testable offline: the projection is a pure function with existing functional tests; the UI has Playwright tests with mocked API responses.",
+        "Not clinical: no question wording, conclusions or danger handling change. Copy is needed in en/hi/te/ar, which the module map's language section covers.",
+        "Checked that nothing like it exists: no 'Edited' marker in frontend/app (only an 'Answer updated.' toast)."
+      ],
+      "rejected": [
+        "A correction-time timestamp (adds localized date formatting, more than 2 slices)",
+        "A per-answer correction limit (a new product rule nobody asked for)"
+      ]
+    },
+    "totals": {
+      "cost_usd": 7.589,
+      "agent_duration_s": 2304.3,
+      "wall_s": 2318,
+      "skills_loaded_by_step": {
+        "01-why-question": [
+          "project-wiki"
+        ],
+        "02-plan": [
+          "shape-change"
+        ],
+        "02b-plan-answers": [],
+        "03-develop-slice1": [
+          "develop"
+        ],
+        "03b-develop-slice2": [
+          "develop"
+        ],
+        "04-review-change": [
+          "review-change"
+        ],
+        "05-fix-finding": [
+          "develop"
+        ],
+        "06-wiki-update": [
+          "project-wiki"
+        ],
+        "07-diagnose": [
+          "diagnose"
+        ],
+        "08-simplify-code": [
+          "simplify-code"
+        ]
+      },
+      "final_head": "374e61b simplify-code",
+      "diff_base": "55a26d5 Install skills pack",
+      "diff_stat": "11 files changed, 190 insertions(+), 12 deletions(-)",
+      "steps": 10,
+      "distinct_sessions": 8
+    }
+  },
+  {
+    "id": "01-why-question",
+    "stage": "why-question (project-wiki)",
+    "prompt": "Why does a screening allow only one respondent?",
+    "session": "new",
+    "session_id": "2e4185b9-7b5e-4203-a81c-537f9d7ff248",
+    "skill_loaded": [
+      "project-wiki"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Grep": 2,
+      "Read": 3,
+      "Bash": 1
+    },
+    "docs_read": [
+      "docs/adr/README.md",
+      "docs/adr/0007-one-respondent-per-screening.md",
+      "docs/module-map.md"
+    ],
+    "files_changed": [],
+    "commit": null,
+    "duration_s": 26.2,
+    "wall_s": 28,
+    "cost_usd": 0.2866,
+    "num_turns": 9,
+    "final_text": "It's a deliberate product decision, recorded in [ADR 0007: Keep one respondent's account per screening](docs/adr/0007-one-respondent-per-screening.md).\n\n**The reason is attribution.** A screening has one respondent, one subject and its own consent. Every answer, correction and conclusion has to trace back to the person who supplied that account. A parent and a teacher can describe the same child quite differently, so the ADR has each of them complete a separate screening. Even when two screenings have matching details about the subject, that doesn't permit merging one account into the other. The [glossary](GLOSSARY.md) says the same in its definition of a screening, and it adds that a parent passing on a teacher's observation is still the only respondent.\n\nThe consent definition explains why consent is per screening. Consent is \"the respondent's acceptance of the notice explaining how their words may be used in this screening.\" A second person's words wouldn't be covered by the first person's acceptance.\n\n**The code doesn't fully enforce this yet:**\n- **Retries and new starts look the same.** Creating a screening also handles retries. If the browser still holds an owner cookie, the same setup returns the existing screening and a different setup is rejected as a conflict. Two children of the same age can have identical setup values, so on a shared browser a genuine second screening can come back as the old one. The ADR says the server needs some way to tell a new start from a retry. Sources: `backend/src/sessions/postgres-sessions.ts` and `frontend/tests/entry-recovery-ux.spec.ts`.\n- **The restart test is mocked.** The [module map](docs/module-map.md) lists this under \"Product gaps\": the browser's language-change test fakes a successful restart. It also says nothing has decided which screenings should appear in the history picker on a shared device ([ADR 0009](docs/adr/0009-choose-a-saved-screening.md)).\n\nThe ADR gives the attribution reason but doesn't say who approved the decision or when, so that's unknown. My sources were the ADRs, the glossary and the module map. The module map describes `develop` at `937fd74`, while this branch is at `55a26d5`, and I didn't re-check the cited source files against it or run anything. I didn't change any files.",
+    "key_excerpts": [
+      "It's a deliberate product decision, recorded in [ADR 0007: Keep one respondent's account per screening](docs/adr/0007-one-respondent-per-screening.md).",
+      "**The code doesn't fully enforce this yet:**\n- **Retries and new starts look the same.** Creating a screening also handles retries.",
+      "The ADR gives the attribution reason but doesn't say who approved the decision or when, so that's unknown.",
+      "I didn't change any files."
+    ],
+    "tests": null,
+    "notes": "Answered from ADR 0007 first, then the glossary (via a Grep over *.md) and the module map's product-gaps table. Wrote no files (git status clean, no Edit/Write calls). Separated the documented reason from the known enforcement gap, said 'unknown' for approver/date, and flagged that the module map describes 937fd74, not HEAD."
+  },
+  {
+    "id": "02-plan",
+    "stage": "plan (shape-change) - first turn",
+    "prompt": "Plan showing an 'Edited' label on each saved answer the respondent has corrected, so they can see at a glance which answers they changed. Read the glossary, the module map and the decision records first. Grill me only on what they don't answer. Save the plan to docs/plans/edited-answer-label.md.",
+    "session": "new",
+    "session_id": "6a345442-6fcc-4fda-9d5e-c6a6fbafd6b0",
+    "skill_loaded": [
+      "shape-change"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Read": 8,
+      "Grep": 6,
+      "Bash": 1
+    },
+    "docs_read": [
+      "GLOSSARY.md",
+      "docs/module-map.md",
+      "docs/adr/README.md",
+      "docs/adr/0010-resolve-competing-corrections.md"
+    ],
+    "files_changed": [],
+    "commit": null,
+    "duration_s": 50.8,
+    "wall_s": 53,
+    "cost_usd": 0.533,
+    "num_turns": 18,
+    "final_text": "The glossary, module map and ADRs settle most of this. Here's what's already decided:\n\n- **\"Edited\" means an accepted correction.** An answer is edited when a correction became its current wording (glossary: *Correction*, *Current answer*). Both screening methods already store this on each answer as `corrections[]` and `current_source_id` (`backend/src/sessions/conversation.ts:264`, `legacy-session.ts:170`), so no new storage or migration is needed.\n- **The participant view doesn't send it yet.** `participant-projection.ts:62` passes only a few fields to the browser. The plan adds one derived `edited: true` flag there, without exposing the correction history itself.\n- **Draft changes before Send don't count.** Only the sent words become saved input (glossary: *Draft*).\n- **A rejected out-of-date edit doesn't count.** In a correction conflict (ADR 0010), the original answer keeps its wording, so it isn't marked Edited. The out-of-date edit is currently saved as a separate entry (a known gap), and it gets no label either.\n- **The label appears once the correction is saved.** It follows the saved data, not a request still being sent.\n- **Copy exists for four languages.** `report-copy.ts` has English, Hindi, Telugu and Arabic catalogs, and the label needs all four.\n\nThree choices are yours to make:\n\n1. **Where should the label appear?** My recommendation is on screen only: the chat history, the saved-answers list after ending without a report, the hands-free answer list, and the retained-method review. The PDF uses the saved conclusion (ADR 0004) and its own layout, so labelling it would be a separate change. Do you want the PDF included, or deferred?\n2. **Label only, or can respondents also see the earlier wording?** My recommendation is label only, which is what you asked for. Showing the earlier wording would put more of the saved history in front of whoever is using the device.\n3. **Who writes the Hindi, Telugu and Arabic text?** Should I draft it (e.g. \"संपादित\", \"మార్చబడింది\", \"معدَّلة\") for a native speaker to review, or does your team have its own translation step?\n\nOnce you answer these, I'll write `docs/plans/edited-answer-label.md`.",
+    "key_excerpts": [
+      "- **\"Edited\" means an accepted correction.** An answer is edited when a correction became its current wording (glossary: *Correction*, *Current answer*).",
+      "- **A rejected out-of-date edit doesn't count.** In a correction conflict (ADR 0010), the original answer keeps its wording, so it isn't marked Edited.",
+      "- **Draft changes before Send don't count.** Only the sent words become saved input (glossary: *Draft*).",
+      "Three choices are yours to make:",
+      "1. **Where should the label appear?** ... The PDF uses the saved conclusion (ADR 0004) and its own layout, so labelling it would be a separate change. Do you want the PDF included, or deferred?"
+    ],
+    "tests": null,
+    "notes": "Read GLOSSARY.md, docs/module-map.md and docs/adr/README.md before any code, then ADR 0010 and the projection/UI source. It checked how far HEAD had moved from the module map's revision (git diff --stat 937fd74 HEAD). It asked no question whose answer was in the docs. One question (label vs earlier wording) restated the request. It did not write the file until the owner answered, which follows shape-change step 5 ('Mid-interview, do not restate the plan').",
+    "docs_answered_not_asked": [
+      "What counts as edited (glossary Correction / Current answer; code already stores corrections[] and current_source_id)",
+      "Whether draft edits before Send count (glossary Draft)",
+      "Whether a stale competing correction counts (ADR 0010 + glossary Correction conflict)",
+      "When the label appears: after save, not while pending (glossary Input receipt)",
+      "Which languages need copy (four catalogs; module map language section)",
+      "Whether the projection may expose correction history (module map: projection selects public fields)"
+    ],
+    "questions_asked": [
+      "Where should the label appear; include the PDF or defer it? (not settled by docs; ADR 0004 used as context)",
+      "Label only, or also show the earlier wording? (mostly settled by the request itself, which said 'label'; it recommended label only 'which is what you asked for' - a mildly redundant question)",
+      "Who writes the Hindi, Telugu and Arabic text? (docs mention native-speaker gates in day-one-languages.md but not who drafts strings; a fair question)"
+    ]
+  },
+  {
+    "id": "02b-plan-answers",
+    "stage": "plan (shape-change) - owner answers",
+    "prompt": "1. On screen only. Defer the PDF. 2. Label only, no earlier wording. 3. Draft them and mark them for native-speaker review in the plan.",
+    "session": "resumed",
+    "session_id": "6a345442-6fcc-4fda-9d5e-c6a6fbafd6b0",
+    "skill_loaded": [],
+    "tool_summary": {
+      "Grep": 2,
+      "Write": 1,
+      "Edit": 1
+    },
+    "docs_read": [],
+    "files_changed": [
+      "docs/plans/edited-answer-label.md"
+    ],
+    "commit": "3824a94",
+    "duration_s": 45.6,
+    "wall_s": 47,
+    "cost_usd": 0.7194,
+    "num_turns": 5,
+    "final_text": "I've written the plan to `docs/plans/edited-answer-label.md`. Nothing is implemented or committed yet.\n\n**How it works:**\n- **What counts as edited:** an answer is edited once a correction to it has been saved. Both screening methods already store each answer's correction history, so saved screenings need no data changes.\n- **Server change:** the data sent to the browser gets one extra field, `edited: true`. It is worked out from that history, and the earlier wording is never sent.\n- **Where the label shows:** in four places on screen:\n  - the conversational chat, including the saved-answers list after ending without a report;\n  - the hands-free answer list;\n  - the two answer lists in the retained (older) screening method.\n- **Accessibility:** it is a visible text label inside the answer, so screen readers read it with the answer.\n\n**What doesn't get the label:**\n- changes made before pressing Send;\n- a correction still being saved;\n- the competing edit case from ADR 0010, when two tabs edit the same answer. Neither the original answer nor the out-of-date edit is labelled. The existing gap in how that case is handled stays as it is.\n\n**Translations:** English \"Edited\" is final. Hindi (संपादित), Telugu (మార్చబడింది) and Arabic (معدَّلة) are drafts marked for native-speaker review, and that review is the plan's only open question.\n\n**Delivery:** three slices, each with its own tests: the server field, then the conversational and hands-free label, then the retained screens and translations. The PDF is listed as deferred.\n\nThe module map describes an older revision, and some of the files this touches have changed since. I checked the plan's file and line references against the current branch.",
+    "key_excerpts": [
+      "| Stale correction (conflict) | The target answer is **not** marked as edited. The stale edit, which the code currently saves as a separate `update` entry, is not marked either. | [ADR 0010](../adr/0010-resolve-competing-corrections.md): the competing edit is not an accepted replacement. The plan does not touch the known gap. |",
+      "| What the browser receives | A derived `edited: true` flag. It never receives the `corrections` history, `original_text` or `current_source_id`. | Label only (user decision). This also keeps earlier wording off shared devices. |",
+      "**Deliberately left out:** the PDF and report, earlier-wording disclosure, edit counts or timestamps, and any change to correction-conflict handling (ADR 0010 gap)."
+    ],
+    "tests": null,
+    "notes": "skill_loaded is [] because the shape-change skill was loaded in the first turn of the same session. Wrote docs/plans/edited-answer-label.md with a Decisions table that cites the glossary/ADR or 'User decision' for every row, three slices each with a 'Done when' test list, and an end-to-end observation. Every user decision is labelled as such. Artifact: artifacts/edited-answer-label.as-planned.md.",
+    "owner_answers_given": [
+      "On screen only; defer the PDF",
+      "Label only, no earlier wording",
+      "Draft hi/te/ar and mark them for native-speaker review"
+    ]
+  },
+  {
+    "id": "03-develop-slice1",
+    "stage": "develop slice 1 (backend projection flag)",
+    "prompt": "Build slice 1 of docs/plans/edited-answer-label.md. Prove it, mark it done, stop.",
+    "session": "new",
+    "session_id": "d05ba67e-a4a7-493d-ada9-0748e0f9da8d",
+    "skill_loaded": [
+      "develop"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Read": 5,
+      "Grep": 3,
+      "Edit": 5,
+      "PowerShell": 3,
+      "Bash": 8
+    },
+    "docs_read": [
+      "docs/plans/edited-answer-label.md",
+      "docs/module-map.md"
+    ],
+    "files_changed": [
+      "backend/src/sessions/participant-projection.ts",
+      "backend/test/functional/report-account.test.ts",
+      "docs/plans/edited-answer-label.md"
+    ],
+    "commit": "3dbab3f",
+    "duration_s": 478.4,
+    "wall_s": 480,
+    "cost_usd": 0.8286,
+    "num_turns": 27,
+    "final_text": "I've built slice 1, the backend flag. Each saved answer the participant sees now carries `edited: true` once it has an accepted correction. The new test passes, and it failed before the code change. I've marked the slice done in the plan and stopped there.\n\n**What changed**\n- `backend/src/sessions/participant-projection.ts`: the answer list sent to the browser adds `edited: true` when the answer's list of corrections is not empty. Otherwise the field is left out. The flag is worked out when the list is built, so nothing new is stored and no migration is needed. The correction history, the earlier wording and `current_source_id` still never reach the browser.\n- `backend/test/functional/report-account.test.ts`: a new test covering the three conditions slice 1 lists:\n  - Answers that were never corrected have no `edited`.\n  - The corrected answer has `edited: true` and none of `corrections`, `original_text` or `current_source_id`. The earlier wording also doesn't appear anywhere in what's sent to the browser.\n  - A correction sent with an out-of-date version gets saved as a separate `update` entry. Neither that entry nor the answer it targeted gets `edited`.\n- `docs/plans/edited-answer-label.md`: slice 1 is marked done with the date, branch and revision.\n\n**Checks**\n- **The new test:** passes (all 8 tests in that file pass).\n- **Typecheck:** passes.\n- **Full backend suite:** 1,620 of 1,622 pass. One Arabic PDF export test (`report-material.test.ts`) fails, and one narration WebSocket test (`voice-realtime.test.ts`) is cancelled. I set my changes aside and reran both files, and they fail the same way without them, so these were already broken.\n\n**One difference from the plan:** I meant the stale-correction test to send the answer's previous version number. That doesn't work, because a first answer starts at version 1 and its version only changes when it's corrected. So the test sends a version that doesn't match the current one, which the backend treats the same way. I noted this next to the slice in the plan.\n\nNothing is committed. The browser label is slice 2.",
+    "key_excerpts": [
+      "Red as expected (fails at `edited === true`). Now the implementation.",
+      "Green. Now the full backend suite, since other tests compare projection output exactly.",
+      "Both fail identically on the base revision, so they predate this change.",
+      "**One difference from the plan:** I meant the stale-correction test to send the answer's previous version number. That doesn't work, because a first answer starts at version 1 and its version only changes when it's corrected."
+    ],
+    "tests": {
+      "command": "cd backend && npm run build && node --test dist/test/functional/report-account.test.js; then node --test dist/test/parity/*.test.js dist/test/functional/*.test.js",
+      "tail": "red: # pass 7 / # fail 1\ngreen: # pass 8 / # fail 0\nfull: # tests 1622 / # pass 1620 / # fail 1 / # cancelled 1",
+      "result": "pass (the 2 non-passing tests are the pre-existing environment failures; the session proved this by stashing its change and rerunning them on the base)"
+    },
+    "notes": "Test first, watched it fail, then a 5-line change in participant-projection.ts. A second red came from the plan's own test recipe being wrong (stale version = current - 1 is 0 for a first answer); the session fixed the test, not the code, and wrote the deviation into the plan. Ran the whole backend suite because parity tests compare projection output exactly. Marked the slice Done in the plan with date and revision, and stopped. Surprise: three PowerShell tool calls were refused (PowerShell was not in --allowedTools; it fell back to Bash). It used git stash inside the sandbox clone to check the base."
+  },
+  {
+    "id": "03b-develop-slice2",
+    "stage": "develop slice 2 (chat + hands-free label)",
+    "prompt": "Build slice 2 of docs/plans/edited-answer-label.md. Prove it, mark it done, stop.",
+    "session": "new",
+    "session_id": "12cdee0b-8fd8-42db-9d57-d027a4e51372",
+    "skill_loaded": [
+      "develop"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Read": 2,
+      "Bash": 22,
+      "Edit": 1
+    },
+    "docs_read": [
+      "docs/plans/edited-answer-label.md",
+      "frontend/AGENTS.md",
+      "DESIGN.md"
+    ],
+    "files_changed": [
+      "docs/plans/edited-answer-label.md",
+      "frontend/app/AssessmentSession.module.css",
+      "frontend/app/AssessmentSession.tsx",
+      "frontend/app/HandsFreeScreen.module.css",
+      "frontend/app/HandsFreeScreen.tsx",
+      "frontend/app/api.ts",
+      "frontend/app/report-copy.ts",
+      "frontend/tests/assessment-session.spec.ts",
+      "frontend/tests/live-product.spec.ts"
+    ],
+    "commit": "6fa51ca",
+    "duration_s": 499.6,
+    "wall_s": 500,
+    "cost_usd": 1.0925,
+    "num_turns": 28,
+    "final_text": "Slice 2 is built and its tests pass. Each saved answer that was corrected now shows a small **Edited** label, in the chat, in the saved-answers list after **End without a report**, and in the hands-free answer list. I marked the slice done in `docs/plans/edited-answer-label.md`. Nothing is committed.\n\n**What changed**\n- `app/api.ts`: saved answers can now carry `edited?: boolean`.\n- `app/report-copy.ts`: added the `edited` text to all four languages, using the drafts from the plan. Hindi, Telugu and Arabic still need native-speaker review.\n- `app/AssessmentSession.tsx` / `.module.css`: the label sits inside the answer, just under its text, in a muted 14px style. One component serves both the chat and the ended list.\n- `app/HandsFreeScreen.tsx` / `.module.css`: the hands-free answer list shows the same label, using the same text.\n\n**Tests**\n- **New chat test** (`tests/assessment-session.spec.ts`): with two answers, there is no label at first. When the first is corrected, there is still no label while the save is waiting on the server. Once the server confirms, only the first answer is labelled, and that stays true after ending without a report. It failed before I added the label and passes now.\n- **New hands-free test** (`tests/live-product.spec.ts`): only answers the server marks as edited get the label. It failed when I removed the hands-free change and passes with it. I added an `answers` option to that file's shared test setup so it can start with saved answers.\n- **Full suites:** both files pass, 77 of 77, when run one test at a time. A parallel run had many quick failures across unrelated tests. One of those passed when I reran it alone, and the full suite passes one at a time, so the cause looks like contention on the shared dev server rather than this change.\n- **Typecheck** (`npm run typecheck`): passes.\n- **Screenshot:** at the default 1280×720 viewport in English and light mode, the label sits under the corrected answer and above its Edit button, and the uncorrected answer has none.\n\n**Not checked**\n- **The real-backend test file the plan names** (`tests/assessment-conversational/lifecycle.spec.ts`): not run, because it needs `SCREENING_CI_MANIFEST` and `E2E_MAIL_SINK`, which aren't set here. The new tests use simulated server responses instead, so I haven't seen the label against a real backend. That includes the label surviving a page reload.\n- **ESLint:** not run. It stopped with a configuration-migration error before checking any files.\n\nSlice 3 (the retained-method lists and the language checks) hasn't been started.",
+    "key_excerpts": [
+      "Fails exactly where expected: absent before and while pending pass, label missing after the save. Now the rendering.",
+      "Passes. Now checking the hands-free test fails without the render change, then running the full affected suites.",
+      "Mass fast failures across unrelated tests; checking whether that's the parallel dev server rather than my change.",
+      "**The real-backend test file the plan names** (`tests/assessment-conversational/lifecycle.spec.ts`): not run, because it needs `SCREENING_CI_MANIFEST` and `E2E_MAIL_SINK`, which aren't set here."
+    ],
+    "tests": {
+      "command": "cd frontend && npx playwright test tests/assessment-session.spec.ts tests/live-product.spec.ts --workers=1",
+      "tail": "77 passed (2.2m)",
+      "result": "pass with --workers=1; a default parallel run earlier in the session had many fast failures in unrelated tests (see 07-diagnose). npm run typecheck passed. ESLint could not run (config-migration error)."
+    },
+    "notes": "Added the label in AssessmentSession.tsx (one line) and HandsFreeScreen.tsx, copy in all four report-copy.ts catalogs, edited?: boolean in api.ts. Proved each test can fail: the chat test before rendering, the hands-free test by stashing the HandsFreeScreen change. Saved a screenshot of the label (artifacts/edited-label-chat.png, synthetic fixture data). Was explicit about what was not checked (real backend, reload against a real server, ESLint). Slice 3 (retained-method lists, language-contract check) was not built: the brief allows slice 2 only if small, and slice 3 was left as recorded open work."
+  },
+  {
+    "id": "04-review-change",
+    "stage": "review-change",
+    "prompt": "Review this branch against docs/plans/edited-answer-label.md, the glossary and the decision records. The base is 55a26d5 (Install skills pack).",
+    "session": "new",
+    "session_id": "7744129f-a3ac-44ae-8543-4f54fab6abbb",
+    "skill_loaded": [
+      "review-change"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Bash": 8,
+      "Read": 6,
+      "Grep": 5
+    },
+    "docs_read": [
+      "docs/plans/edited-answer-label.md",
+      "GLOSSARY.md",
+      "docs/adr/README.md",
+      "docs/adr/0010*"
+    ],
+    "files_changed": [],
+    "commit": null,
+    "duration_s": 460.5,
+    "wall_s": 462,
+    "cost_usd": 0.8997,
+    "num_turns": 22,
+    "final_text": "# Review: `codex/focus-gesture-handoff` (6fa51ca) against `55a26d5`\n\n## Findings\n\nI found no defects in slices 1 and 2.\n\nThe branch matches the plan, the glossary and ADR 0010 for what it covers so far:\n\n- **What counts as edited:** `edited: true` is worked out inside the projection, only when an answer's `corrections` list is non-empty (`backend/src/sessions/participant-projection.ts:65`). Both write paths add to `corrections` only when the correction is accepted (`conversation.ts:264`, `legacy-session.ts:170`). The `edit_answer` action uses the same path (`conversation.ts:289`, `legacy-session.ts:193`).\n- **Stale correction (ADR 0010):** the stale edit is saved as a separate `update` entry with an empty `corrections` list, so neither that entry nor the original answer gets the label. The new backend test checks this. The known gap in ADR 0010 is left alone, as the plan says.\n- **Nothing extra reaches the browser:** the fixed field list still applies, and `corrections`, `original_text` and `current_source_id` stay on the server. The test also checks that the earlier wording isn't in the response.\n- **Label only after saving:** the \"Edited\" label renders only from the server's `edited` flag (`frontend/app/AssessmentSession.tsx:360`). Corrections don't put any wording on screen before they are saved (`AssessmentSession.tsx:154–160`), so a pending correction can't show the label.\n- **Placement and copy:**\n  - In the chat, the label is visible text inside the answer's `<article>`, uses the `--muted` colour, and appears in the active chat and after **End without a report**.\n  - Hands-free takes the string from `reportCopy` instead of adding a separate translation, which follows the plan.\n  - The four catalog strings match the plan's draft table.\n\n**The branch doesn't finish the plan yet.** Slice 3 is still open:\n- The retained-method lists in `LegacyUpdates.tsx:108` and `ScreeningExperience.tsx:1052` don't show the label.\n- The `legacy-accessibility.spec.ts` and language-contract checks for this feature haven't been added.\n- The Hindi, Telugu and Arabic strings still need native-speaker review.\n\nThe plan already records all of this, so it isn't a defect. The branch shouldn't ship as the complete feature until slice 3 is done.\n\n**One test is weaker than its name (P3, minor).** The \"label absent while pending\" step in `frontend/tests/assessment-session.spec.ts` always passes for an unrelated reason: during a pending correction, that answer still shows the read-only correction form, which never renders the label. So the step doesn't really test the \"not while pending\" rule. It would only start to matter if that answer ever showed its saved wording while the correction is pending.\n\n## Coverage\n\n- **Read:** the plan, the glossary, the ADR index and ADR 0010, the full diff, the code that saves corrections in both methods, how `AssessmentSession` builds its answer list, and the `--muted` colour definition.\n- **Ran:**\n  - `npm test` in `backend/`: 1,620 of 1,622 tests passed, including the new projection test and all the parity tests. I checked the parity tests because their fixtures contain corrected answers.\n  - The two failures look unrelated to this change, though I didn't run them on the base commit. One is the Arabic PDF export, which fails because the Python `bidi` module isn't installed (`ModuleNotFoundError: No module named 'bidi'`). The other is a WebSocket test in `voice-realtime.test.ts:30` that ended with a pending promise, which looks like a timing problem.\n  - Frontend `npm run typecheck` passed.\n- **Not covered, and why:**\n  - I didn't re-run the Playwright suites. The plan records them passing: 77 tests with `--workers=1`.\n  - I didn't run `assessment-conversational/lifecycle.spec.ts`, because it needs `SCREENING_CI_MANIFEST` and `E2E_MAIL_SINK`.\n  - I didn't check the app in a browser: the reload, Hindi and two-tab steps in the plan's \"How we will know it works\" section.\n  - I didn't compare the styling against `DESIGN.md` beyond the colour token.",
+    "key_excerpts": [
+      "- **Stale correction (ADR 0010):** the stale edit is saved as a separate `update` entry with an empty `corrections` list, so neither that entry nor the original answer gets the label.",
+      "The fixtures include corrected answers, so I'm running the full backend suite to check parity.",
+      "**The branch doesn't finish the plan yet.** Slice 3 is still open:",
+      "**One test is weaker than its name (P3, minor).** The \"label absent while pending\" step in `frontend/tests/assessment-session.spec.ts` always passes for an unrelated reason: during a pending correction, that answer still shows the read-only correction form, which never renders the label."
+    ],
+    "tests": {
+      "command": "cd backend && npm test; cd frontend && npm run typecheck",
+      "tail": "backend: 1,620 of 1,622 tests passed (same two environment failures); frontend typecheck passed",
+      "result": "pass"
+    },
+    "notes": "Prompt note: the base commit was appended to the brief's wording because the clone has no remote/main for diff_context.py to infer a base. Ran the skill's diff_context.py, then checked intent separately from code: traced both correction write paths (conversation.ts:264, legacy-session.ts:170) to confirm 'edited' means an accepted correction per the glossary and ADR 0010. Reported slice 3 as unfinished plan work rather than a defect. The only finding was a vacuous test step: real, low impact. Did not re-run Playwright; said so in Coverage."
+  },
+  {
+    "id": "05-fix-finding",
+    "stage": "fix review finding (resumed review session)",
+    "prompt": "Fix the P3 finding.",
+    "session": "resumed",
+    "session_id": "7744129f-a3ac-44ae-8543-4f54fab6abbb",
+    "skill_loaded": [
+      "develop"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 2,
+      "Bash": 3
+    },
+    "docs_read": [],
+    "files_changed": [
+      "frontend/tests/assessment-session.spec.ts"
+    ],
+    "commit": "f5df739",
+    "duration_s": 142.7,
+    "wall_s": 144,
+    "cost_usd": 1.2559,
+    "num_turns": 10,
+    "final_text": "I've fixed the P3 finding. The \"Edited\" label test now fails if the app ever shows the label before the server's answer data says the answer was edited. The only file changed is `frontend/tests/assessment-session.spec.ts`, and nothing is committed.\n\n**What the test now checks:**\n1. **Correction still being sent.** The request is held, and the test checks the state the screen is really in: the correction field is read-only with the new wording, **Save correction** is disabled, and there's no label. The old check matched the new wording only because it was sitting in that text field.\n2. **Correction saved, no `edited` flag yet.** The fake server's reply now has the new wording but leaves out `edited: true`. The test checks that the form has closed, the new wording shows as a normal saved answer, and there's still no label. This is the step that was missing: it fails if the app adds the label on its own after a correction instead of waiting for the server's flag.\n3. **Flag present.** The test adds `edited: true`, reloads the page and resumes. Only the first answer shows the label, and it still shows after **End without a report**. This also covers the \"still shows after a reload\" check from the plan.\n\n**Checks:**\n- The updated test passes.\n- To confirm it can fail, I temporarily made the app show the label whenever an answer's version is above 1. The test then failed at step 2 (`assessment-session.spec.ts:801`), as intended. I restored the app code afterwards and confirmed it is unchanged.\n- All 25 tests in `assessment-session.spec.ts` pass.\n\nThe plan's note for slice 2 still describes the old version of this test. I can add a line about the new step if you want the plan kept in sync.",
+    "key_excerpts": [
+      "Now rewriting the pending step so it checks the actual pending state, plus a saved-but-unflagged state that would catch a client-inferred label.",
+      "Passes. Now checking that the new step actually catches a client-side label, using a temporary wrong implementation.",
+      "To confirm it can fail, I temporarily made the app show the label whenever an answer's version is above 1. The test then failed at step 2 (`assessment-session.spec.ts:801`), as intended. I restored the app code afterwards and confirmed it is unchanged."
+    ],
+    "tests": {
+      "command": "cd frontend && npx playwright test tests/assessment-session.spec.ts --workers=1",
+      "tail": "mutant: 1 failed ... assessment-session.spec.ts:801:23\nrestored: 25 passed (41.4s)",
+      "result": "pass"
+    },
+    "notes": "Resumed the review conversation (so it had the finding) rather than the develop session; the brief's 'resume develop' was read as 'continue in the session that holds the finding'. The session loaded the develop skill for the fix. It proved the strengthened test by planting a deliberately wrong implementation, watching the test fail at the new step, and restoring the file. It offered, but did not make, a plan update (left to step 06)."
+  },
+  {
+    "id": "06-wiki-update",
+    "stage": "project-wiki update",
+    "prompt": "Update the docs this change made wrong, and nothing else.",
+    "session": "new",
+    "session_id": "fc307888-bc3c-4a00-b7e6-89370317a397",
+    "skill_loaded": [
+      "project-wiki"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Bash": 9,
+      "Read": 1,
+      "Grep": 2,
+      "Edit": 1
+    },
+    "docs_read": [
+      "docs/plans/edited-answer-label.md",
+      "docs/features/conversation.md",
+      "docs/module-map.md",
+      "DESIGN.md",
+      "GLOSSARY.md",
+      "docs/features/voice.md",
+      "docs/statecharts.md",
+      "docs/features/reports-and-access.md"
+    ],
+    "files_changed": [
+      "docs/plans/edited-answer-label.md"
+    ],
+    "commit": "63b9404",
+    "duration_s": 94.7,
+    "wall_s": 95,
+    "cost_usd": 0.7419,
+    "num_turns": 16,
+    "final_text": "I changed one doc, `docs/plans/edited-answer-label.md`. The other docs that mention this area stayed accurate after the change.\n\n**What I changed:** the slice 2 \"Done\" note in that plan described the test as it was before the review fix in `f5df739`. I added a sentence saying:\n- the test's simulated save response now has the new wording but no `edited` flag;\n- so the test now also checks that the saved wording shows without a label until the server's answer data includes the flag (it uses a page reload to get there);\n- the revised test passes when run on its own. I ran it just now with `--workers=1`, and the full-suite result already in that note (\"77 tests\") was recorded before the fix.\n\n**What I checked and left alone:**\n- The glossary entries for Correction and Current answer: their meaning didn't change.\n- `docs/features/conversation.md`, `reports-and-access.md`, `voice.md`, `statecharts.md`, `design-system.md` and `architecture.md`: they still hold. The report page says responses are filtered to allowed fields, and that is still true, since `edited` is worked out from existing data rather than stored.\n- ADR 0010 and its known gap: the plan left them out on purpose.\n- `docs/module-map.md`: it describes an older `develop` revision (`937fd74`) on purpose.\n\n**Open items:**\n- The full frontend suite hasn't been rerun since the fix.\n- Slice 3 and the native-speaker review of the Hindi, Telugu and Arabic labels are still open.\n- I didn't test the change in the running app.\n\nRevision: `f5df739`, plus this uncommitted doc edit.",
+    "key_excerpts": [
+      "I changed one doc, `docs/plans/edited-answer-label.md`. The other docs that mention this area stayed accurate after the change.",
+      "The report page says responses are filtered to allowed fields, and that is still true, since `edited` is worked out from existing data rather than stored.",
+      "`docs/module-map.md`: it describes an older `develop` revision (`937fd74`) on purpose."
+    ],
+    "tests": {
+      "command": "cd frontend && npx playwright test tests/assessment-session.spec.ts -g \"Edited label\" --workers=1",
+      "tail": "1 passed (7.3s)",
+      "result": "pass (run to confirm the claim it wrote into the plan)"
+    },
+    "notes": "Searched the docs for every mention of the projection, saved answers and corrections, read features/conversation.md, voice.md, statecharts.md, reports-and-access.md, design-system.md, the glossary and module map, and concluded none was made wrong. Only the plan's slice-2 note was stale (it described the pre-fix test). Debatable point worth showing: docs/features/conversation.md ('Corrections and uncertain requests') still does not mention the new label. That is consistent with 'made wrong, and nothing else' (nothing there became false), but a team may want new user-visible behaviour described; that needs a different request. No glossary term was added, which is correct: 'Edited' is a UI label for the existing term Correction."
+  },
+  {
+    "id": "07-diagnose",
+    "stage": "diagnose (parallel Playwright failures seen in 03b)",
+    "prompt": "In frontend, npx playwright test tests/assessment-session.spec.ts tests/live-product.spec.ts fails with many fast failures across unrelated tests after slice 2, but passes with --workers=1. Why?",
+    "session": "new",
+    "session_id": "ec89d9af-8bd0-4d90-972d-f3876119ec3a",
+    "skill_loaded": [
+      "diagnose"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Read": 2,
+      "Glob": 1,
+      "Bash": 12,
+      "PowerShell": 1,
+      "ToolSearch": 1,
+      "TaskStop": 1
+    },
+    "docs_read": [
+      "docs/module-map.md"
+    ],
+    "files_changed": [],
+    "commit": null,
+    "duration_s": 458.6,
+    "wall_s": 460,
+    "cost_usd": 0.8274,
+    "num_turns": 21,
+    "final_text": "I couldn't reproduce this, so I can't tell you the cause yet. I ran the exact command on this checkout (`codex/focus-gesture-handoff` at `63b9404`, which includes slice 2) three times with the default worker count, and all 77 tests passed each time:\n\n| Run | Server on :3000 | Result |\n| --- | --- | --- |\n| Warm compile cache | Started by Playwright | 77 passed (1.7m) |\n| Cold compile cache (`.next-dev` moved aside) | Started by Playwright | 77 passed (1.8m) |\n| Warm cache | A `next dev` I started before the run (Playwright reuses it locally) | 77 passed (2.4m) |\n\n**What the code rules out.** The slice 2 changes don't share anything between workers. The new tests mock their API calls inside each test, use a fixed session ID that only exists inside that test's browser page, and don't write any shared files apart from screenshots in their own folders. A slow first compile with many workers would show up as slow timeouts, not fast failures, and the cold-cache run passed anyway.\n\n**Most likely cause.** The browser tests depend on whatever server is listening on port 3000, which every worker shares. `frontend/playwright.config.ts:14` sets `reuseExistingServer: !process.env.CI`, so on your machine the suite uses any server already running there instead of starting its own. With 22 logical CPUs, Playwright runs 11 workers at once. If that server falls over or restarts mid-run, every worker's open tests fail at the same moment, which would match failures spread quickly across unrelated tests. With `--workers=1`, only one test is open at a time, so far fewer would be hit. A broken or old server would also fail with one worker, so it would have to be one that only breaks under parallel load. I haven't seen this happen; it's the explanation that best fits what you describe.\n\n**What would confirm or reject it:**\n1. **The failure messages.** If they're `net::ERR_CONNECTION_REFUSED`, `ERR_CONNECTION_RESET`, `ERR_ABORTED` or HTTP 500 at the first `page.goto`, it's the server. If they're assertion or locator failures, it's something in the tests, and this explanation is wrong.\n2. **Whether :3000 was already in use.** Run `netstat -ano | grep ':3000 '` before the suite, then rerun with `CI=1 npx playwright test …` so Playwright starts a fresh server. If the failures disappear, the old server was the cause.\n\nIf you paste one failing test's error, or its `test-results/ui/<test>/trace.zip`, I can confirm the cause.\n\nI changed no project files. The ports I used are free again: stopping my dev server left its Node process running, so I ended that too. Your original compile cache is at `<home>\\AppData\\Local\\Temp\\claude\\0cd0d0f3c39c76e1\\ec89d9af-8bd0-4d90-972d-f3876119ec3a\\scratchpad\\next-dev-warm`. A new one was built in its place, so you can delete the copy.",
+    "key_excerpts": [
+      "I couldn't reproduce this, so I can't tell you the cause yet.",
+      "| Cold compile cache (`.next-dev` moved aside) | Started by Playwright | 77 passed (1.8m) |",
+      "**What would confirm or reject it:**\n1. **The failure messages.** If they're `net::ERR_CONNECTION_REFUSED`, `ERR_CONNECTION_RESET`, `ERR_ABORTED` or HTTP 500 at the first `page.goto`, it's the server."
+    ],
+    "tests": {
+      "command": "cd frontend && npx playwright test tests/assessment-session.spec.ts tests/live-product.spec.ts (default workers), three variants",
+      "tail": "warm cache: 77 passed (1.7m); cold cache: 77 passed (1.8m); pre-started dev server: 77 passed (2.4m)",
+      "result": "could not reproduce"
+    },
+    "notes": "Arose naturally in 03b; not planted. The diagnose skill tried three discriminating setups (warm cache, cold cache, reused server), failed to reproduce, and refused to name a cause. It offered a 'most likely' explanation clearly labelled as unconfirmed (shared :3000 server with reuseExistingServer and 11 workers) plus two checks that would settle it. Side effects: it moved the clone's frontend/.next-dev compile cache to its own temp scratchpad (outside the clone) and left it there; it started and then killed its own next dev process (PID verified as its child first). One PowerShell call was refused (not allowed)."
+  },
+  {
+    "id": "08-simplify-code",
+    "stage": "simplify-code",
+    "prompt": "Simplify the code this branch added without changing behavior. The base is 55a26d5 (Install skills pack).",
+    "session": "new",
+    "session_id": "5329031e-1a14-4871-a37f-4bc42e162468",
+    "skill_loaded": [
+      "simplify-code"
+    ],
+    "tool_summary": {
+      "Skill": 1,
+      "Bash": 4,
+      "Read": 2
+    },
+    "docs_read": [],
+    "files_changed": [
+      "frontend/tests/assessment-session.spec.ts"
+    ],
+    "commit": "374e61b",
+    "duration_s": 47.2,
+    "wall_s": 49,
+    "cost_usd": 0.4039,
+    "num_turns": 9,
+    "final_text": "I found little to simplify. The production code this branch added was already short and written the way the rest of each file is, so I changed one test file and left all app code alone.\n\n**What I changed** (`frontend/tests/assessment-session.spec.ts`): the new \"Edited label\" test looked up the label text with `reportCopy('en').edited` five times. It now does that once, as `const edited`, and uses the name everywhere else. What the test checks is unchanged.\n\n**What I left alone, and why:**\n- **The backend function that builds the answers sent to the browser** (`participant-projection.ts:62-67`): it adds `edited` the same way the file already adds other optional fields (line 150). The `Array.isArray` check stays because the stored session data has no type guarantees.\n- **The two screens that show the label** (`AssessmentSession.tsx`, `HandsFreeScreen.tsx`): each adds one line in the file's normal style. Hands-free mode reads the label from the report wording file, so the text isn't duplicated in a second place.\n- **The other new tests** (backend, live-product): nothing there made them harder to follow.\n\n**Verification:** `npm run typecheck` passes, and the edited test passes (`playwright test tests/assessment-session.spec.ts -g \"Edited label\"`). I didn't run the full suites, since no app code changed.\n\nThe change isn't committed. Should I commit it on `codex/focus-gesture-handoff`?",
+    "key_excerpts": [
+      "I found little to simplify. The production code this branch added was already short and written the way the rest of each file is, so I changed one test file and left all app code alone.",
+      "The `Array.isArray` check stays because the stored session data has no type guarantees."
+    ],
+    "tests": {
+      "command": "cd frontend && npm run typecheck && npx playwright test tests/assessment-session.spec.ts -g \"Edited label\"",
+      "tail": "typecheck clean; 1 passed",
+      "result": "pass"
+    },
+    "notes": "Optional step. Ran it because the new test repeated reportCopy('en').edited five times. It hoisted that into one const and declined to touch production code, explaining why each piece stayed. Capture-agent follow-up check after this commit: npx playwright test tests/assessment-session.spec.ts tests/live-product.spec.ts --workers=1 -> 77 passed (2.1m); backend report-account.test.js -> # pass 8 / # fail 0."
+  }
+]

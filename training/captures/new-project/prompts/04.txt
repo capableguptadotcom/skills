@@ -1,0 +1,1 @@
+Break AgentBoard into vertical slices, riskiest first. Each slice must be usable end to end. Don't plan any slice in detail yet. Save it to docs/plans/slice-map.md. Our decisions so far are in docs/decisions.md.

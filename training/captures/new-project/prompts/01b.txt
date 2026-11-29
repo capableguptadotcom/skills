@@ -1,0 +1,1 @@
+Closer to B, but smaller. The agents are long-running AI agents that our customers run on their own hosts, not ours. Ops engineers at the customer register them. Last month a customer's agent hung for most of a day and nobody noticed until a user complained, so the pain is "I can't see what's running". v1 is one tenant and no auth yet.

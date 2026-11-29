@@ -1,0 +1,1 @@
+I want to build a platform for managing AI agents. Grill me before we design anything.

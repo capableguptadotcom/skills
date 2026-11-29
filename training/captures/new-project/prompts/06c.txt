@@ -1,0 +1,1 @@
+OK to all three: the report format, exact 30 s / 120 s boundaries, and "never reported" for agents with no report yet. Mark them confirmed in the plan. Leave decisions.md and the wiki for later.
