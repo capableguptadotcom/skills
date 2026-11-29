@@ -52,3 +52,13 @@ export const rise = (p: number, dist = 24): React.CSSProperties => ({
 
 /** Path to a file in public/: staticFile() in Studio and renders, a relative URL inside the Player page. */
 export const asset = (p: string) => (getRemotionEnvironment().isPlayer ? p : staticFile(p));
+
+/** Frame (scene-relative) at which `word` is first spoken at or after `afterSec`. Falls back to `fallbackSec`. */
+export const useWord = () => {
+  const id = useContext(SceneCtx);
+  const { fps } = useVideoConfig();
+  return (word: string, afterSec = 0, fallbackSec = 0) => {
+    const w = vo[id]?.words?.find(([t, s]) => s >= afterSec - 0.01 && t.toLowerCase() === word.toLowerCase());
+    return Math.round((w ? w[1] : fallbackSec) * fps) + LEAD_IN;
+  };
+};

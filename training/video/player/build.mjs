@@ -18,5 +18,4 @@ await build({
 });
 for (const f of readdirSync("public/vo")) if (f.endsWith(".mp3")) copyFileSync(`public/vo/${f}`, `${out}/vo/${f}`);
 cpSync("player/index.html", `${out}/index.html`);
-cpSync("public/shots", `${out}/shots`, { recursive: true });
 console.log("built", out);

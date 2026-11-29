@@ -2,9 +2,9 @@
 
 Agent skills for everyday product engineering. They work the same in Claude Code and Codex.
 
-[![Watch the training video: from idea to shipped code, 18 min](training/thumbnail.png)](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v1)
+**New to the pack? Start with this 9-minute training video.** It shows why software goes wrong when an agent writes the code, and five habits that prevent it, using real sessions. [1080p download](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v2) · source: [training/](training/README.md).
 
-**New to the pack? Start with the [18-minute training video](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v1).** It shows real sessions on a new project, an inherited codebase and a feature in a documented one. Source: [training/](training/README.md).
+https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 
 | Skill | Runs | What you get |
 | --- | --- | --- |

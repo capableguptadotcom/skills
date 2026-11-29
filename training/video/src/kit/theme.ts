@@ -39,6 +39,8 @@ export const skillKind: Record<string, Kind> = {
   "simplify-code": "build",
   "review-change": "prove",
   diagnose: "fix",
+  "map-states": "prove",
+  "no skill needed": "build",
 };
 
 export const kindColor = (k: Kind) => c[k];

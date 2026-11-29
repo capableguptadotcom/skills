@@ -1,84 +1,53 @@
 import React from "react";
-import { S01Cold, S02Skill, S03Pack, S04Loop, S05Questions } from "./scenes/Intro";
-import { C1Compare, C1Develop, C1Diagnose, C1Explore, C1Handoff, C1Intro, C1Lost, C1Plan, C1Research, C1Review, C1Slices, C1Traps, C1Wiki } from "./scenes/NewProject";
-import { C2Diagnose, C2Docs, C2Intro, C2PlanAsk, C2PlanDoc, C2Review, C2Slice1, C2Slice2, C2Why } from "./scenes/Documented";
-import { C3Diagnose, C3Fix, C3Grill, C3Intro, C3Plan, C3Recover } from "./scenes/Inherited";
-import { S90Cheat, S91Read, S92Mistakes, S93Close } from "./scenes/Outro";
+import { V2Questions } from "./scenes/v2/Why";
+import { V2Cost, V2Facts, V2Hook } from "./scenes/v2/WhyMore";
+import { V2Decide, V2Loop, V2WriteDown } from "./scenes/v2/HabitsA";
+import { V2Slice } from "./scenes/v2/Habits";
+import { V2Investigate, V2Prove } from "./scenes/v2/HabitsB";
+import { V2Cheat, V2Close, V2Where } from "./scenes/v2/Wrap";
 
 export type SceneDef = { id: string; label: string; C: React.FC };
 export type Chapter = { id: string; title: string; blurb: string; scenes: SceneDef[] };
 
+/** v2: concept first, for people new to building software. Each scene is one idea, a picture of it, and real proof. */
 export const CHAPTERS: Chapter[] = [
   {
-    id: "model",
-    title: "How to think about it",
-    blurb: "What a skill is, the pack, the loop, three questions",
+    id: "why",
+    title: "Why software goes wrong",
+    blurb: "Code is the tip; the decisions underneath are the job",
     scenes: [
-      { id: "s01-cold", label: "The slow part", C: S01Cold },
-      { id: "s02-skill", label: "What a skill is", C: S02Skill },
-      { id: "s03-pack", label: "The pack", C: S03Pack },
-      { id: "s04-loop", label: "The loop", C: S04Loop },
-      { id: "s05-questions", label: "Three questions", C: S05Questions },
+      { id: "v2-p1", label: "Code is the tip", C: V2Hook },
+      { id: "v2-p2", label: "A feature is a pile of questions", C: V2Questions },
+      { id: "v2-p3", label: "Later costs more", C: V2Cost },
+      { id: "v2-p4", label: "Two facts about agents", C: V2Facts },
     ],
   },
   {
-    id: "new-project",
-    title: "New project",
-    blurb: "AgentBoard from one sentence to reviewed code",
+    id: "habits",
+    title: "Five habits",
+    blurb: "Decide, write it down, build thin, prove it, investigate",
     scenes: [
-      { id: "c1-01", label: "The idea", C: C1Intro },
-      { id: "c1-02", label: "Explore: grill me", C: C1Explore },
-      { id: "c1-03", label: "Explore: the holes", C: C1Traps },
-      { id: "c1-04", label: "Research and discussion", C: C1Research },
-      { id: "c1-05", label: "The lost idea", C: C1Lost },
-      { id: "c1-06", label: "Slice map", C: C1Slices },
-      { id: "c1-07", label: "Write it down", C: C1Wiki },
-      { id: "c1-08", label: "Plan one slice", C: C1Plan },
-      { id: "c1-09", label: "With vs without the skill", C: C1Compare },
-      { id: "c1-10", label: "Build, slice by slice", C: C1Develop },
-      { id: "c1-11", label: "A planted bug", C: C1Diagnose },
-      { id: "c1-12", label: "Review vs intent", C: C1Review },
-      { id: "c1-13", label: "Handoff", C: C1Handoff },
+      { id: "v2-h0", label: "The loop and the skills", C: V2Loop },
+      { id: "v2-h1", label: "1 · Decide before you build", C: V2Decide },
+      { id: "v2-h2", label: "2 · Write it down", C: V2WriteDown },
+      { id: "v2-h3", label: "3 · Build one thin slice", C: V2Slice },
+      { id: "v2-h4", label: "4 · Prove it works", C: V2Prove },
+      { id: "v2-h5", label: "5 · Investigate before you change", C: V2Investigate },
     ],
   },
   {
-    id: "inherited",
-    title: "Inherited codebase",
-    blurb: "payment_service: recover the system, decide the gaps, fix a real bug",
-    scenes: [
-      { id: "c3-01", label: "The repo", C: C3Intro },
-      { id: "c3-02", label: "Recover the system", C: C3Recover },
-      { id: "c3-03", label: "Decide the gaps", C: C3Grill },
-      { id: "c3-04", label: "A bug report", C: C3Diagnose },
-      { id: "c3-05", label: "“Fix it.”", C: C3Fix },
-      { id: "c3-06", label: "Plan the next change", C: C3Plan },
-    ],
-  },
-  {
-    id: "documented",
-    title: "Documented codebase",
-    blurb: "Screen-AI: one feature, read the docs first, review against them",
-    scenes: [
-      { id: "c2-01", label: "The feature", C: C2Intro },
-      { id: "c2-02", label: "A why question", C: C2Why },
-      { id: "c2-03", label: "Plan: read first, then ask", C: C2PlanAsk },
-      { id: "c2-04", label: "A plan that cites sources", C: C2PlanDoc },
-      { id: "c2-05", label: "Slice 1: backend flag", C: C2Slice1 },
-      { id: "c2-06", label: "Slice 2: on screen", C: C2Slice2 },
-      { id: "c2-07", label: "Review vs glossary and ADRs", C: C2Review },
-      { id: "c2-08", label: "Couldn't reproduce", C: C2Diagnose },
-      { id: "c2-09", label: "Docs in the same diff", C: C2Docs },
-    ],
+    id: "where",
+    title: "Where you start",
+    blurb: "New, inherited and documented codebases on one map",
+    scenes: [{ id: "v2-w1", label: "Same loop, different door", C: V2Where }],
   },
   {
     id: "cheatsheet",
     title: "Cheat sheet",
-    blurb: "What to type, how to read the result, mistakes to avoid",
+    blurb: "What to type, and what a good answer looks like",
     scenes: [
-      { id: "s90-cheatsheet", label: "What to type", C: S90Cheat },
-      { id: "s91-read", label: "Reading what comes back", C: S91Read },
-      { id: "s92-mistakes", label: "Four common mistakes", C: S92Mistakes },
-      { id: "s93-close", label: "Install and close", C: S93Close },
+      { id: "v2-c1", label: "What to type", C: V2Cheat },
+      { id: "v2-c2", label: "Install and report", C: V2Close },
     ],
   },
 ];
