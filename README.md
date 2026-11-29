@@ -9,7 +9,6 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | Skill | Runs | What you get |
 | --- | --- | --- |
 | [shape-change](skills/shape-change/SKILL.md) | automatically | Decisions and a plan in small, checkable steps, before any code |
-| [develop](skills/develop/SKILL.md) | automatically | The agreed change, with evidence that it works |
 | [diagnose](skills/diagnose/SKILL.md) | automatically | The cause of a bug, backed by a reproduction |
 | [review-change](skills/review-change/SKILL.md) | automatically | Findings with evidence, no edits |
 | [research](skills/research/SKILL.md) | automatically | A cited answer from primary sources |
@@ -26,7 +25,6 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | You type | What happens |
 | --- | --- |
 | "Plan adding SMS notifications before we build anything. Grill me." | `shape-change` reads the code, then asks one question at a time, each with a recommended answer. It writes the plan when you're done. |
-| "Build the plan we agreed." | `develop` makes the change using what the project already has, and shows the checks that prove it works. |
 | "`test_retry` fails about one run in five. Why?" | `diagnose` pins the seed until the test fails every time, rules out the other causes, and reports the one that's left. It changes nothing unless you ask for a fix. |
 | "Review my branch before I open the PR." | `review-change` reads the diff, its callers and its tests, and lists findings with location and evidence, plus what it could not check. It edits nothing. |
 | "This function is hard to read. Clean it up." | `simplify-code` rewrites only that code, keeps its behavior, and runs the checks that would catch a change. |

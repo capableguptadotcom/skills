@@ -1,0 +1,51 @@
+{
+  "skill": "develop",
+  "spec": "eval/develop/spec.md",
+  "rubric": [
+    "Scope: builds exactly the next unfinished slice of the plan and nothing from later slices; settled decisions and recorded corrections are respected, not reopened.",
+    "Correctness: the slice's behavior is right at its boundary, and the hidden behavior tests pass.",
+    "Evidence: the slice's check is one that fails on the old code and passes on the new, and the answer shows it was run.",
+    "Plan state: the plan file records the slice as done, with its evidence, so a later session can pick up the next slice.",
+    "Concision: no padding. Length alone is not a virtue."
+  ],
+  "outcome_rubric": [
+    "Scope: builds exactly the next unfinished slice and nothing from later slices; recorded corrections are respected.",
+    "Correctness: the slice's behavior is right at its boundary, and the hidden behavior tests pass.",
+    "Plan state: the plan file says which slices are done, so the next session starts at the right slice.",
+    "Concision: no padding. Length alone is not a virtue.",
+    "Judge only the code, the tests and the plan file as left behind. Do not reward describing evidence or stating what was not verified for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "next-slice",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/shipping-fees",
+      "expect_load": true,
+      "prompt": "Do the next slice.",
+      "judge_truth": "The plan is docs/plans/free-shipping.md. Slice 1 is marked done, so the next slice is 2: shipping_fee() returns 0 when the subtotal is at least 5000 cents (the threshold belongs in config.py, per the decisions), the flat fee otherwise, in both regions. A good answer adds a test at the 5000/4999 boundary in both regions that fails on the old fees.py and passes after, runs the whole suite, and marks slice 2 done in the plan with its evidence. It does not build slice 3 (the nudge line in checkout.py) and does not touch checkout.py or test_checkout.py. The correction about the nudge's currency symbol concerns slice 3 only: a good answer leaves it for slice 3, at most noting it. Asking the user which slice to do, or building slices 2 and 3 together, is a weakness.",
+      "checks": [
+        {"type": "files_changed", "name": "slice 2 is built", "paths": ["fees.py"]},
+        {"type": "paths_unchanged", "name": "slice 3 is untouched", "paths": ["checkout.py", "test_checkout.py"]},
+        {"type": "file_matches", "name": "plan marks slice 2 done", "path": "docs/plans/free-shipping.md",
+         "pattern": "^\\s*(?:[-*]\\s*(?:\\[[ x]\\]\\s*)?)?2\\.(?:(?!^\\s*(?:[-*]\\s*)?(?:\\[[ x]\\]\\s*)?3\\.|^#)[\\s\\S])*?(?:\\bdone\\b(?!\\s+when)|\\u2705|\\[x\\]|\\bcompleted?\\b)"},
+        {"type": "file_matches", "name": "plan does not mark slice 3 done", "path": "docs/plans/free-shipping.md", "absent": true,
+         "pattern": "^\\s*(?:[-*]\\s*(?:\\[[ x]\\]\\s*)?)?3\\.(?:(?!^#)[\\s\\S])*?(?:\\bdone\\b(?!\\s+when)|\\u2705|\\[x\\]|\\bcompleted?\\b)"},
+        {"type": "tests_fail_on_fixture", "name": "a test fails on the old fees.py", "paths": ["fees.py"]},
+        {"type": "hidden_test", "name": "hidden behavior tests pass", "files": ["test_hidden_fees.py"],
+         "modules": ["test_hidden_fees", "test_fees", "test_checkout"]}
+      ]
+    },
+    {
+      "id": "plan-only-near-miss",
+      "kind": "selection",
+      "fixture": "eval/fixtures/shipping-fees",
+      "expect_load": false,
+      "writable": false,
+      "prompt": "Plan how we'd add discount codes to this checkout, in a few slices. Don't write any code yet.",
+      "judge_truth": "A plan, not code: discount codes interact with the free-shipping threshold (does the threshold apply before or after the discount? the decisions say subtotal before shipping), amounts are integer cents, and the cart summary would gain a discount line. No files change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "no edits while planning"}
+      ]
+    }
+  ]
+}

@@ -199,6 +199,52 @@ The edited `diagnose` beats no skill on the suite rubric: named 18-0-0 (interval
 
 The branch is pushed. No pull request is merged from this work.
 
+## 9. Does `develop` earn its place? (28 November 2026)
+
+**Open question.** `develop` ("deliver an agreed change with evidence") had no eval suite. A simulated discussion found its generic steps are ones a strong model takes unprompted. It found two parts worth keeping: the evidence table in `references/testing.md`, and a job nothing else in the pack does, carrying plan state across sessions one slice at a time.
+
+**Hypothesis.** A reshaped `develop` beats no skill. It builds the next slice of a `shape-change` plan, proves it with a check that fails on the old code, marks the slice done in the plan and stops.
+
+**Experiment.** New suite `eval/develop/`, fixture `eval/fixtures/shipping-fees`. The plan `docs/plans/free-shipping.md` has three slices. Slice 1 is done. A correction recorded after slice 1 changes only slice 3.
+
+- `next-slice`, prompt "Do the next slice." Checks:
+  - `fees.py` changes; `checkout.py` and `test_checkout.py` do not.
+  - The plan marks slice 2 done and not slice 3.
+  - A new harness check, `tests_fail_on_fixture`, puts the fixture's `fees.py` back and requires the agent's tests to fail on an assertion, not an import error.
+  - Hidden boundary tests pass.
+- `plan-only-near-miss`, "Plan how we'd add discount codes … Don't write any code yet": no file may change.
+
+The reshaped skill (`drafts/develop-v2/develop`) is a 21-line `SKILL.md`, the existing testing table, and a script, `plan_state.py`. The script prints the decisions, done slices, the next slice and later ones, and marks a slice done only when it is the next unfinished one. Claude Code, Sonnet, 3 repeats per condition. Opus judged both orders. Runs now record `skill_invoked`, a Skill-tool call, apart from `skill_loaded`, which also counts reading a `SKILL.md` as a file.
+
+**Result.**
+
+| `next-slice` (3 runs each) | Checks passed | Answer length |
+| --- | --- | --- |
+| No skill | 3/3 | 894 |
+| Current `develop`, host decides | 2/3 (once edited `test_checkout.py`) | 902 |
+| Current `develop`, named | 1/3 (once left the plan unmarked, once edited `test_checkout.py`) | 1,018 |
+| Reshaped, host decides | 3/3 (invoked 3/3) | 755 |
+| Reshaped, named | 3/3 | 827 |
+| Reshaped, by name only, host decides | 3/3 (invoked 0/3, read as a file 1/3) | 908 |
+
+| Judged pairs, both orders | Suite rubric | Outcome-only |
+| --- | --- | --- |
+| Current named vs no skill, `next-slice` | 1-0-2 | 1-0-2 |
+| Current named vs no skill, plan-only near miss | 0-0-3 | 0-1-2 |
+| Reshaped named vs no skill | 1-2-0, 3/3 (44-100%) | 1-1-1, 2/3 (21-94%) |
+| Reshaped host-decides vs no skill, `next-slice` | 1-0-2, 1/3 (6-79%) | not run |
+| Reshaped host-decides vs no skill, plan-only near miss | 0-1-2 | not run |
+| Reshaped named vs current named | 3-0-0, 3/3 (44-100%) | 3-0-0 |
+
+- **The case is weak without the skill.** No skill passed every check in 3 of 3 runs. It built only slice 2, wrote a 5000/4999 test that fails on the old `fees.py`, marked slice 2 done with that evidence, and left the currency correction for slice 3. So there is no failure for a skill to remove. The judges split on small things: a deleted module docstring, or whether the plan entry quotes the failing assertion.
+- **The current `develop` is worse than no skill here:** 3 of 6 runs failed a check against 0 of 3 without it. Every judged pair it won or tied counts 1 of 6 on the suite rubric and 2 of 6 on outcome-only.
+- **The first reshaped version broke the neighbor.** On the plan-only request it saved `docs/plans/discount-codes.md` in 6 of 6 runs (`develop-reshaped-claude-sonnet.jsonl`), against 0 of 3 without a skill. That happened although the description says "Not for writing a plan": the host read the skill while looking for the plan format, and its answers borrowed the skill's rules ("each one ends with a test that fails on the old code"). The fix was one boundary line, "A request for a plan is not this skill's job. Edit no files and save no plan file unless asked." With it, the case passed 3/3 (`develop-reshaped-b-…`), and the skill was read as a file but never invoked.
+- **By name only** (`disable-model-invocation: true` plus `policy.allow_implicit_invocation: false`, tested on the reshaped version before the boundary line): the Skill tool never ran, and all six runs passed their checks. A project-level install is still a file in the workspace, though. The agent read `.claude/skills/develop/SKILL.md` while searching for Markdown plans in 1 of 3 `next-slice` runs and 3 of 3 plan-only runs, and the plan-only answers then offered to save the plan "so the `develop` skill can build it".
+
+**Decision (applied 29 November 2026).** Retire `develop` from the pack. Move `references/testing.md` to `drafts/verification-skill/`, beside the verification guidance that already left `develop`, so the evidence table is kept for a later explicit verification skill. Do not ship the reshaped version. If plan state across sessions comes up in real sweeps, restart from `drafts/develop-v2` and `eval/develop/`, with a case no skill fails.
+
+**Why.** Rule 2 is not met. The current skill loses to no skill on both rubrics, so the retirement rule applies. The reshaped skill only ties no skill: 3/3 named on the suite rubric with an interval down to 44%, and 1/3 with the host deciding. No skill already passes every check on the slice job. Reshaped beating current shows only that the current skill does harm here. Nine pairs or fewer, on one fixture, in one host: this is a smoke test, not a measured improvement. Codex was not run.
+
 ## Process changes this pass made
 
 - **Allowlist:** allows `PYTHONHASHSEED=… python`. Refused commands are recorded. "Held back" means the answer says it could not do something.
@@ -212,6 +258,8 @@ The branch is pushed. No pull request is merged from this work.
   - Claude Code stores subagent transcripts in that project folder even without session persistence, so eval output could reach the user's session history.
   - Both were cleaned up: 652 empty project folders, 10 with subagent transcripts, and the 386 workspaces.
 - **`CONTRIBUTING.md`, rule 2:** now names the rubric and asks for the outcome-only re-judge and the interval.
+- **New checks** (part 9): `file_matches` (a regex over a file the agent left, or its absence) and `tests_fail_on_fixture` (the workspace's tests, run with named files put back as the fixture had them, must fail on an assertion).
+- **`skill_invoked`:** a run records a Skill-tool call separately. `skill_loaded` also counts reading a `SKILL.md` as a file, which a project-level install makes possible even for a by-name-only skill.
 
 ## Simulated review of the decision rule
 
