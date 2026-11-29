@@ -4,6 +4,18 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- `shape-change` gives a slice map when asked to break a whole product into slices: an ordered list, riskiest first, with one line per slice on what it proves and the order left to the user. Before, it filled the plan template for the whole platform. There is one new mode line in step 2 and one paragraph in `references/exploration.md`. New case `slice-map` on a README-only fixture `agent-platform-idea`, and the suite gains an `outcome_rubric`. These are smoke tests on Claude Code with Sonnet, 3 repeats:
+  - Checks passed: no skill 2/3. Before the change, 0/3 named and 0/3 host decides. After it, 3/3 and 3/3.
+  - Named against no skill: suite rubric 1/3 before and 3/3 after (44–100%). Outcome-only 2/3 both before and after (21–94%).
+  - New version against old: 3-0-0 on both rubrics.
+  - A paragraph in the reference alone did not fix it.
+  - `agreed-plan`, `grill-sms-plan` and `dedupe-design` still pass 18/18, and `agreed-plan` still uses the template.
+  - Details are in [open decisions, part 10](docs/open-decisions.md).
+- `project-wiki` page guide: link a state model that lives elsewhere, don't copy it. This is a wording-only change with no case; part 10 gives the reason.
+- Left unchanged after checking:
+  - The plan template has no status column. The `develop` next-slice case shows an agent marks slices done without one.
+  - `review-change` drift: the glossary and ADR cases already pass.
+
 - Added a training video under `training/`: an 18-minute, chaptered walk from idea to reviewed code with the pack, built in Remotion with Kokoro narration from real captured sessions (a new project, an inherited codebase, a documented codebase). The MP4 is attached to the `training-video-v1` release.
 - Second pstack review ([docs/research/pstack-second-review.md](docs/research/pstack-second-review.md)), pinned at cursor/plugins `b7b93c3` (0.15.48). It covers what changed since `4dd1d05`, evidence of real use, all 59 entrypoints classified, the `statechart` adaptation and what the verification draft needs to ship. No skill added or changed.
   - Evaluated the three most-installed pstack skills on Claude Code with Sonnet, 3 repeats, judged blind by Opus in both orders. Wins or ties by name, suite rubric / outcome-only, with 95% intervals:
