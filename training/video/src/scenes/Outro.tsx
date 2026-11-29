@@ -186,7 +186,7 @@ const S93Body: React.FC = () => {
           <div style={{ fontSize: 22, color: c.dim, marginTop: 10 }}># then commit .claude/skills, .agents/skills and skills-lock.json</div>
         </div>
         <div style={{ marginTop: 30, fontSize: 30, color: c.dim, opacity: frame >= report ? 1 : 0, ...rise(inn(report, 14)) }}>
-          A skill did the wrong thing? Open an issue with the <span style={{ color: c.text }}>Skill problem</span> template and a small example.
+          A skill did the wrong thing? Tell the maintainers <span style={{ color: c.text }}>what you asked, what it did, and what should have happened.</span>
         </div>
       </div>
       <div style={{ position: "absolute", left: 110, top: 560, display: "flex", flexDirection: "column", gap: 10 }}>

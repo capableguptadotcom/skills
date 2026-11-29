@@ -145,6 +145,6 @@
   },
   {
     "id": "s93-close",
-    "text": "To get the pack, install it per repository and commit it, so everyone on the team gets the same version. {cue:report}If a skill does the wrong thing, open an issue with the skill problem template, with a small example. That's how the pack gets better. {cue:end}Decide before you build. Write it down. Prove it works. That's the job now, and the agent can do it with you."
+    "text": "To get the pack, install it per repository and commit it, so everyone on the team gets the same version. {cue:report}If a skill does the wrong thing, tell the maintainers what you asked, what it did, and what should have happened. That's how the pack gets better. {cue:end}Decide before you build. Write it down. Prove it works. That's the job now, and the agent can do it with you."
   }
 ]

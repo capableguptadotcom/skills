@@ -24,7 +24,7 @@ An 18-minute chaptered video that teaches the team how to think with this pack, 
 
 ## Update the video
 
-Feedback goes in an issue. To change a scene:
+Send feedback to the maintainers. To change a scene:
 
 ```sh
 cd training/video && npm ci
