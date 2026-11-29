@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Wiki"
+  short_description: "Explain a repo and keep its decisions"
+  default_prompt: "Use $project-wiki to write or update the wiki for this repository."

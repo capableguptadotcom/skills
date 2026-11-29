@@ -10,6 +10,7 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | [review-change](skills/review-change/SKILL.md) | automatically | Findings with evidence, no edits |
 | [research](skills/research/SKILL.md) | automatically | A cited answer from primary sources |
 | [simplify-code](skills/simplify-code/SKILL.md) | automatically | Clearer code with the same behavior |
+| [project-wiki](skills/project-wiki/SKILL.md) | automatically | Docs that say what the system does, the rules a change must not break, and why |
 | [handoff](skills/handoff/SKILL.md) | by name | A note for the next session |
 | [simulate-discussion](skills/simulate-discussion/SKILL.md) | by name | Opposing views on a decision, and what would settle it |
 | [deepen-prompt](skills/deepen-prompt/SKILL.md) | by name | The same task rewritten with better evidence and a check that could fail |
@@ -26,6 +27,7 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | "Review my branch before I open the PR." | `review-change` reads the diff, its callers and its tests, and lists findings with location and evidence, plus what it could not check. It edits nothing. |
 | "This function is hard to read. Clean it up." | `simplify-code` rewrites only that code, keeps its behavior, and runs the checks that would catch a change. |
 | "Which Postgres versions support `MERGE`?" | `research` checks your installed version first, then answers from the sources that own the answer, with links. |
+| "Update the docs for this change." | `project-wiki` fixes the pages the change made wrong. A reversed decision gets a new record that links the old one, which stays as written. Asked why the code does something, it answers from the decision records and writes nothing. |
 | `/handoff` | Writes a note so the next session can pick up where this one stopped. |
 | `/simulate-discussion should we split the billing service?` | Argues the case from several viewpoints, then names the evidence that would settle it. |
 | `/deepen-prompt` followed by a task | Looks at what the task names, says what an expert would add, the raw material to start from, the methods and a check that could fail, then rewrites the task at the same size. It doesn't do the task. |
