@@ -4,6 +4,16 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- New explicit skill `deepen-prompt`, rebased on the personal version in daily use. It rewrites a task so the result rests on better evidence and a check that could fail, at the same size, and does not do the task. The main change from the personal version is a step that opens what the task names in the workspace before writing anything, so the inputs it names are paths it saw or are marked missing. The rewritten prompt may not add a deliverable, audience or permission, after a real rewrite added a deploy step nobody asked for. A narrow task that names its own check gets a line or two of change. Three cases: `test-cleanup-prompt` (a legacy export kept for an outside dashboard, and a check that could fail), `churn-summary-prompt` (start from the account-level export, notice the missing denominator) and `already-narrow` (keep a one-command task short). Results over 3 repeats, judged blind by Opus in both orders:
+
+  | Host | Checks passed (named, without) | Against no skill: rubric, outcome-only | Against the personal version |
+  | --- | --- | --- | --- |
+  | Claude Code, Sonnet | 9/9, 5/9 | 9-0-0, 9-0-0 (9/9, interval 70-100%) | 7-0-2, 7/9 (45-94%); checks 6/9 for the personal version |
+  | Codex | 9/9, 3/9 | not judged | not run |
+
+  - Without the skill, neither host opened the churn export: they rewrote the prompt from its wording alone. The personal version did the same on that case. Its two wins are both on `test-cleanup-prompt`, where the judge found its check stronger: branch coverage and caught mutations measured before the deletions and required not to drop.
+  - Not covered: the cases are short prompts, while real use is often a long spoken brief. In a replay on such a brief, read by hand, the workspace step was what made the rewrite specific; neither version said in advance which result would settle a comparison.
+
 - `skill-feedback` sets `metadata.internal: true`. The skills CLI leaves it out unless `INSTALL_INTERNAL_SKILLS=1`, so the team install is now `npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y`, with no skill list. A test checks that only `skill-feedback` is internal.
 - New [docs/writing-skills.md](docs/writing-skills.md): how to write and evaluate a skill, with a checklist and the candidates considered so far (`grill-me`, `grill-with-docs`, formal verification, `statechart`) and where each stands. The README gains usage examples.
 - README rewritten shorter. Updating means running the install command again: tested with skills CLI 1.8.1, `npx skills update` replaces copied folders with links to an absolute path on the installer's machine, which break once committed.

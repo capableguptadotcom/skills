@@ -12,6 +12,7 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | [simplify-code](skills/simplify-code/SKILL.md) | automatically | Clearer code with the same behavior |
 | [handoff](skills/handoff/SKILL.md) | by name | A note for the next session |
 | [simulate-discussion](skills/simulate-discussion/SKILL.md) | by name | Opposing views on a decision, and what would settle it |
+| [deepen-prompt](skills/deepen-prompt/SKILL.md) | by name | The same task rewritten with better evidence and a check that could fail |
 
 "Automatically" means you just ask and the agent picks the skill. To run one by name, type `/diagnose` in Claude Code or `$diagnose` in Codex.
 
@@ -27,6 +28,7 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | "Which Postgres versions support `MERGE`?" | `research` checks your installed version first, then answers from the sources that own the answer, with links. |
 | `/handoff` | Writes a note so the next session can pick up where this one stopped. |
 | `/simulate-discussion should we split the billing service?` | Argues the case from several viewpoints, then names the evidence that would settle it. |
+| `/deepen-prompt` followed by a task | Looks at what the task names, says what an expert would add, the raw material to start from, the methods and a check that could fail, then rewrites the task at the same size. It doesn't do the task. |
 
 ## Install
 
