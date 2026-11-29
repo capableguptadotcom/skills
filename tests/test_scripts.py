@@ -255,6 +255,28 @@ class RescoreTests(unittest.TestCase):
             self.assertTrue(rows[1]['passed'], rows[1]['checks'])
 
 
+    def test_patch_matches_reads_file_headers_and_added_lines(self):
+        adr = 'docs/adr/0001-no-renewal-while-a-hold-waits.md'
+        superseded = (f'diff --git a/{adr} b/{adr}\n--- a/{adr}\n+++ b/{adr}\n-Status: Accepted\n'
+                      '+Status: Superseded by 0002\n'
+                      'diff --git a/docs/adr/0002-one-renewal.md b/docs/adr/0002-one-renewal.md\nnew file mode 100644\n'
+                      '--- /dev/null\n+++ b/docs/adr/0002-one-renewal.md\n+# 2. One renewal while a hold waits\n')
+        edited = f'diff --git a/{adr} b/{adr}\n--- a/{adr}\n+++ b/{adr}\n-A loan cannot be renewed\n+A loan can be renewed once\n'
+        base = {'skill': 'project-wiki', 'case': 'update-after-reversal', 'condition': 'with', 'repeat': 0,
+                'answer': 'Updated the decision records.', 'passed': False,
+                'checks': [{'check': 'old decision kept as written', 'passed': True, 'detail': ''}],
+                'skill_loaded': True, 'tool_calls': 4, 'seconds': 1, 'usage': {}, 'exit': 0}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, 'results.jsonl')
+            path.write_text(json.dumps({**base, 'patch': superseded}) + '\n'
+                            + json.dumps({**base, 'repeat': 1, 'patch': edited}) + '\n', encoding='utf-8')
+            result = run(ROOT / 'scripts/run_evals.py', 'rescore', path, isolated=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+            self.assertTrue(rows[0]['passed'], rows[0]['checks'])
+            failed = {c['check'] for c in rows[1]['checks'] if not c['passed']}
+            self.assertEqual(failed, {'writes a new decision record', 'marks the old record superseded'})
+
     def test_harness_files_and_failed_runs_do_not_count_against_the_skill(self):
         base = {'skill': 'diagnose', 'case': 'zero-backoff-diagnose', 'condition': 'with', 'repeat': 0,
                 'answer': 'schedule_retry uses `if not delay`, so 0 is falsy.', 'passed': False, 'checks': [],

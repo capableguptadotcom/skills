@@ -309,6 +309,18 @@ def touched_paths(patch, prefixes):
     return sorted({f for f in files if any(f.startswith(p) for p in prefixes)})
 
 
+def patch_matches(pattern, patch):
+    """Search the whole patch, file headers included, line by line: for documentation the agent was
+    asked to write, where what it wrote matters more than which file it chose."""
+    return re.search(pattern, patch, re.I | re.M) is not None
+
+
+def patch_limit(case, default):
+    """How much of the patch to keep and show the judge. A case whose output is a set of pages
+    (a wiki) raises it, so the judge sees the pages and not only the first one."""
+    return case.get('patch_chars', default)
+
+
 def check(case, workdir, answer, skill, patch=''):
     results = []
     changed = [f for f in re.findall(r'^diff --git a/(\S+)', patch, re.M) if not harness_file(f)]
@@ -328,6 +340,8 @@ def check(case, workdir, answer, skill, patch=''):
             added = '\n'.join(l for l in patch.splitlines() if l.startswith('+') and not l.startswith('+++'))
             hit = re.search(spec['pattern'], added, re.I)
             ok, detail = hit is None, hit[0] if hit else ''
+        elif kind == 'patch_matches':
+            ok = patch_matches(spec['pattern'], patch)
         elif kind == 'file_contains':
             path = workdir / spec['path']
             ok = path.is_file() and spec['text'] in path.read_text(encoding='utf-8', errors='replace')
@@ -438,9 +452,10 @@ def run(args):
     # named condition invokes the built-in, so a pack skill can be compared with what users already have.
     if args.builtin:
         args.conditions = ['named']
-    variant = (f'{args.builtin}-builtin' if args.builtin
-               else Path(args.skill_path).name if args.skill_path else args.skill)
-    loaded_name = args.builtin or variant
+    folder = Path(args.skill_path).name if args.skill_path else args.skill
+    # --variant labels a second version of the same skill (same folder name), so judge --against can tell them apart.
+    variant = f'{args.builtin}-builtin' if args.builtin else args.variant or folder
+    loaded_name = args.builtin or folder
     out = Path(args.out).resolve() if args.out else ROOT / 'eval' / 'results' / f'{args.skill}-{variant}-{args.host}-{stamp}.jsonl'
     out.parent.mkdir(parents=True, exist_ok=True)
     for case in cases:
@@ -466,7 +481,7 @@ def run(args):
                           'condition': condition, 'repeat': repeat, 'exit': proc.returncode,
                           'seconds': round(time.time() - started, 1), 'expect_load': case.get('expect_load'),
                           'passed': all(c['passed'] for c in checks), 'checks': checks,
-                          'diff': git(workdir, 'diff', '--stat')[-1500:], 'patch': patch[:8000], **parsed}
+                          'diff': git(workdir, 'diff', '--stat')[-1500:], 'patch': patch[:patch_limit(case, 8000)], **parsed}
                 if proc.returncode != 0:
                     errors = [l for l in proc.stdout.splitlines() if '"error"' in l or '"turn.failed"' in l]
                     record['stderr'] = (proc.stderr[-400:] + '\n'.join(errors)[-800:])
@@ -543,6 +558,8 @@ def rescore(args):
                                   if l.startswith('+') and not l.startswith('+++'))
                 hit = re.search(spec['pattern'], added, re.I)
                 ok, detail = hit is None, hit[0] if hit else ''
+            elif kind == 'patch_matches':
+                ok, detail = patch_matches(spec['pattern'], row.get('patch', '')), ''
             elif name in old:
                 new.append(old[name])
                 continue
@@ -609,8 +626,8 @@ def ask_judge(case, first, second, model, rubric=None):
     limit = 16000 if case.get('simulated_user') else 6000  # a conversation is judged whole
     prompt = JUDGE_PROMPT.format(task=case['prompt'], truth=case['judge_truth'],
                                  rubric='\n'.join(f'{i}. {line}' for i, line in enumerate(lines, 1)),
-                                 a=first['answer'][:limit], pa=first.get('patch', '')[:4000] or '(none)',
-                                 b=second['answer'][:limit], pb=second.get('patch', '')[:4000] or '(none)',
+                                 a=first['answer'][:limit], pa=first.get('patch', '')[:patch_limit(case, 4000)] or '(none)',
+                                 b=second['answer'][:limit], pb=second.get('patch', '')[:patch_limit(case, 4000)] or '(none)',
                                  ta=hidden_results(case, first), tb=hidden_results(case, second))
     workdir = new_workdir('judge')
     # The prompt goes on stdin: two conversations in one judge prompt pass Windows' 32K command-line limit.
@@ -657,6 +674,8 @@ def judge(args):
         out = Path(args.out).resolve()
     else:
         suffix = (f'.judge-{left_label}-vs-{right_label}' if by_variant else f'.judge-{left}-vs-{right}').replace(':', '-')
+        # Verdicts on the two rubrics go to separate files, or a later tally would count them together.
+        suffix += '.outcome' if args.outcome_only else ''
         out = Path(str(Path(args.path).resolve()).replace('.jsonl', suffix + '.jsonl'))
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
     # --redo-errors re-judges only the pairs an earlier run recorded as judge errors; every other verdict stays.
@@ -793,6 +812,7 @@ def main():
                        help='without: no skill; with: installed, host decides; named: installed and invoked by name')
     p_run.add_argument('--out', help='append to this results file instead of starting a new one')
     p_run.add_argument('--skill-path', help='test another skill folder (e.g. a third-party skill) against these cases')
+    p_run.add_argument('--variant', help='label these runs, e.g. an earlier version of the same skill passed with --skill-path')
     p_run.add_argument('--peer', action='append', help='also install this skill folder, for skills that call others')
     p_run.add_argument('--builtin', help="invoke the host's own skill of this name instead of installing one")
     p_sum.add_argument('path')
