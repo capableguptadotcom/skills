@@ -276,3 +276,40 @@ A simulated discussion, used as a reasoning aid, not as evidence. Participants: 
 - Rule 2 names the suite rubric and requires reporting the outcome-only re-judge and the interval.
 - A win that exists only on the suite rubric is recorded as a reporting gain.
 - A skill whose no-skill baseline passes every check needs a harder case before claiming more than that.
+
+## 10. Actions 2, 3, 5 and 6 from the idea-to-code journey (29 November 2026)
+
+[`docs/journey/idea-to-implementation.md`](journey/idea-to-implementation.md) ranked eight actions. This pass took the four that change existing skills. Claude Code, Sonnet, 3 repeats, Opus judging blind in both orders. With 3 pairs per comparison, every number here is a smoke test.
+
+**Slice map (action 2).** *Hypothesis:* asked to break a whole platform into ordered slices without planning them, `shape-change` produces a plan instead. *Case:* `slice-map`, on a new README-only fixture `agent-platform-idea` (an agent-management platform; partners run agents behind outbound-only firewalls; one agent sat alive but idle for two days). The checks: an ordered list of at least three slices; slice 1 about trusted live status; the order left to the user; no plan-template decision table; no edits.
+
+| `slice-map` | Checks passed | Plan template used |
+| --- | --- | --- |
+| No skill | 2/3 | 0/3 |
+| Current `shape-change`, named / host decides | 0/3 / 0/3 | 3/3 / 2/3 |
+| A slice-map paragraph in `references/exploration.md` only | 0/3 / 2/3 | 3/3 / 1/3 |
+| Plus a step 2 mode that routes to it | 3/3 / 3/3 | 0/3 / 0/3 |
+| Final wording (order by risk throughout) | 3/3 / 3/3 | 0/3 / 0/3 |
+
+- The reference alone was not enough: step 2 sends a plan-shaped request straight to the template, so named runs never read `exploration.md`. The fix needed one mode line in `SKILL.md`, the higher level.
+- The first wording ("riskiest assumption, then the thinnest path, then the rest") put the second risk, remote stop or restart through an outbound-only firewall, at slice 6. Judges named that in every loss. The final wording orders the whole list by risk, and stop or restart moved to slices 2–4 in 5 of 6 runs.
+- The "order left to the user" check was widened to match "the order is yours to change". Rescoring every run changed 3 results from fail to pass: 1 in the reference-only round and 2 in the final round. No baseline result changed.
+
+| Judged pairs, both orders | Suite rubric | Outcome-only |
+| --- | --- | --- |
+| Current named vs no skill | 1-0-2, 1/3 (6–79%) | 2-0-1, 2/3 (21–94%) |
+| Final named vs no skill | 2-1-0, 3/3 (44–100%) | 2-0-1, 2/3 (21–94%) |
+| Final host-decides vs no skill | 2-0-1, 2/3 (21–94%) | 2-0-1, 2/3 (21–94%) |
+| Final named vs current named | 3-0-0, 3/3 (44–100%) | 3-0-0, 3/3 (44–100%) |
+
+The suite gains an `outcome_rubric`, so `judge --outcome-only` now works for `shape-change`.
+
+*Neighbors:* `agreed-plan`, `grill-sms-plan` and `dedupe-design` were rerun named and with the host deciding: 18/18 checks passed. `agreed-plan` still used the plan template in 6 of 6 runs, and no neighbor produced a slice map. Some of these runs started before the final wording of the exploration paragraph, which they do not read; the step 2 line was in place for all of them.
+
+*Decision:* keep the change. The new version clearly beats the old one on this case. Against no skill it is better on checks (6/6 against 2/3) and on the suite rubric, but even on outcome-only (2/3, interval down to 21%). Sonnet without a skill already writes a decent slice map. The gain is that `shape-change` no longer does worse than no skill.
+
+**Plan status and saved location (action 5).** Unchanged. The `develop` suite (`eval/develop/next-slice`, on branch `claude/develop-next-slice-1cfeae`, part 9) already asks an agent to build the next slice and mark it done. No skill did so in 3 of 3 runs, in a plan with no status column. That plan marks slice 1 with an inline **Done.**, and the agent followed it. No case shows that a status column would help, so none was added. Where the plan is saved is already settled by step 5, "in the reply unless a file is requested", and the journey's prompts name the path.
+
+**Glossary and ADR drift in `review-change` (action 3).** Already covered on `main` by commit 0859229 ("Record that review-change already catches glossary and ADR drift"): `glossary-term-redefined`, `adr-reversed-unrecorded` and the near miss `consistent-with-docs`. Every run with the skill caught both contradictions, in both hosts (see `CHANGELOG.md`). Nothing changed, and no new commit was needed. The statechart part of the journey's action 3 has no case. No fixture has a state model.
+
+**Statechart link (action 6).** One clause in `project-wiki/references/page-guide.md`, under Domain: link a state model that lives elsewhere, don't copy it. No validator or test covers reference wording, and no case was added. Wording-only is acceptable here for three reasons. The guide already says "give each fact one home and link to it" and "link an existing schema rather than copying it", so this clause names one instance of an existing rule. It cannot widen when the skill loads. No `project-wiki` fixture has a statechart to copy, so a case would need a new fixture. If a wiki run is seen copying a chart, add that fixture then.
