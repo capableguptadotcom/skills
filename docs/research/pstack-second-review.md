@@ -91,7 +91,7 @@ Common criticisms across the write-ups: overkill for small changes, high token c
 | show-me-your-work | Model line | Covered | `handoff` and `develop` keep a compact decision trail. |
 | statechart | Windows, SANY, borders | Adapted as `map-states` | Upstream is still a 3,980-line TypeScript compiler with a Java/TLC installer. A Python-only draft on everystate did not beat no skill on outcomes (section 5). Reshaped around finding the implicit state machines in existing code, it did, and is now the pack's `map-states` (section 5, last part). |
 | swarm | Model line | Covered | Host subagents and workflows. |
-| tdd | No | Covered | `develop` ([testing reference](../../skills/develop/references/testing.md)) and `diagnose`. |
+| tdd | No | Covered | `develop` ([testing reference](https://github.com/capableguptadotcom/skills/blob/0e73040efd/skills/develop/references/testing.md), since retired from the pack) and `diagnose`. |
 | teach | Points at new `why` | Covered | `research`. |
 | technical-writing | Cut from 106 to 70 lines | Not worth it | Not evaluated. It overlaps `unslop`, whose gain held only on the suite rubric, and a team's style guide belongs in its own `AGENTS.md`. |
 | typescript-best-practices † | No | Covered; adapt one idea | `develop`. As published, Claude Code never offers it, by name or on its own: its `paths:` glob hides it in all 18 runs, and one run found the file and read it anyway. With that line removed, by name, it beats no skill (8/9 suite, 9/9 outcomes) but not `develop` (4/9, 5/9). It wins the state-modeling case 3-0-0 against both and loses the boundary case to `develop`. Worth testing in `develop`: model variant state as a discriminated union. |

@@ -25,6 +25,20 @@ Each release records what changed and the evaluation summary that justified it.
 - Eval harness: a case can set `answer_chars` to show the judge more of each answer. The first judging cut audits off at 6,000 characters and scored the missing part as missed findings. `map-states`' `full-audit` uses 16,000, and every `map-states` pair was judged again with it.
 - README lists `map-states`.
 
+- `deepen-prompt` is now written as the four questions a user asked in their own words (what a top professional would do, the rawest material, the methods and tools, what other than you or me would show it is right), plus the details the earlier version had: ask for the prompt if there is none, look in the workspace even when the prompt names no files, fix a decision rule before a comparison runs, and keep the same deliverable, audience and permissions. 548 words down to about 380. Smoke test only, one run per case, no blind comparison: Claude Code (Sonnet) 4/4 checks and Codex 4/4. The first draft said to open only what the prompt names; on `churn-summary-prompt` the agent opened nothing and missed the export and the missing denominator, so the workspace line was widened.
+- `shape-change` gives a slice map when asked to break a whole product into slices: an ordered list, riskiest first, with one line per slice on what it proves and the order left to the user. Before, it filled the plan template for the whole platform. There is one new mode line in step 2 and one paragraph in `references/exploration.md`. New case `slice-map` on a README-only fixture `agent-platform-idea`, and the suite gains an `outcome_rubric`. These are smoke tests on Claude Code with Sonnet, 3 repeats:
+  - Checks passed: no skill 2/3. Before the change, 0/3 named and 0/3 host decides. After it, 3/3 and 3/3.
+  - Named against no skill: suite rubric 1/3 before and 3/3 after (44–100%). Outcome-only 2/3 both before and after (21–94%).
+  - New version against old: 3-0-0 on both rubrics.
+  - A paragraph in the reference alone did not fix it.
+  - `agreed-plan`, `grill-sms-plan` and `dedupe-design` still pass 18/18, and `agreed-plan` still uses the template.
+  - Details are in [open decisions, part 10](docs/open-decisions.md).
+- `project-wiki` page guide: link a state model that lives elsewhere, don't copy it. This is a wording-only change with no case; part 10 gives the reason.
+- Left unchanged after checking:
+  - The plan template has no status column. The `develop` next-slice case shows an agent marks slices done without one.
+  - `review-change` drift: the glossary and ADR cases already pass.
+
+- Added a training video under `training/`: an 18-minute, chaptered walk from idea to reviewed code with the pack, built in Remotion with Kokoro narration from real captured sessions (a new project, an inherited codebase, a documented codebase). The MP4 is attached to the `training-video-v1` release.
 - Second pstack review ([docs/research/pstack-second-review.md](docs/research/pstack-second-review.md)), pinned at cursor/plugins `b7b93c3` (0.15.48). It covers what changed since `4dd1d05`, evidence of real use, all 59 entrypoints classified, the `statechart` adaptation and what the verification draft needs to ship. No skill added or changed.
   - Evaluated the three most-installed pstack skills on Claude Code with Sonnet, 3 repeats, judged blind by Opus in both orders. Wins or ties by name, suite rubric / outcome-only, with 95% intervals:
 
@@ -83,7 +97,9 @@ Each release records what changed and the evaluation summary that justified it.
   - On the near miss, none of the 18 answers in either host claimed a contradiction or asked for a glossary entry or a new record. They were read by hand, because the case's only automated check is that no files change.
   - The outcome-only losses are about length and framing, not about what was found. As with the earlier fixtures, no skill already finds what these cases plant.
   - Not covered: the fixture is small, and with one exception every run that needed `CONTEXT.md` or the ADR found it unprompted. A repository large enough that a review would not open them by default may still show the gap. One Codex named run hit a usage limit and is left out.
-
+- Retired `develop` from the pack: it lost to no skill on its first eval suite (below), and the reshaped draft only tied. Its evidence table, `references/testing.md`, moved to `drafts/verification-skill/references/`; its conflicts and documentation references were removed (`project-wiki` owns documentation). The README, capability map, journey doc and skill-writing guide no longer list it. A plan's next slice is now asked for by convention: "Build slice N of `<plan>`. Prove it, mark it done, stop."
+- `develop` gets its first eval suite (`eval/develop/`, fixture `shipping-fees`): build the next slice of a plan, plus a plan-only near miss. Claude Code with Sonnet, 3 repeats. No skill passed every check (3/3). The current `develop` passed 3 of 6 runs and lost to no skill on both rubrics (suite 1/6, outcome-only 2/6). A reshaped next-slice version (`drafts/develop-v2`) passed 6/6 but only tied no skill (named 3/3, interval 44-100%; host decides 1/3). This is a smoke test, not a measured improvement. [Open decisions, part 9](docs/open-decisions.md) has the details.
+- Eval harness: new checks `file_matches` and `tests_fail_on_fixture`; runs record `skill_invoked` (a Skill-tool call) apart from `skill_loaded`.
 - `skill-feedback` sets `metadata.internal: true`. The skills CLI leaves it out unless `INSTALL_INTERNAL_SKILLS=1`, so the team install is now `npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y`, with no skill list. A test checks that only `skill-feedback` is internal.
 - New [docs/writing-skills.md](docs/writing-skills.md): how to write and evaluate a skill, with a checklist and the candidates considered so far (`grill-me`, `grill-with-docs`, formal verification, `statechart`) and where each stands. The README gains usage examples.
 - README rewritten shorter. Updating means running the install command again: tested with skills CLI 1.8.1, `npx skills update` replaces copied folders with links to an absolute path on the installer's machine, which break once committed.

@@ -1,0 +1,1 @@
+Build slice 1 of docs/plans/register-agent.md. Prove it with a test, mark it done, stop.

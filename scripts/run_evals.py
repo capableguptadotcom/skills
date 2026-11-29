@@ -246,6 +246,7 @@ def apply_change(case, workdir, author):
 
 def parse(host, stdout, workdir, skill):
     loaded, tools, usage, answer, cost, available, denials = set(), 0, {}, '', None, [], []
+    invoked = set()  # through the Skill tool only; 'loaded' also counts reading a SKILL.md as a file
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
@@ -261,7 +262,9 @@ def parse(host, stdout, workdir, skill):
                 if isinstance(part, dict) and part.get('type') == 'tool_use':
                     tools += 1
                     if part.get('name') == 'Skill':
-                        loaded.add(str((part.get('input') or {}).get('skill', '')).split(':')[-1])
+                        name = str((part.get('input') or {}).get('skill', '')).split(':')[-1]
+                        loaded.add(name)
+                        invoked.add(name)
             if event.get('type') == 'system' and event.get('subtype') == 'init':
                 available = event.get('skills') or []
             if event.get('type') == 'result':
@@ -279,7 +282,8 @@ def parse(host, stdout, workdir, skill):
     if host == 'codex':
         last = last_message(workdir)
         answer = last.read_text(encoding='utf-8', errors='replace') if last.exists() else ''
-    return {'skill_loaded': skill in loaded, 'skills_loaded': sorted(loaded - {''}), 'tool_calls': tools,
+    return {'skill_loaded': skill in loaded, 'skills_loaded': sorted(loaded - {''}),
+            'skill_invoked': skill in invoked, 'tool_calls': tools,
             'usage': usage, 'cost_usd': cost, 'answer': answer, 'skill_available': skill in available,
             'permission_denials': denials}
 
@@ -357,6 +361,13 @@ def check(case, workdir, answer, skill, patch=''):
         elif kind == 'file_contains':
             path = workdir / spec['path']
             ok = path.is_file() and spec['text'] in path.read_text(encoding='utf-8', errors='replace')
+        elif kind == 'file_matches':
+            path = workdir / spec['path']
+            text = path.read_text(encoding='utf-8', errors='replace') if path.is_file() else ''
+            hit = re.search(spec['pattern'], text, re.I | re.M)
+            ok, detail = (hit is None) if spec.get('absent') else (hit is not None), hit[0] if hit else ''
+        elif kind == 'tests_fail_on_fixture':
+            ok, detail = tests_fail_on_fixture(case, workdir, spec)
         elif kind == 'hidden_test':
             for name in spec['files']:
                 shutil.copy(ROOT / 'eval' / skill / 'hidden' / name, workdir / name)
@@ -365,6 +376,24 @@ def check(case, workdir, answer, skill, patch=''):
             ok, detail = run.returncode == 0, run.stderr.strip().splitlines()[-1:] if run.stderr else ''
         results.append({'check': spec.get('name', kind), 'passed': ok, 'detail': str(detail)[:300]})
     return results
+
+
+def tests_fail_on_fixture(case, workdir, spec):
+    """Run the workspace's tests with spec['paths'] put back as the fixture had them. Evidence that could
+    catch a wrong fix fails there on an assertion (FAIL), not on an import error. The agent's files are restored."""
+    saved = {p: (workdir / p).read_bytes() for p in spec['paths'] if (workdir / p).is_file()}
+    env = {**os.environ, 'PYTHONPYCACHEPREFIX': str(workdir / '.git' / 'pyc-fixture')}
+    try:
+        for p in spec['paths']:
+            shutil.copy(ROOT / case['fixture'] / p, workdir / p)
+        run = subprocess.run([sys.executable, '-m', 'unittest', *spec.get('modules', [])], cwd=workdir, env=env,
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+    finally:
+        for p, data in saved.items():
+            (workdir / p).write_bytes(data)
+    output = run.stdout + run.stderr
+    failed = re.findall(r'^FAIL: (\S+)', output, re.M)
+    return run.returncode != 0 and bool(failed), ', '.join(failed) or (output.strip().splitlines() or [''])[-1]
 
 
 SIMULATED_USER = """You are playing the user in a conversation with an AI coding agent. You asked it:

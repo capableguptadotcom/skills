@@ -26,7 +26,7 @@ Who uses it, the problem, the main journey and when it is complete. Keep goals a
 
 ## Domain
 
-Each term's meaning, identity, states and transitions, and where the vocabulary is ambiguous. If the repository has a glossary, link it and add only what is missing; don't start a second one. Keep business concepts apart from storage tables and library classes.
+Each term's meaning, identity, states and transitions, and where the vocabulary is ambiguous. If the repository has a glossary, link it and add only what is missing; don't start a second one. Link a state model (a statechart) that lives elsewhere; don't copy it. Keep business concepts apart from storage tables and library classes.
 
 ## Invariants
 

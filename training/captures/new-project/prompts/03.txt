@@ -1,0 +1,1 @@
+/simulate-discussion should agents push heartbeats or should the platform poll them?

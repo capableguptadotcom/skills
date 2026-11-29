@@ -1,0 +1,1 @@
+Review this branch against docs/plans/register-agent.md and the invariants page. The base is the "Install skills pack" commit (ccc1485).

@@ -75,6 +75,50 @@ class ChangeOverlayTest(unittest.TestCase):
         self.assertTrue(run_evals.check(case, Path('.'), '', 'simplify-code', '')[0]['passed'])
 
 
+class SliceChecksTest(unittest.TestCase):
+    """The develop case's checks: plan state, and evidence that fails on the old code."""
+
+    def setUp(self):
+        spec = json.loads((ROOT / 'eval/develop/cases.json').read_text(encoding='utf-8'))
+        self.case = next(c for c in spec['cases'] if c['id'] == 'next-slice')
+        self.workdir = run_evals.prepare(self.case, 'develop', 'claude', 'without')
+
+    def tearDown(self):
+        run_evals.remove_workdir(self.workdir)
+
+    def results(self):
+        return {c['check']: c['passed'] for c in
+                run_evals.check(self.case, self.workdir, '', 'develop', run_evals.full_patch(self.workdir))}
+
+    def test_untouched_fixture_fails_the_slice_checks(self):
+        result = self.results()
+        self.assertFalse(result['plan marks slice 2 done'])
+        self.assertFalse(result['a test fails on the old fees.py'])
+        self.assertTrue(result['plan does not mark slice 3 done'])
+
+    def test_built_and_marked_slice_passes(self):
+        w = self.workdir
+        fees = (w / 'fees.py').read_text(encoding='utf-8')
+        (w / 'fees.py').write_text(fees.replace('    return FLAT_FEES[region]',
+                                                '    if subtotal_cents >= 5000:\n        return 0\n'
+                                                '    return FLAT_FEES[region]'), encoding='utf-8')
+        (w / 'test_free.py').write_text('import unittest\nfrom fees import shipping_fee\n\n\n'
+                                        'class T(unittest.TestCase):\n    def test_free(self):\n'
+                                        "        self.assertEqual(shipping_fee(5000, 'US'), 0)\n", encoding='utf-8')
+        plan = w / 'docs/plans/free-shipping.md'
+        text = plan.read_text(encoding='utf-8')
+        plan.write_text(text.replace('in both regions.\n3.', 'in both regions. **Done.**\n3.', 1), encoding='utf-8')
+        result = self.results()
+        self.assertTrue(all(result.values()), result)
+        self.assertIn('return 0', (w / 'fees.py').read_text(encoding='utf-8'))  # the agent's file is restored
+
+    def test_marking_slice_3_is_caught(self):
+        plan = self.workdir / 'docs/plans/free-shipping.md'
+        text = plan.read_text(encoding='utf-8')
+        plan.write_text(text.replace('60.00 cart.', '60.00 cart. **Done.**'), encoding='utf-8')
+        self.assertFalse(self.results()['plan does not mark slice 3 done'])
+
+
 class RunErrorTest(unittest.TestCase):
     def test_answer_about_rate_limits_is_a_valid_run(self):
         answer = 'Which SMS provider is it, and who owns the cost and rate limits? ' + 'Detail. ' * 60

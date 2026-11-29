@@ -2,10 +2,13 @@
 
 Agent skills for everyday product engineering. They work the same in Claude Code and Codex.
 
+[![Watch the training video: from idea to shipped code, 18 min](training/thumbnail.png)](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v1)
+
+**New to the pack? Start with the [18-minute training video](https://github.com/capableguptadotcom/skills/releases/tag/training-video-v1).** It shows real sessions on a new project, an inherited codebase and a feature in a documented one. Source: [training/](training/README.md).
+
 | Skill | Runs | What you get |
 | --- | --- | --- |
 | [shape-change](skills/shape-change/SKILL.md) | automatically | Decisions and a plan in small, checkable steps, before any code |
-| [develop](skills/develop/SKILL.md) | automatically | The agreed change, with evidence that it works |
 | [diagnose](skills/diagnose/SKILL.md) | automatically | The cause of a bug, backed by a reproduction |
 | [review-change](skills/review-change/SKILL.md) | automatically | Findings with evidence, no edits |
 | [research](skills/research/SKILL.md) | automatically | A cited answer from primary sources |
@@ -23,7 +26,6 @@ Agent skills for everyday product engineering. They work the same in Claude Code
 | You type | What happens |
 | --- | --- |
 | "Plan adding SMS notifications before we build anything. Grill me." | `shape-change` reads the code, then asks one question at a time, each with a recommended answer. It writes the plan when you're done. |
-| "Build the plan we agreed." | `develop` makes the change using what the project already has, and shows the checks that prove it works. |
 | "`test_retry` fails about one run in five. Why?" | `diagnose` pins the seed until the test fails every time, rules out the other causes, and reports the one that's left. It changes nothing unless you ask for a fix. |
 | "Review my branch before I open the PR." | `review-change` reads the diff, its callers and its tests, and lists findings with location and evidence, plus what it could not check. It edits nothing. |
 | "This function is hard to read. Clean it up." | `simplify-code` rewrites only that code, keeps its behavior, and runs the checks that would catch a change. |
@@ -42,28 +44,17 @@ In your project's root folder:
 npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y
 ```
 
-Commit the new `.claude/skills/`, `.agents/skills/` and `skills-lock.json`. Teammates get the skills with `git pull`.
+Commit `.claude/skills/`, `.agents/skills/` and `skills-lock.json`; teammates get the skills with `git pull`.
 
-Why the flags:
-
-- **`--copy`.** Without it, the skills are stored as links to a path on your own machine, and those links are broken for everyone else.
-- **`--agent claude-code codex`.** This installs for these two tools only. Otherwise the CLI adds folders for every other agent it finds on your computer.
-
-To install for yourself across all projects, add `-g` and skip the commit.
+- `--copy` stores real files. Without it you get links to your own machine, which break for everyone else.
+- `--agent claude-code codex` installs for these two tools only.
+- Add `-g` to install for yourself across all projects (no commit).
 
 ## Update
 
-Run the same command again, then commit the changes in a PR:
+Rerun the install command and commit the result in a PR. Don't use `npx skills update`: it turns the copies back into links. Nothing updates on its own.
 
-```sh
-npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y
-```
-
-Don't use `npx skills update`: it turns the copies back into links. `skills-lock.json` records where each skill came from and a hash of its files, so the PR shows exactly which skills changed.
-
-Nothing updates on its own. A project stays on what it last installed until someone runs the command.
-
-If you have a personal skill that does the same job (your own `code-review` or `grill-me`, say), remove it, so the agent doesn't have to choose between two.
+Remove any personal skill that does the same job (your own `code-review` or `grill-me`, say), so the agent doesn't have to pick between two.
 
 ## Report a problem
 
@@ -71,15 +62,15 @@ Tell the maintainers what you asked, what the skill did and what should have hap
 
 ## Maintain
 
-Maintainers also install `skill-feedback`, which turns problems from their own sessions into reports and draft PRs. It is hidden from the install above:
+Maintainers also install `skill-feedback`, which turns problems from their own sessions into reports and draft PRs. It is hidden from the normal install. It runs only by name or on a schedule you set up, and posts only to a repository you name and can push to.
 
 ```sh
 INSTALL_INTERNAL_SKILLS=1 npx skills add capableguptadotcom/skills -g --copy --agent claude-code codex --skill skill-feedback -y
 ```
 
-In PowerShell, run `$env:INSTALL_INTERNAL_SKILLS=1` first, then the command without that prefix. It runs only by name or on a schedule you set up. It posts only to a repository you name and can push to. See [CONTRIBUTING.md](CONTRIBUTING.md).
+In PowerShell, set `$env:INSTALL_INTERNAL_SKILLS=1` first. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-To add or change a skill, follow [docs/writing-skills.md](docs/writing-skills.md). It also lists the skills we considered and where each stands. Before publishing a change:
+To add or change a skill, follow [docs/writing-skills.md](docs/writing-skills.md). Before publishing:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -88,4 +79,4 @@ python -m unittest discover -s tests -v
 git diff --check
 ```
 
-Evaluation results are in [docs/open-decisions.md](docs/open-decisions.md), with cases in `eval/`. Sources and licenses: [provenance](docs/provenance.md), [third-party notices](THIRD_PARTY_NOTICES.md). License: MIT.
+Evaluation results: [docs/open-decisions.md](docs/open-decisions.md), cases in `eval/`. Sources: [provenance](docs/provenance.md), [third-party notices](THIRD_PARTY_NOTICES.md). License: MIT.

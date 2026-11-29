@@ -1,0 +1,1 @@
+B worries me most, but I agree with all three. A per-agent token issued at registration is fine: it identifies agents, not people, so it doesn't break "no auth yet". Observed vs claimed side by side, yes. The sequence counter is fine too. Agreed that v1 doesn't catch the hang, write that down as a known gap. If nothing else is material, summarize what we've decided.

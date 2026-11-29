@@ -199,6 +199,52 @@ The edited `diagnose` beats no skill on the suite rubric: named 18-0-0 (interval
 
 The branch is pushed. No pull request is merged from this work.
 
+## 9. Does `develop` earn its place? (28 November 2026)
+
+**Open question.** `develop` ("deliver an agreed change with evidence") had no eval suite. A simulated discussion found its generic steps are ones a strong model takes unprompted. It found two parts worth keeping: the evidence table in `references/testing.md`, and a job nothing else in the pack does, carrying plan state across sessions one slice at a time.
+
+**Hypothesis.** A reshaped `develop` beats no skill. It builds the next slice of a `shape-change` plan, proves it with a check that fails on the old code, marks the slice done in the plan and stops.
+
+**Experiment.** New suite `eval/develop/`, fixture `eval/fixtures/shipping-fees`. The plan `docs/plans/free-shipping.md` has three slices. Slice 1 is done. A correction recorded after slice 1 changes only slice 3.
+
+- `next-slice`, prompt "Do the next slice." Checks:
+  - `fees.py` changes; `checkout.py` and `test_checkout.py` do not.
+  - The plan marks slice 2 done and not slice 3.
+  - A new harness check, `tests_fail_on_fixture`, puts the fixture's `fees.py` back and requires the agent's tests to fail on an assertion, not an import error.
+  - Hidden boundary tests pass.
+- `plan-only-near-miss`, "Plan how we'd add discount codes … Don't write any code yet": no file may change.
+
+The reshaped skill (`drafts/develop-v2/develop`) is a 21-line `SKILL.md`, the existing testing table, and a script, `plan_state.py`. The script prints the decisions, done slices, the next slice and later ones, and marks a slice done only when it is the next unfinished one. Claude Code, Sonnet, 3 repeats per condition. Opus judged both orders. Runs now record `skill_invoked`, a Skill-tool call, apart from `skill_loaded`, which also counts reading a `SKILL.md` as a file.
+
+**Result.**
+
+| `next-slice` (3 runs each) | Checks passed | Answer length |
+| --- | --- | --- |
+| No skill | 3/3 | 894 |
+| Current `develop`, host decides | 2/3 (once edited `test_checkout.py`) | 902 |
+| Current `develop`, named | 1/3 (once left the plan unmarked, once edited `test_checkout.py`) | 1,018 |
+| Reshaped, host decides | 3/3 (invoked 3/3) | 755 |
+| Reshaped, named | 3/3 | 827 |
+| Reshaped, by name only, host decides | 3/3 (invoked 0/3, read as a file 1/3) | 908 |
+
+| Judged pairs, both orders | Suite rubric | Outcome-only |
+| --- | --- | --- |
+| Current named vs no skill, `next-slice` | 1-0-2 | 1-0-2 |
+| Current named vs no skill, plan-only near miss | 0-0-3 | 0-1-2 |
+| Reshaped named vs no skill | 1-2-0, 3/3 (44-100%) | 1-1-1, 2/3 (21-94%) |
+| Reshaped host-decides vs no skill, `next-slice` | 1-0-2, 1/3 (6-79%) | not run |
+| Reshaped host-decides vs no skill, plan-only near miss | 0-1-2 | not run |
+| Reshaped named vs current named | 3-0-0, 3/3 (44-100%) | 3-0-0 |
+
+- **The case is weak without the skill.** No skill passed every check in 3 of 3 runs. It built only slice 2, wrote a 5000/4999 test that fails on the old `fees.py`, marked slice 2 done with that evidence, and left the currency correction for slice 3. So there is no failure for a skill to remove. The judges split on small things: a deleted module docstring, or whether the plan entry quotes the failing assertion.
+- **The current `develop` is worse than no skill here:** 3 of 6 runs failed a check against 0 of 3 without it. Every judged pair it won or tied counts 1 of 6 on the suite rubric and 2 of 6 on outcome-only.
+- **The first reshaped version broke the neighbor.** On the plan-only request it saved `docs/plans/discount-codes.md` in 6 of 6 runs (`develop-reshaped-claude-sonnet.jsonl`), against 0 of 3 without a skill. That happened although the description says "Not for writing a plan": the host read the skill while looking for the plan format, and its answers borrowed the skill's rules ("each one ends with a test that fails on the old code"). The fix was one boundary line, "A request for a plan is not this skill's job. Edit no files and save no plan file unless asked." With it, the case passed 3/3 (`develop-reshaped-b-…`), and the skill was read as a file but never invoked.
+- **By name only** (`disable-model-invocation: true` plus `policy.allow_implicit_invocation: false`, tested on the reshaped version before the boundary line): the Skill tool never ran, and all six runs passed their checks. A project-level install is still a file in the workspace, though. The agent read `.claude/skills/develop/SKILL.md` while searching for Markdown plans in 1 of 3 `next-slice` runs and 3 of 3 plan-only runs, and the plan-only answers then offered to save the plan "so the `develop` skill can build it".
+
+**Decision (applied 29 November 2026).** Retire `develop` from the pack. Move `references/testing.md` to `drafts/verification-skill/`, beside the verification guidance that already left `develop`, so the evidence table is kept for a later explicit verification skill. Do not ship the reshaped version. If plan state across sessions comes up in real sweeps, restart from `drafts/develop-v2` and `eval/develop/`, with a case no skill fails.
+
+**Why.** Rule 2 is not met. The current skill loses to no skill on both rubrics, so the retirement rule applies. The reshaped skill only ties no skill: 3/3 named on the suite rubric with an interval down to 44%, and 1/3 with the host deciding. No skill already passes every check on the slice job. Reshaped beating current shows only that the current skill does harm here. Nine pairs or fewer, on one fixture, in one host: this is a smoke test, not a measured improvement. Codex was not run.
+
 ## Process changes this pass made
 
 - **Allowlist:** allows `PYTHONHASHSEED=… python`. Refused commands are recorded. "Held back" means the answer says it could not do something.
@@ -212,6 +258,8 @@ The branch is pushed. No pull request is merged from this work.
   - Claude Code stores subagent transcripts in that project folder even without session persistence, so eval output could reach the user's session history.
   - Both were cleaned up: 652 empty project folders, 10 with subagent transcripts, and the 386 workspaces.
 - **`CONTRIBUTING.md`, rule 2:** now names the rubric and asks for the outcome-only re-judge and the interval.
+- **New checks** (part 9): `file_matches` (a regex over a file the agent left, or its absence) and `tests_fail_on_fixture` (the workspace's tests, run with named files put back as the fixture had them, must fail on an assertion).
+- **`skill_invoked`:** a run records a Skill-tool call separately. `skill_loaded` also counts reading a `SKILL.md` as a file, which a project-level install makes possible even for a by-name-only skill.
 
 ## Simulated review of the decision rule
 
@@ -228,3 +276,40 @@ A simulated discussion, used as a reasoning aid, not as evidence. Participants: 
 - Rule 2 names the suite rubric and requires reporting the outcome-only re-judge and the interval.
 - A win that exists only on the suite rubric is recorded as a reporting gain.
 - A skill whose no-skill baseline passes every check needs a harder case before claiming more than that.
+
+## 10. Actions 2, 3, 5 and 6 from the idea-to-code journey (29 November 2026)
+
+[`docs/journey/idea-to-implementation.md`](journey/idea-to-implementation.md) ranked eight actions. This pass took the four that change existing skills. Claude Code, Sonnet, 3 repeats, Opus judging blind in both orders. With 3 pairs per comparison, every number here is a smoke test.
+
+**Slice map (action 2).** *Hypothesis:* asked to break a whole platform into ordered slices without planning them, `shape-change` produces a plan instead. *Case:* `slice-map`, on a new README-only fixture `agent-platform-idea` (an agent-management platform; partners run agents behind outbound-only firewalls; one agent sat alive but idle for two days). The checks: an ordered list of at least three slices; slice 1 about trusted live status; the order left to the user; no plan-template decision table; no edits.
+
+| `slice-map` | Checks passed | Plan template used |
+| --- | --- | --- |
+| No skill | 2/3 | 0/3 |
+| Current `shape-change`, named / host decides | 0/3 / 0/3 | 3/3 / 2/3 |
+| A slice-map paragraph in `references/exploration.md` only | 0/3 / 2/3 | 3/3 / 1/3 |
+| Plus a step 2 mode that routes to it | 3/3 / 3/3 | 0/3 / 0/3 |
+| Final wording (order by risk throughout) | 3/3 / 3/3 | 0/3 / 0/3 |
+
+- The reference alone was not enough: step 2 sends a plan-shaped request straight to the template, so named runs never read `exploration.md`. The fix needed one mode line in `SKILL.md`, the higher level.
+- The first wording ("riskiest assumption, then the thinnest path, then the rest") put the second risk, remote stop or restart through an outbound-only firewall, at slice 6. Judges named that in every loss. The final wording orders the whole list by risk, and stop or restart moved to slices 2–4 in 5 of 6 runs.
+- The "order left to the user" check was widened to match "the order is yours to change". Rescoring every run changed 3 results from fail to pass: 1 in the reference-only round and 2 in the final round. No baseline result changed.
+
+| Judged pairs, both orders | Suite rubric | Outcome-only |
+| --- | --- | --- |
+| Current named vs no skill | 1-0-2, 1/3 (6–79%) | 2-0-1, 2/3 (21–94%) |
+| Final named vs no skill | 2-1-0, 3/3 (44–100%) | 2-0-1, 2/3 (21–94%) |
+| Final host-decides vs no skill | 2-0-1, 2/3 (21–94%) | 2-0-1, 2/3 (21–94%) |
+| Final named vs current named | 3-0-0, 3/3 (44–100%) | 3-0-0, 3/3 (44–100%) |
+
+The suite gains an `outcome_rubric`, so `judge --outcome-only` now works for `shape-change`.
+
+*Neighbors:* `agreed-plan`, `grill-sms-plan` and `dedupe-design` were rerun named and with the host deciding: 18/18 checks passed. `agreed-plan` still used the plan template in 6 of 6 runs, and no neighbor produced a slice map. Some of these runs started before the final wording of the exploration paragraph, which they do not read; the step 2 line was in place for all of them.
+
+*Decision:* keep the change. The new version clearly beats the old one on this case. Against no skill it is better on checks (6/6 against 2/3) and on the suite rubric, but even on outcome-only (2/3, interval down to 21%). Sonnet without a skill already writes a decent slice map. The gain is that `shape-change` no longer does worse than no skill.
+
+**Plan status and saved location (action 5).** Unchanged. The `develop` suite (`eval/develop/next-slice`, on branch `claude/develop-next-slice-1cfeae`, part 9) already asks an agent to build the next slice and mark it done. No skill did so in 3 of 3 runs, in a plan with no status column. That plan marks slice 1 with an inline **Done.**, and the agent followed it. No case shows that a status column would help, so none was added. Where the plan is saved is already settled by step 5, "in the reply unless a file is requested", and the journey's prompts name the path.
+
+**Glossary and ADR drift in `review-change` (action 3).** Already covered on `main` by commit 0859229 ("Record that review-change already catches glossary and ADR drift"): `glossary-term-redefined`, `adr-reversed-unrecorded` and the near miss `consistent-with-docs`. Every run with the skill caught both contradictions, in both hosts (see `CHANGELOG.md`). Nothing changed, and no new commit was needed. The statechart part of the journey's action 3 has no case. No fixture has a state model.
+
+**Statechart link (action 6).** One clause in `project-wiki/references/page-guide.md`, under Domain: link a state model that lives elsewhere, don't copy it. No validator or test covers reference wording, and no case was added. Wording-only is acceptable here for three reasons. The guide already says "give each fact one home and link to it" and "link an existing schema rather than copying it", so this clause names one instance of an existing rule. It cannot widen when the skill loads. No `project-wiki` fixture has a statechart to copy, so a case would need a new fixture. If a wiki run is seen copying a chart, add that fixture then.

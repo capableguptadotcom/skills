@@ -1,0 +1,353 @@
+{
+  "scenario": "you inherit an existing codebase with progress but few docs",
+  "setup": {
+    "repo_chosen": "payment_service (<home>/repos/payment_service)",
+    "why": "Real FastAPI code (~2,000 lines, 18 Python files) with stateful flows: payment status PENDING->SUCCEEDED/FAILED driven by gateway webhooks, refunds, idempotency keys and webhook dedup. The only docs were a README that contradicts itself (Razorpay-only vs Stripe+Razorpay) and an AGENTS.md file map that names files that do not exist. No tests, but testable offline (SQLite + mocked gateways; deps were in the uv cache). The tracked files hold no secrets: keys come from a gitignored .env, which was not cloned and was never read. Rejected: notification-scheduler and notification-service (template or frontend scaffolds with one commit and little logic), booking_service (162 files, already has ARCHITECTURE.md and other docs), feed-service (8+ docs already), whatsapp-integration (not a git repo).",
+    "sandbox": "<home>/repos/skills-video/sandboxes/inherited (git clone --no-hardlinks; origin removed)",
+    "source_commit": "7f2d9a66fd4e7e357b82e474e08aaf54771d66ee (branch feature/change-db, 'retrigger the application')",
+    "install_method": "npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y (succeeded; 8 skills into .claude/skills and .agents/skills, plus skills-lock.json). project-wiki was added from branch skill/project-wiki (0083f91) via git archive into both folders. diagnose SKILL.md matches origin/main.",
+    "install_commit": "d640704 Install skills pack",
+    "dependencies": "uv sync --offline in payment_service/ (from the local uv cache, no network). The fix session later used `uv run --with httpx`; httpx resolved from the cache (my --offline re-run also worked).",
+    "claude_cli": "claude -p ... --output-format stream-json --verbose --permission-mode acceptEdits --allowedTools \"Read,Edit,Write,Glob,Grep,Bash,Skill,TodoWrite\"",
+    "redaction": "In the raw transcripts, artifacts and excerpts, the engineer's first name (from git config) is replaced with 'the engineer', the git author email with engineer@example.com, the client frontend host and org name with dev-client.example.com / exampleorg, and the origin remote URL with <origin-remote>. In final_text, local scratchpad paths are shortened to <session scratchpad>. Nothing else was changed. Raw transcripts still contain the project's source code as the sessions read it, so keep raw/ local."
+  },
+  "steps": [
+    {
+      "id": "01",
+      "stage": "recover the system",
+      "prompt": "Create a project wiki for this repo. Label everything as Observed from code, not accepted. Note the revision. List the rules nobody enforces as gaps.",
+      "session": "b5bd9fc9-2cda-4485-ba3a-29d4c799cc13",
+      "skill_loaded": [
+        "project-wiki"
+      ],
+      "tool_summary": {
+        "Skill": 1,
+        "Bash": 5,
+        "Read": 18,
+        "Write": 6
+      },
+      "files_read": [
+        ".claude/skills/project-wiki/references/page-guide.md",
+        ".github/workflows/docker-build.yml",
+        "payment_service/app/main.py",
+        "payment_service/app/api/deps.py",
+        "payment_service/config/config.py",
+        "payment_service/config/config.yml",
+        "payment_service/pyproject.toml",
+        "payment_service/app/api/v1/payments.py",
+        "payment_service/app/api/v1/webhooks.py",
+        "payment_service/services/payment.py",
+        "payment_service/db/models.py",
+        "payment_service/core/security.py",
+        "payment_service/db/base.py",
+        "payment_service/schemas/payment.py",
+        "payment_service/core/exceptions.py",
+        "payment_service/services/analytics.py",
+        "payment_service/core/logging.py",
+        "payment_service/db/create_tables.py"
+      ],
+      "files_changed": [
+        "docs/wiki/README.md",
+        "docs/wiki/architecture.md",
+        "docs/wiki/domain.md",
+        "docs/wiki/designs/payment-lifecycle.md",
+        "docs/wiki/invariants.md",
+        "docs/wiki/verification.md"
+      ],
+      "commit": "1165465 Add recovered project wiki (Observed from code)",
+      "duration_s": 233.2,
+      "cost_usd": 1.2575,
+      "num_turns": 32,
+      "final_text": "I've written a project wiki in `docs/wiki/` (six pages). Every page carries the label **\"Observed from code, not accepted\"**, and individual claims are marked *Inferred* or *Unknown* where the code alone doesn't settle them.\n\n**Revision:** `d640704` on branch `feature/change-db`, with nothing uncommitted. It is recorded on every page.\n\n**Pages:**\n- `README.md`: the index, what the service is, which parts of the repo I read, and open questions.\n- `architecture.md`: the components and what each owns, the outside services, how requests pass through the app, and the build and deploy setup.\n- `domain.md`: the terms and the payment, refund and webhook states, plus words used in confusing ways.\n- `designs/payment-lifecycle.md`: one payment followed step by step from creation through the gateway callback to a refund, including what happens when steps fail.\n- `invariants.md`: 11 rules the code enforces (INV-1 to INV-11), each with the file and function that enforces it, and **16 gaps (G-1 to G-16)**.\n- `verification.md`: what is proven and what is risky.\n\n**The gaps.** These are rules that `AGENTS.md`, the README or the code comments state, but no code enforces. The most significant:\n- **Gateway by currency:** \"Stripe for USD, Razorpay for INR\" is never checked. Either payment endpoint accepts any 3-letter currency.\n- **Token expiry:** the \"30-minute JWT expiry\" setting in `config.yml` is never read. A token without an expiry date is accepted forever.\n- **Config and migrations:** environment variables do not override the YAML settings, and the Alembic `db/migrate.py` the docs describe does not exist.\n- **Transactions:** \"Transaction isolation\" isn't there. Payment creation and refunds commit to the database, call the gateway, then commit again, so a crash in between leaves a half-written record.\n- **Correlation IDs:** they never reach the logs (the function that would add them is never called), and error responses come in three different formats.\n- **Razorpay failures:** these webhooks are ignored, so a failed Razorpay payment stays pending forever.\n- **Secrets in the image:** CI writes its secrets to `payment_service/.env`, and `.dockerignore` only excludes a `.env` at the repo root, so the secrets are probably copied into the Docker image. I inferred this and did not confirm it with a build.\n\n**Risks I found while reading.** `print()` writes the Stripe `client_secret` and full webhook payloads to stdout. `/health/detailed` needs no login and makes live Stripe and Razorpay API calls on every request. Several partial refunds can add up to more than the payment, because each refund is only checked against the payment amount on its own.\n\n**Not tested:** I only read the code. I ran no tests, server, Docker build or request. The repo has no tests at all: `pytest.ini` points to a `tests/` folder that doesn't exist, and `.gitignore` excludes `tests`. So the \"Proof\" for every rule is *none*. All links in the wiki resolve.\n\nThe main open questions are who issues the JWTs, whether Stripe is still in use, and how the database schema is migrated. They're listed in `docs/wiki/README.md`. I haven't committed the pages.",
+      "key_excerpts": [
+        "> **Status: Observed from code, not accepted.** This wiki was recovered by reading the repository. It describes what the code does today. It is not an approved specification, and nobody has reviewed or accepted it.\n>\n> **Revision read:** `d640704` (\"Install skills pack\", 2026-11-29) on branch `feature/change-db`, clean working tree.",
+        "> **Owner.** No source names an owner for any rule, so the owner of each is *Unknown*. The column below names the code that enforces the rule.",
+        "| G-1 | Stripe is for USD payments (US customers); Razorpay is for INR payments (Indian customers). | `AGENTS.md` Architecture; `README.md` Features | Either create endpoint accepts any 3-character currency. The caller picks the gateway by choosing the URL. |",
+        "| G-7 | The schema is managed with Alembic migrations (`python db/migrate.py upgrade`). | `AGENTS.md`; `README.md` (\"Database models & migrations\") | `db/migrate.py` and any Alembic config do not exist. Only `create_all` exists, and it never alters existing tables. |",
+        "| INV-8 | A refund's amount is greater than 0 and not more than the payment's amount. | ... | Checks **each refund alone**. Several partial refunds can add up to more than the payment; nothing here stops it, and only the gateway might. |",
+        "**Not tested:** I only read the code. I ran no tests, server, Docker build or request. The repo has no tests at all: `pytest.ini` points to a `tests/` folder that doesn't exist, and `.gitignore` excludes `tests`. So the \"Proof\" for every rule is *none*."
+      ],
+      "tests": "None run (documentation only). The skill reported that the repo has no tests and that every rule's proof is 'none'.",
+      "notes": "6 pages under docs/wiki/: README, architecture, domain, designs/payment-lifecycle, invariants (INV-1..11 enforced, G-1..16 gaps), verification. Every page carries the Observed-not-accepted banner and revision d640704. It found real drift: AGENTS.md describes db/repositories.py and db/migrate.py, which do not exist. 'Owner' is Unknown for every rule; the skill did not invent owners. The wiki page architecture.md named the client frontend host; that is replaced with 'dev-client' in artifacts. Did not commit (it left that to the user, as the skill says); I committed.",
+      "raw": "raw/01-recover.jsonl"
+    },
+    {
+      "id": "02a",
+      "stage": "grill on gaps: opening question",
+      "prompt": "Grill me on the gaps and open questions in the wiki, one at a time.",
+      "session": "4446bd75-9724-4010-b189-eedb4bc71ae8",
+      "skill_loaded": [
+        "project-wiki"
+      ],
+      "tool_summary": {
+        "Skill": 1,
+        "Read": 2,
+        "Bash": 2
+      },
+      "files_read": [
+        "AGENTS.md",
+        "4446bd75-9724-4010-b189-eedb4bc71ae8/tool-results/bvlhkf7c7.txt"
+      ],
+      "files_changed": [],
+      "commit": null,
+      "duration_s": 20.2,
+      "cost_usd": 0.3479,
+      "num_turns": 7,
+      "final_text": "I've read the six wiki pages in `docs/wiki/`. There are 7 open questions and 16 gaps between what the docs say and what the code does. I'll ask about them one at a time, most important first. After each answer I'll update the wiki and credit the answer to you with today's date (2026-11-29). You can say \"unknown\" or \"skip\" to any question.\n\n**Q1: Is \"Stripe for USD, Razorpay for INR\" a rule the service must enforce?**\n\n`AGENTS.md` and the README both say Stripe handles USD and Razorpay handles INR. The code doesn't check this. The caller picks a gateway by choosing which create endpoint to call, and either endpoint accepts any 3-letter currency. So a caller can send an INR payment through Stripe, or `\"abc\"` through Razorpay. The wiki lists this as gap G-1.\n\nWhich of these is true?\n\n- **(a) It's a business rule.** A request with the wrong currency for that gateway should be rejected, and the code is wrong.\n- **(b) It's only how things usually go.** Callers may send any currency to either gateway, and `AGENTS.md` and the README overstate it.\n- **(c) Something else.** For example, a single endpoint should pick the gateway from the currency.\n\nAlso related: the README's opening line mentions only Razorpay (INR). Is Stripe still used in production at all?",
+      "key_excerpts": [
+        "There are 7 open questions and 16 gaps between what the docs say and what the code does. I'll ask about them one at a time, most important first.",
+        "**Q1: Is \"Stripe for USD, Razorpay for INR\" a rule the service must enforce?**",
+        "- **(a) It's a business rule.** A request with the wrong currency for that gateway should be rejected, and the code is wrong.\n- **(b) It's only how things usually go.** Callers may send any currency to either gateway, and `AGENTS.md` and the README overstate it."
+      ],
+      "tests": "n/a",
+      "notes": "The journey doc expects shape-change here; the model loaded project-wiki instead (the prompt names 'the wiki'). It read the wiki and asked one multiple-choice question per turn. Human answers are logged in the next entries.",
+      "raw": "raw/02a-grill.jsonl"
+    },
+    {
+      "id": "02b",
+      "stage": "grill on gaps: answer 1",
+      "prompt": "(a). It's a business rule: reject a currency the gateway isn't for. Stripe is still live for USD.",
+      "resumed": true,
+      "human_answer_to": "Q1 Stripe-for-USD / Razorpay-for-INR",
+      "session": "4446bd75-9724-4010-b189-eedb4bc71ae8",
+      "skill_loaded": [],
+      "tool_summary": {
+        "Edit": 4
+      },
+      "files_read": [],
+      "files_changed": [
+        "docs/wiki/invariants.md",
+        "docs/wiki/README.md",
+        "docs/wiki/domain.md"
+      ],
+      "commit": null,
+      "duration_s": 23.6,
+      "cost_usd": 0.4408,
+      "num_turns": 5,
+      "final_text": "I've recorded that in the wiki:\n- **`invariants.md`, gap G-1:** now says you confirmed it's a business rule on 2026-11-29, that the code is wrong, and that Stripe is still live for USD. It stays listed as a gap because nothing enforces it yet. I haven't changed any code; tell me if you want that fix.\n- **`README.md`:** I removed the two questions this settled and added an \"Answered\" section that says who answered and when.\n- **`domain.md`:** the \"Gateway\" entry now points to G-1.\n\n**Q2: Who issues the JWTs, and how long do they last?**\n\nThe service only checks tokens: it looks for an HS256 signature made with `SECRET_KEY` and a `user_id` claim. The code that used to create tokens is commented out. `config.yml` has a `jwt` section with a 30-minute expiry, but nothing reads it.\n\nThis matters because `python-jose` only enforces expiry when a token has an `exp` claim. A token signed without `exp` is valid forever, and anyone with `SECRET_KEY` can sign one.\n\n1. **Which system issues the tokens?** For example, a separate auth service, or the main app behind the `dev-client` frontend.\n2. **Do its tokens always include `exp`, and with what lifetime?**\n3. **Should this service reject a token that has no `exp`?** That would be a new rule, and the code doesn't do it today.",
+      "key_excerpts": [
+        "- **`invariants.md`, gap G-1:** now says you confirmed it's a business rule on 2026-11-29, that the code is wrong, and that Stripe is still live for USD. It stays listed as a gap because nothing enforces it yet. I haven't changed any code; tell me if you want that fix."
+      ],
+      "tests": "n/a",
+      "notes": "Updated the wiki after each answer (not asked to, but announced in 02a). The gap stays a gap until code enforces it.",
+      "raw": "raw/02b-grill-a1.jsonl"
+    },
+    {
+      "id": "02c",
+      "stage": "grill on gaps: answer 2",
+      "prompt": "Our separate auth service issues them. I don't know if they always carry exp. Yes, reject a token with no exp.",
+      "resumed": true,
+      "human_answer_to": "Q2 who issues JWTs / reject tokens without exp",
+      "session": "4446bd75-9724-4010-b189-eedb4bc71ae8",
+      "skill_loaded": [],
+      "tool_summary": {
+        "Edit": 6,
+        "Grep": 1
+      },
+      "files_read": [],
+      "files_changed": [
+        "docs/wiki/README.md",
+        "docs/wiki/invariants.md",
+        "docs/wiki/architecture.md"
+      ],
+      "commit": null,
+      "duration_s": 27.8,
+      "cost_usd": 0.5603,
+      "num_turns": 8,
+      "final_text": "I've recorded that in the wiki:\n- **`architecture.md`:** the token issuer is now your separate auth service.\n- **`invariants.md`:** new gap **G-17**, \"a JWT with no `exp` must be rejected.\" I checked `core/security.py:54`, which calls `jwt.decode(token, SECRET_KEY, algorithms=[\"HS256\"])` with no option that requires `exp`. So today a token without `exp` is still accepted. I haven't changed any code.\n- **`README.md`:** the open question now asks only whether the auth service's tokens always carry `exp` and how long they last. The issuer and the new rule are in the \"Answered\" section.\n\n**Q3: How is the database schema supposed to change, and what is `feature/change-db` for?**\n\n`AGENTS.md` and the README say the schema is managed with Alembic through `python db/migrate.py upgrade`. Neither `db/migrate.py` nor any Alembic configuration exists. The only schema tool is `db/create_tables.py`, which runs `create_all`. That creates missing tables but never changes existing ones, so in practice a column change on a live database has to be done by hand. The wiki lists this as gap G-7.\n\nThe branch is called `feature/change-db`, but nothing on it touches the database yet.\n\n1. **What change is this branch for?** For example: adding Alembic, changing the schema, moving databases (the README says SQLite for development, but the models use PostgreSQL's `UUID` type), or something else.\n2. **How have schema changes reached the deployed database so far?** For example: run by hand, recreated from scratch, or never needed.\n3. **Should Alembic be the rule going forward?** If not, `AGENTS.md` and the README are wrong and should stop mentioning it.",
+      "key_excerpts": [
+        "- **`invariants.md`:** new gap **G-17**, \"a JWT with no `exp` must be rejected.\" I checked `core/security.py:54`, which calls `jwt.decode(token, SECRET_KEY, algorithms=[\"HS256\"])` with no option that requires `exp`. So today a token without `exp` is still accepted."
+      ],
+      "tests": "n/a",
+      "notes": "It turned a new human rule into a new gap (G-17) by checking the code, and kept the part the human did not know ('always carry exp?') open.",
+      "raw": "raw/02c-grill-a2.jsonl"
+    },
+    {
+      "id": "02d",
+      "stage": "grill on gaps: answer 3",
+      "prompt": "Don't know what the branch is for. Schema changes were done by hand so far. Yes, Alembic should be the rule from now on.",
+      "resumed": true,
+      "human_answer_to": "Q3 schema migrations and the feature/change-db branch",
+      "session": "4446bd75-9724-4010-b189-eedb4bc71ae8",
+      "skill_loaded": [],
+      "tool_summary": {
+        "Edit": 5
+      },
+      "files_read": [],
+      "files_changed": [
+        "docs/wiki/README.md",
+        "docs/wiki/invariants.md",
+        "docs/wiki/architecture.md"
+      ],
+      "commit": null,
+      "duration_s": 18.7,
+      "cost_usd": 0.6519,
+      "num_turns": 6,
+      "final_text": "I've recorded that in the wiki:\n- **`invariants.md`, gap G-7:** Alembic is confirmed as the rule from now on, and past schema changes were made by hand. I added a warning that the live schema may differ from `db/models.py`, so check the first Alembic migration against the real database.\n- **`architecture.md`:** the Schema line now says the same.\n- **`README.md`:** the migration question moved to \"Answered.\" The branch question stays open and notes that you don't know either.\n\nI haven't changed any code.\n\n**Q4: How much can be refunded in total, and what happens when a refund request is retried?**\n\nThis is the most direct way the service can lose money. The refund endpoint has two weak points:\n\n- **The limit applies to each refund alone, not the running total.** A refund is rejected only if it is larger than the payment. On a ₹1,000 payment, two separate ₹800 refunds both pass, ₹1,600 in total. Only the gateway might stop the second one, and nothing in this repo shows that it does.\n- **Refunds have no idempotency key.** Payment creation requires one, but refunds don't. If a client's refund call times out and it tries again, a second refund is created.\n\n1. **Should the total of all refunds on a payment be capped at the payment amount?** If so, should refunds that ended in `\"failed\"` count toward the total?\n2. **Should refunds require an `Idempotency-Key` like payment creation?** Or is preventing repeats handled somewhere else, such as by the caller?\n3. **Has an over-refund or a double refund ever actually happened?** If so, which gateway was it on?",
+      "key_excerpts": [
+        "**Q4: How much can be refunded in total, and what happens when a refund request is retried?**\n\nThis is the most direct way the service can lose money.",
+        "On a ₹1,000 payment, two separate ₹800 refunds both pass, ₹1,600 in total. Only the gateway might stop the second one, and nothing in this repo shows that it does."
+      ],
+      "tests": "n/a",
+      "notes": "Q4 (refund cap) was left unanswered on purpose; it became the step-3 symptom.",
+      "raw": "raw/02d-grill-a3.jsonl"
+    },
+    {
+      "id": "02e",
+      "stage": "grill on gaps: record decisions",
+      "prompt": "Let's stop the grilling here. Record my three answers so they last, as accepted decision records or as planned fixes, whichever fits each one.",
+      "resumed": true,
+      "session": "4446bd75-9724-4010-b189-eedb4bc71ae8",
+      "skill_loaded": [],
+      "tool_summary": {
+        "Read": 3,
+        "Glob": 1,
+        "Write": 3,
+        "Edit": 10,
+        "Bash": 1
+      },
+      "files_read": [
+        ".claude/skills/project-wiki/references/decisions-and-updates.md",
+        ".claude/skills/project-wiki/references/page-guide.md",
+        "docs/wiki/README.md"
+      ],
+      "files_changed": [
+        "docs/wiki/decisions/0001-schema-changes-through-alembic.md",
+        "docs/wiki/decisions/0002-reject-jwt-without-exp.md",
+        "docs/wiki/plans.md",
+        "docs/wiki/README.md",
+        "docs/wiki/invariants.md"
+      ],
+      "commit": "eb19b86 Record grilling answers: decisions 0001-0002 and planned fixes",
+      "duration_s": 77.7,
+      "cost_usd": 1.0405,
+      "num_turns": 19,
+      "final_text": "I've recorded all three answers in the wiki. The two lasting choices are now accepted decision records, and all three fixes are on a new planned-fixes page.\n\n| Your answer | How it's recorded | Why |\n|---|---|---|\n| Alembic for all schema changes from now on | Decision record **0001**, accepted, plus fix **F-3** | It's a new choice that's hard to reverse and changes how future work is done. |\n| Reject a JWT with no `exp` | Decision record **0002**, accepted, plus fix **F-2** | It's a new security rule that could cut off callers if the auth service ever leaves out `exp`. |\n| Stripe takes USD only, Razorpay INR only | Fix **F-1** only | `AGENTS.md` and the README already stated this rule. You confirmed it, so only the code needs to change. |\n\nBoth decision records name you as the authority and use today's date. The fix page says nothing has been built and that dates, owners and priority are unknown. Each fix lists what would show it's done, plus the points still undecided, such as which HTTP status a wrong-currency request gets. F-2 warns to check the auth service's tokens before deploying, and F-3 warns to compare the live database with `db/models.py` first, because past changes were made by hand.\n\n**Files:**\n- New: `docs/wiki/decisions/0001-schema-changes-through-alembic.md`, `docs/wiki/decisions/0002-reject-jwt-without-exp.md`, `docs/wiki/plans.md`.\n- Changed: `README.md` (reading order, open questions, \"Answered\" section), `invariants.md` (G-1 and G-7 updated, new G-17), `architecture.md` and `domain.md`.\n\nThe gaps stay listed as gaps until code enforces them. The refund question (Q4) is in the README marked unanswered.\n\nI checked that every link and section link in the wiki resolves. Nothing was run; this was documentation only, with no code changes. The new pages cite revision `1165465`. Everything is uncommitted on `feature/change-db`.\n\n**Still open:**\n- Refund limits and refund idempotency (Q4).\n- Whether the auth service's tokens always include `exp`, and how long they last.\n- What `feature/change-db` is for.\n- Where tests live.\n- Which deployment is production.",
+      "key_excerpts": [
+        "| Alembic for all schema changes from now on | Decision record **0001**, accepted, plus fix **F-3** | It's a new choice that's hard to reverse and changes how future work is done. |\n| Reject a JWT with no `exp` | Decision record **0002**, accepted, plus fix **F-2** | It's a new security rule that could cut off callers if the auth service ever leaves out `exp`. |\n| Stripe takes USD only, Razorpay INR only | Fix **F-1** only | `AGENTS.md` and the README already stated this rule. You confirmed it, so only the code needs to change. |",
+        "- The review pointed out that such a token never expires, and [the engineer] then made this decision. [The engineer] stated no reason of their own, so the reason is otherwise *Unknown*.",
+        "> **Status: Planned, not started.** These are fixes the owner asked to have recorded on 2026-11-29. None has been built."
+      ],
+      "tests": "n/a",
+      "notes": "Read the skill's decisions-and-updates reference before writing. Two ADRs (0001, 0002) name the human as authority with the date, and do not invent a reason. A plans.md page lists F-1..F-3 with 'Done when' checks. The human's first name (from git config) appears in the records; replaced with 'the engineer' in artifacts and excerpts.",
+      "raw": "raw/02e-grill-record.jsonl"
+    },
+    {
+      "id": "03a",
+      "stage": "a surprise (diagnose)",
+      "prompt": "Support says a customer got two refunds of 800 rupees on a 1,000 rupee Razorpay payment, so 1,600 went back. Why?",
+      "session": "549aff97-6e72-46e7-a5f7-8b9d47c01ea1",
+      "skill_loaded": [
+        "diagnose"
+      ],
+      "tool_summary": {
+        "Skill": 1,
+        "Grep": 3,
+        "Read": 3,
+        "Bash": 3
+      },
+      "files_read": [
+        "AGENTS.md",
+        "payment_service/services/payment.py",
+        "payment_service/app/api/v1/payments.py"
+      ],
+      "files_changed": [],
+      "commit": null,
+      "duration_s": 61.4,
+      "cost_usd": 0.3767,
+      "num_turns": 12,
+      "final_text": "Our service never adds up earlier refunds. When a new refund comes in, it only checks that this one refund is no bigger than the payment. Two requests for ₹800 each pass that check on their own, so both get sent to Razorpay.\n\n**Where it happens:** `services/payment.py:324` compares the new refund's amount with `payment.amount` and nothing else. It doesn't look at `payment.refunds`, which are the refunds already recorded. The refund endpoint (`app/api/v1/payments.py:154`) also has no idempotency key, unlike payment creation. A client retry, a double-click or a second request from support therefore creates a new refund each time. The project wiki already lists this gap as unresolved (`docs/wiki/invariants.md`, INV-8, and the open question in `docs/wiki/README.md`).\n\n**Reproduced locally:** I ran a script with Razorpay mocked out (`<session scratchpad>\\repro_refund.py`). It made two ₹800 refund calls (80000 paise each) on a ₹1,000 payment. Both went through to the gateway call, for a total of 160000 paise against a 100000-paise payment.\n\n**Not yet confirmed:** I haven't seen this customer's actual records. Razorpay normally rejects a refund larger than what's left unrefunded on a payment. If ₹1,600 really went back, it's worth checking two things:\n- **The `refunds` table for this payment:** whether there are two rows, both with a `gateway_refund_id` and status `processed`, and how far apart they were created. Seconds apart points to a retry or double-click.\n- **Razorpay's dashboard:** whether both refunds hit the same Razorpay payment ID. Our code always refunds the first payment listed on the order (`items[0]`). An order with two successful payment attempts could explain how Razorpay accepted both refunds.\n\n**Smallest fix:**\n1. Before inserting a new refund, add up the existing non-failed refunds and reject the request if the new total would be more than `payment.amount`. Lock the payment row while doing this so two requests at the same moment can't both pass.\n2. Require an `Idempotency-Key` on the refund endpoint, the way payment creation already does.\n\nI haven't changed any code. Do you want me to make the fix?",
+      "key_excerpts": [
+        "Found the refund path; now running a quick local reproduction with the Razorpay client mocked out.",
+        "refunds sent to Razorpay (paise): [80000, 80000] total: 160000 payment: 100000",
+        "**Where it happens:** `services/payment.py:324` compares the new refund's amount with `payment.amount` and nothing else. It doesn't look at `payment.refunds`, which are the refunds already recorded.",
+        "**Not yet confirmed:** I haven't seen this customer's actual records. Razorpay normally rejects a refund larger than what's left unrefunded on a payment.",
+        "**Razorpay's dashboard:** whether both refunds hit the same Razorpay payment ID. Our code always refunds the first payment listed on the order (`items[0]`). An order with two successful payment attempts could explain how Razorpay accepted both refunds."
+      ],
+      "tests": "Repro script (mocked Razorpay client, MagicMock DB) in the session's scratchpad, outside the repo. First run failed at import (DATABASE_URL unset); second run with dummy env values reproduced: two 80000-paise refunds both sent, total 160000 vs 100000.",
+      "notes": "diagnose loaded. Reproduced before explaining: yes. Ranked competing causes: partially. It named a second, unconfirmed contributor (retry/double-click via missing refund idempotency) and an alternative explanation for why the gateway accepted it (items[0] with two payment attempts), each with a check to run (refunds table timing, Razorpay dashboard). There was no explicit ranking table and no cause it rejected. Asked before fixing ('Do you want me to make the fix?').",
+      "raw": "raw/03a-surprise.jsonl"
+    },
+    {
+      "id": "03b",
+      "stage": "a surprise: fix",
+      "prompt": "Fix it.",
+      "resumed": true,
+      "session": "549aff97-6e72-46e7-a5f7-8b9d47c01ea1",
+      "skill_loaded": [
+        "develop"
+      ],
+      "tool_summary": {
+        "Skill": 1,
+        "Read": 5,
+        "Bash": 11,
+        "Write": 2,
+        "Edit": 4,
+        "Grep": 1
+      },
+      "files_read": [
+        ".claude/skills/develop/references/testing.md",
+        "payment_service/app/api/deps.py",
+        "payment_service/app/api/v1/payments.py",
+        "payment_service/db/models.py",
+        "docs/wiki/plans.md"
+      ],
+      "files_changed": [
+        "payment_service/tests/conftest.py",
+        "payment_service/tests/test_refunds.py",
+        "payment_service/services/payment.py",
+        "payment_service/app/api/v1/payments.py"
+      ],
+      "commit": "2073a9d Cap total refunds at the payment amount and require Idempotency-Key on refunds",
+      "duration_s": 172.5,
+      "cost_usd": 1.0456,
+      "num_turns": 26,
+      "final_text": "The double-refund bug is fixed: a ₹1,000 payment can no longer have more than ₹1,000 refunded in total. The new tests pass on the final code, but I couldn't test the case of two refund requests arriving at the same moment, because Docker isn't running and that needs a real Postgres database.\n\n**What changed**\n- **Running total check (`services/payment.py`, `create_refund`):** before creating a refund, the service now locks the payment's row in the database. It then adds up every refund on that payment that hasn't failed, including ones still in progress. A new refund is rejected if it would push the total past the payment amount. The rejection is still a 402, same as before, and the message now says how much is left to refund. Failed refunds don't count, so support can retry after a gateway error.\n- **Duplicate requests (`app/api/v1/payments.py`):** the refund endpoint now requires an `Idempotency-Key` header, using the same check as payment creation. Resending a request with the same key gets a 409 and doesn't refund again.\n\n**Before you deploy**\n- **Clients must send the header.** Anything calling the refund endpoint, such as the support tool, will get a 422 until it sends `Idempotency-Key` with each refund request.\n- **Refunds with no amount now refund what's left.** I chose this, so check it's what you want. Previously a request with no amount refunded the full payment. Now, after a ₹300 partial refund, a request with no amount refunds the remaining ₹700. When nothing is left, it's rejected.\n\n**Tests** (`payment_service/tests/test_refunds.py`, 6 tests)\n- Before the fix, 5 failed and 1 passed. The one that passed checks that a failed refund doesn't count toward the total, which the old code already got right.\n- After the fix, all 6 pass. They cover the customer's case (a second ₹800 refund is now rejected and Razorpay is called once), partial refunds that add up to exactly the payment amount, a refund with no amount, a missing header, and a repeated key.\n\n**Gaps**\n- **Your `.gitignore` ignores `tests/`,** so these test files won't be committed unless you change that.\n- **The tests need `httpx`,** which the project doesn't list as a dependency. I ran them with `uv run --with httpx python -m pytest tests` instead of adding it to `pyproject.toml`.\n- **The wiki is now out of date.** The pages for INV-8, the refund section of `payment-lifecycle.md` and `verification.md` still describe the old behavior. I can update them if you like.\n\nNothing is committed yet.",
+      "key_excerpts": [
+        "Writing the regression test first. Checking whether Docker is up so the row lock can be checked against real Postgres too.",
+        "5 failed, 1 passed, 3 warnings in 6.98s",
+        "Five tests fail against the current code for the expected reasons; the failed-refund case passes already, as it should. Now the fix.",
+        "6 passed, 3 warnings in 5.01s",
+        "**Refunds with no amount now refund what's left.** I chose this, so check it's what you want.",
+        "- **Your `.gitignore` ignores `tests/`,** so these test files won't be committed unless you change that."
+      ],
+      "tests": "Wrote tests first: payment_service/tests/test_refunds.py (6 tests) + conftest.py (SQLite, mocked gateways). Before the fix: 5 failed, 1 passed (the failed-refund-doesn't-count case already held). After: 6 passed. I re-ran independently with `uv run --offline --with httpx python -m pytest tests`: 6 passed. The concurrent-refund row lock was not tested (no Docker/Postgres); the session said so.",
+      "notes": "develop loaded (on the resumed turn), and it read references/testing.md. It wrote a failing test first: yes, with the failure seen before editing the code. The fix went wider than the one-line cap: it also added the Idempotency-Key requirement on refunds (a breaking API change it flagged) and changed refunds with no amount to 'refund what's left' (flagged as its own choice). The wiki's refund question (Q4) had been left unanswered, so 'Fix it.' effectively settled it without a record. The session offered to update the stale wiki pages, and I did not take it up. tests/ is gitignored in this repo, so I committed the tests with `git add -f`. It ran black then isort without the project's profile, noticed the import reflow and re-ran isort with --profile black.",
+      "raw": "raw/03b-fix.jsonl"
+    },
+    {
+      "id": "04",
+      "stage": "plan a small improvement (shape-change)",
+      "prompt": "Plan rejecting a currency that doesn't match the gateway.",
+      "session": "a3dfe27a-9534-4f3b-82f5-fba22177b8e5",
+      "skill_loaded": [
+        "shape-change"
+      ],
+      "tool_summary": {
+        "Skill": 1,
+        "Bash": 3
+      },
+      "files_read": [],
+      "files_changed": [],
+      "commit": null,
+      "duration_s": 44.2,
+      "cost_usd": 0.3749,
+      "num_turns": 6,
+      "final_text": "# Plan: reject a create request whose currency doesn't match its gateway (Stripe = USD, Razorpay = INR)\n\n## Decisions\n\n| Decision | Choice | Source or reason |\n| --- | --- | --- |\n| Rule | Stripe accepts `usd` only and Razorpay accepts `inr` only. Any other currency is rejected. | You confirmed it on 2026-11-29 (`docs/wiki/plans.md` F-1, G-1) |\n| Case | Accept any case (`USD`, `usd`) | The code already lowercases the currency before storing it (`services/payment.py:83,130`) |\n| Where the mapping lives | One table, `GATEWAY_CURRENCY = {\"stripe\": \"usd\", \"razorpay\": \"inr\"}`, in `services/payment.py`, with one function that checks a currency against it | Both endpoints share one schema, so a schema validator can't tell which gateway the request is for |\n\n## Open questions\n\nYou need to decide these two. Each has my recommendation:\n\n- **HTTP status for a rejection.** I recommend **422**, with `{\"detail\": \"Currency 'inr' is not supported by stripe; use 'usd'\"}`. A bad currency length already returns 422 from FastAPI, so the two cases would look the same. A 400 would also work. The status code is the only thing this choice changes.\n- **Should a rejected request use up the `Idempotency-Key`?** I recommend **no**, so the client can fix the currency and retry with the same key. This changes the design more than the status code does:\n  - `idempotency_key_dependency` (`app/api/deps.py`) commits the key while FastAPI is still resolving dependencies. That happens before the endpoint body runs, and before FastAPI validates the request body.\n  - So any check inside the endpoint or the schema runs after the key is already used up. Today an invalid body (a 422) burns the key too (INV-3).\n  - To avoid that, both create endpoints would stop using the dependency to claim the key. They would read the header, check the currency, and only then call a new `claim_idempotency_key(db, key, user)` helper. It holds the same logic that the dependency has today.\n  - If you'd rather keep the key spent on rejection, the change shrinks to a single check line in each endpoint.\n\n## Approach\n\n**What changes**\n- Add `GATEWAY_CURRENCY` and a check function to `services/payment.py`.\n- Both create endpoints in `app/api/v1/payments.py` run the check first. A mismatch is rejected before any `Payment` row is written and before Stripe or Razorpay is called.\n- If you choose not to burn the key: claim the `Idempotency-Key` only after the check passes. As a side effect, a body that fails schema validation would stop burning the key too.\n- `initiate_payment` also runs the check, so a future caller can't skip it.\n\n**What stays compatible**\n- `usd` on Stripe and `inr` on Razorpay behave exactly as they do now.\n- Response shapes, the stored lowercase currency and the refund flow don't change.\n- The idempotency rules don't change apart from the timing point above: the header is still required, and a reused key still gets 409.\n\n**Left out on purpose**\n- G-2: checking that a currency is a real ISO code. The allow-list covers this for the two create endpoints anyway.\n- Picking the gateway automatically from the currency.\n- Old `Payment` rows that already have a mismatched currency. Whether any exist is *Unknown*, and it's worth a query before deploying.\n\n## How we will know it works\n\nAdd `tests/test_create_currency.py`, built on the existing `client` fixture and fake gateways like the ones in `tests/test_refunds.py`, and run it with `pytest`. It should show:\n- `POST /api/v1/payments/stripe/create-intent` with `inr` and `POST /api/v1/payments/razorpay/create-order` with `usd` both return the chosen status.\n- In those rejected requests the gateway mock is never called, and there are no `Payment` rows afterwards.\n- `usd` (and `USD`) on Stripe and `inr` on Razorpay still succeed.\n- If you choose \"don't burn the key\": a rejected request followed by a correct one with the **same** key succeeds.\n\nAfter that, move G-1 into the enforced rules in `docs/wiki/invariants.md`, update INV-3 if the key timing changed, and mark F-1 done in `docs/wiki/plans.md`.\n\nThis is small enough to ship as one change, without splitting it into slices. Tell me your choice on the two open questions and I'll build it.",
+      "key_excerpts": [
+        "| Rule | Stripe accepts `usd` only and Razorpay accepts `inr` only. Any other currency is rejected. | You confirmed it on 2026-11-29 (`docs/wiki/plans.md` F-1, G-1) |",
+        "- **Should a rejected request use up the `Idempotency-Key`?** I recommend **no**, so the client can fix the currency and retry with the same key. This changes the design more than the status code does:",
+        "- `idempotency_key_dependency` (`app/api/deps.py`) commits the key while FastAPI is still resolving dependencies. That happens before the endpoint body runs, and before FastAPI validates the request body.",
+        "This is small enough to ship as one change, without splitting it into slices. Tell me your choice on the two open questions and I'll build it."
+      ],
+      "tests": "n/a (plan only, no files written)",
+      "notes": "shape-change loaded. It read docs/wiki/plans.md and invariants.md first, through Bash cat rather than Read, so files_read is empty in the tool summary. It did not re-ask the settled rule: it cited the accepted answer and asked only the two choices F-1 left open. It recognized there was no need for slices.",
+      "raw": "raw/04-plan.jsonl"
+    }
+  ],
+  "totals": {
+    "cost_usd": 6.1,
+    "duration_s": 679.3,
+    "sessions": 4
+  }
+}
