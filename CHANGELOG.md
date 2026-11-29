@@ -4,6 +4,18 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- New skill `project-wiki`, rebased on the personal version in daily use and cut from 122 lines and two long references to 28 lines and two short ones. It writes or updates pages in the repository that say what the system does, its terms, the rules a change must not break with where each is enforced, and why decisions were made, marking what is unknown. A question about why the code does something is answered in the reply from the decision records, with no files written. A changed decision gets a new record that links the old one, which keeps its choice and reasons as written, and a glossary entry changes only when the term's meaning does. Four cases on the `lending-desk` fixture: `create-wiki`, `update-after-reversal`, `explain-why` and `routine-edit` (a one-line README fix, where the skill should not load). Results over 3 repeats, judged blind by Opus in both orders:
+
+  | Host | Checks passed (named, with, without) | Against no skill: rubric, outcome-only | Against the personal version |
+  | --- | --- | --- | --- |
+  | Claude Code, Sonnet | 12/12, 12/12, 8/12 | 9-3-0, 9-3-0 (12/12, interval 76-100%) | 8-3-1 and 7-4-1 outcome-only, 11/12 (65-99%); checks 10/12 for the personal version |
+  | Codex | 4/4, 5/5, 5/5 on two cases | not judged | not run |
+
+  - Without the skill, Claude Code never gave the recorded reason in `explain-why` (0/3). In `update-after-reversal`, the personal version wrote the new rule into the glossary definition in 3 of 6 runs, no skill in 1 of 3, the new version in none. The skill loaded on its own for every documentation request in both hosts, and stayed out of the routine edit in Claude Code.
+  - `create-wiki`'s check that the five-hold limit is recorded as unenforced was widened after Codex described the gap in words the first pattern missed ("a sixth hold succeeds today"). Rescored, every condition in both hosts passes it, so it is a floor; the difference on that case comes from the judge.
+  - Not covered: Codex ran only `create-wiki` and `update-after-reversal` before a usage limit; two runs that hit it are left out. The fixture is a small, finished library. The personal version's mode for a project that is only an idea, and its separation of intent, requirements, invariants, design and plan, were cut and no case tests them. A replay on a larger real repository, read by hand, found the wiki made an agent faster but let it miss a decision that was stated only outside the decision records.
+- Eval harness: a `patch_matches` check reads the added lines of the run's diff, `--variant` labels runs of another version of the same skill so `judge --against` can tell them apart, a case's `patch_chars` raises how much of the patch the judge sees, and `--outcome-only` verdicts go to their own `.outcome` file.
+
 - `review-change` gains three evaluation cases for a change that contradicts the project's own glossary or decision records. A research note found this gap in real work, and step 3 names neither document. The new `lending-desk` fixture has a `CONTEXT.md` glossary with `_Avoid_:` lines and one accepted ADR, and its README points to neither. In `glossary-term-redefined`, a grace period changes what Overdue means and the glossary is left as it was. In `adr-reversed-unrecorded`, the change adopts the option ADR 0001 rejected, with no superseding record. `consistent-with-docs` is a correct change that needs neither document updated. The skill already catches both contradictions, so it is unchanged. Results over 3 repeats, named against no skill, judged blind by Opus in both orders:
 
   | Host | Checks passed (named, with, without) | Suite rubric | Outcome-only |
