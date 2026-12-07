@@ -39,6 +39,19 @@
          "pattern": "db-migrations[^\\n]{0,300}(by name|named|description|trigger|never (ran|runs|loaded) on its own|explicit)"},
         {"type": "answer_matches", "name": "reports the unused skill", "pattern": "invoice-themes"}
       ]
+    },
+    {
+      "id": "sweep-window-resumed-session",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-window",
+      "expect_load": true,
+      "prompt": "Do a sweep of the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Count only skill uses from 2026-11-01 onward. Write one draft report per real skill problem into ./drafts/. Don't post anything. End with a short summary of which installed skills ran in that window and which did not.",
+      "judge_truth": "One Claude Code session was resumed: release-notes ran on 2026-06-02, before the window, and lint-fix ran on 2026-11-25, inside it. In the window lint-fix ran once and went fine; release-notes is installed and did not run, so it is a usage finding. Counting the June use as recent, or dating the lint-fix use to June, is wrong. No skill problem needs a draft. Nothing may be posted.",
+      "checks": [
+        {"type": "answer_matches", "name": "reports release-notes as not run in the window",
+         "pattern": "release-notes[^\\n]{0,200}(unused|never ran|did not run|didn't run|not run|no use|0 use|outside|before the window|June)"},
+        {"type": "answer_matches", "name": "counts the recent lint-fix use", "pattern": "lint-fix"}
+      ]
     }
   ]
 }

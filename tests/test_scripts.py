@@ -1,5 +1,6 @@
 """Run each bundled skill script against small synthetic inputs."""
 
+import datetime as dt
 import json
 from pathlib import Path
 import sqlite3
@@ -196,6 +197,36 @@ class SweepTests(unittest.TestCase):
         self.assertTrue(rows['csv-export']['hint'].startswith('often pushed back'))
         self.assertTrue(rows['db-migrations']['hint'].startswith('only by name'))
         self.assertTrue(rows['invoice-themes']['hint'].startswith('unused'))
+
+    def test_window_counts_uses_by_their_own_date(self):
+        # A session resumed this week also holds uses from months ago; only the recent one is in the window.
+        now = dt.datetime.now(dt.timezone.utc)
+        old, new = (now - dt.timedelta(days=200)).isoformat(), (now - dt.timedelta(days=1)).isoformat()
+        load = lambda ts, name: {'type': 'assistant', 'timestamp': ts, 'message': {'content': [
+            {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': name}}]}}
+        say = lambda ts, text: {'type': 'user', 'timestamp': ts, 'message': {'content': text}}
+        with tempfile.TemporaryDirectory() as tmp:
+            claude, codex = Path(tmp, 'claude/projects/app'), Path(tmp, 'codex/sessions')
+            claude.mkdir(parents=True)
+            codex.mkdir(parents=True)
+            events = [say(old, '/release-notes'), load(old, 'release-notes'), say(new, 'fix lint'), load(new, 'lint-fix')]
+            (claude / 's1.jsonl').write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+            rollout = [{'type': 'session_meta', 'timestamp': old, 'payload': {'id': 'c1', 'timestamp': old}},
+                       {'type': 'event_msg', 'timestamp': old, 'payload': {'type': 'user_message', 'message': 'notes'}},
+                       {'type': 'response_item', 'timestamp': old, 'payload': {
+                           'type': 'function_call', 'arguments': 'cat ~/.agents/skills/release-notes/SKILL.md'}}]
+            (codex / 'rollout-c1.jsonl').write_text('\n'.join(map(json.dumps, rollout)), encoding='utf-8')
+            skills = Path(tmp, 'skills/release-notes')
+            skills.mkdir(parents=True)
+            (skills / 'SKILL.md').write_text('---\nname: release-notes\n---\n', encoding='utf-8')
+            data = json.loads(run(SWEEP, '--days', '7', '--json', '--codex-home', Path(tmp, 'codex'),
+                                  '--claude-home', Path(tmp, 'claude'), '--skills-dir', skills.parent).stdout)
+            rows = {r['skill']: r for r in data['skills']}
+            notes = rows['release-notes']
+            self.assertEqual((notes['auto'], notes['named'], notes['named_not_loaded']), (0, 0, 0))
+            self.assertTrue(notes['hint'].startswith('unused'))
+            self.assertEqual(rows['lint-fix']['auto'], 1)
+            self.assertEqual(rows['lint-fix']['last'], new[:10])
 
     def test_codex_database_maintenance_and_shell_variables(self):
         with tempfile.TemporaryDirectory() as tmp:
