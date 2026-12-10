@@ -42,6 +42,7 @@ class Event:
     skill: str = ''
     text: str = ''     # user text, kept in memory only
     turn: str = ''
+    at: dt.datetime = None  # when it happened, if the log says
 
 
 @dataclass
@@ -134,7 +135,8 @@ def codex_rollouts(home, since, known):
                 continue
             ptype = payload.get('type')
             if kind == 'event_msg' and ptype == 'user_message':
-                session.events.append(Event('user', text=str(payload.get('message') or '')))
+                session.events.append(Event('user', text=str(payload.get('message') or ''),
+                                            at=parse_time(event.get('timestamp'))))
             elif kind == 'event_msg' and ptype == 'agent_message':
                 session.events.append(Event('agent', text=str(payload.get('message') or '')))
             elif kind == 'event_msg' and ptype == 'turn_aborted':
@@ -142,11 +144,11 @@ def codex_rollouts(home, since, known):
             elif kind == 'event_msg' and ptype == 'exec_command_begin':
                 skill = command_loads(' '.join(map(str, payload.get('command') or [])), payload.get('parsed_cmd'))
                 if skill:
-                    session.events.append(Event('load', skill))
+                    session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
             elif kind == 'response_item' and ptype in ('function_call', 'custom_tool_call', 'local_shell_call'):
                 skill = command_loads(str(payload.get('arguments') or payload.get('input') or payload.get('action') or ''))
                 if skill:
-                    session.events.append(Event('load', skill))
+                    session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
         if session and session.id not in known:
             yield session
 
@@ -169,6 +171,7 @@ def claude_projects(home, since, skill_names):
                 session.started = parse_time(event['timestamp']) or session.started
                 first = False
             session.cwd = session.cwd or str(event.get('cwd') or '')
+            at = parse_time(event['timestamp']) if event.get('timestamp') else None
             message = event.get('message') if isinstance(event.get('message'), dict) else {}
             content = message.get('content')
             if event.get('type') == 'user' and not event.get('isMeta'):
@@ -180,11 +183,11 @@ def claude_projects(home, since, skill_names):
                 if INTERRUPTED in text:
                     session.events.append(Event('interrupt'))
                     continue
-                session.events.append(Event('user', text=text))
+                session.events.append(Event('user', text=text, at=at))
                 for match in CLAUDE_NAMED.finditer(text):
                     name = (match[1] or match[2] or '').split(':')[-1]
                     if name in skill_names and '<command-name>' in match[0]:
-                        session.events.append(Event('load', name))
+                        session.events.append(Event('load', name, at=at))
             elif event.get('type') == 'assistant' and isinstance(content, list):
                 for part in content:
                     if isinstance(part, dict) and part.get('type') == 'text' and part.get('text'):
@@ -193,9 +196,9 @@ def claude_projects(home, since, skill_names):
                         continue
                     data = part.get('input') or {}
                     if part.get('name') == 'Skill':
-                        session.events.append(Event('load', str(data.get('skill', '')).split(':')[-1].lower()))
+                        session.events.append(Event('load', str(data.get('skill', '')).split(':')[-1].lower(), at=at))
                     elif part.get('name') == 'Read' and str(data.get('file_path', '')).lower().endswith('skill.md'):
-                        session.events.append(Event('load', skill_from_path(str(data['file_path']))))
+                        session.events.append(Event('load', skill_from_path(str(data['file_path'])), at=at))
         yield session
 
 
@@ -257,7 +260,7 @@ def named_in(session, text):
     return {next(g for g in m.groups() if g).split(':')[-1].lower() for m in pattern.finditer(text)}
 
 
-def analyse(sessions, include_maintenance=False, known=()):
+def analyse(sessions, include_maintenance=False, known=(), since=None):
     stats, flags, unloaded, uses = {}, [], [], []
     coverage = {'sessions': 0, 'maintenance': 0, 'gone': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
     for session in sessions:
@@ -275,13 +278,16 @@ def analyse(sessions, include_maintenance=False, known=()):
         coverage['last'] = max(filter(None, [coverage['last'], day]))
         last_user, seen, named_total = None, set(), set()
         for index, event in enumerate(session.events):
+            # A session resumed in the window still holds older turns: count each by its own date.
+            before = since and event.at and event.at < since
             if event.kind == 'user':
                 last_user = event
-                named_total |= named_in(session, event.text)
+                named_total |= set() if before else named_in(session, event.text)
                 continue
-            if event.kind != 'load' or not event.skill or event.skill in seen:
+            if event.kind != 'load' or not event.skill or event.skill in seen or before:
                 continue
             seen.add(event.skill)
+            day = (event.at or session.started).date().isoformat()
             entry = stats.setdefault(event.skill, new_entry())
             named = bool(last_user and event.skill in named_in(session, last_user.text))
             entry['named' if named else 'auto'] += 1
@@ -349,7 +355,7 @@ def collect(args):
 
 def report(args):
     since, inventory, sessions = collect(args)
-    coverage, stats, flags = analyse(sessions, args.include_maintenance, set(inventory))
+    coverage, stats, flags = analyse(sessions, args.include_maintenance, set(inventory), since)
     uses = coverage.pop('uses')
     if args.uses:
         picked = [u for u in uses if u['skill'] == args.uses.lower()]
