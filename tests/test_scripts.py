@@ -197,6 +197,16 @@ class SweepTests(unittest.TestCase):
         self.assertTrue(rows['db-migrations']['hint'].startswith('only by name'))
         self.assertTrue(rows['invoice-themes']['hint'].startswith('unused'))
 
+    def test_runs_in_deleted_folders_are_left_out(self):
+        # Eval-harness runs: one-line prompts naming release-notes, in work folders deleted after each run.
+        homes = ROOT / 'eval/fixtures/session-sweep-evals/homes'
+        data = json.loads(self.sweep('--json', codex=homes / 'codex', claude=homes / 'claude',
+                                     skills=homes / 'skills').stdout)
+        rows = {r['skill']: r for r in data['skills']}
+        self.assertEqual((data['coverage']['sessions'], data['coverage']['gone']), (3, 6))
+        self.assertEqual(rows['lint-fix']['auto'], 3)
+        self.assertTrue(rows['release-notes']['hint'].startswith('unused'))
+
     def test_codex_database_maintenance_and_shell_variables(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, work = Path(tmp, 'codex'), Path(tmp, 'skills-repo')

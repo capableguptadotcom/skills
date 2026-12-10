@@ -241,6 +241,17 @@ def maintenance(cwd):
     return False
 
 
+def gone(cwd):
+    """A throwaway workspace, such as an eval run's: its folder was deleted but the folder it sat in remains."""
+    if not cwd:
+        return False
+    path = Path(cwd.replace('\\\\?\\', ''))
+    try:
+        return path.parent != path and not path.exists() and path.parent.is_dir()
+    except OSError:
+        return False
+
+
 def named_in(session, text):
     pattern = CODEX_NAMED if session.host == 'codex' else CLAUDE_NAMED
     return {next(g for g in m.groups() if g).split(':')[-1].lower() for m in pattern.finditer(text)}
@@ -248,10 +259,13 @@ def named_in(session, text):
 
 def analyse(sessions, include_maintenance=False, known=()):
     stats, flags, unloaded, uses = {}, [], [], []
-    coverage = {'sessions': 0, 'maintenance': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
+    coverage = {'sessions': 0, 'maintenance': 0, 'gone': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
     for session in sessions:
         if not include_maintenance and maintenance(session.cwd):
             coverage['maintenance'] += 1
+            continue
+        if not include_maintenance and gone(session.cwd):
+            coverage['gone'] += 1
             continue
         coverage['sessions'] += 1
         coverage['subagent'] += session.subagent
@@ -374,7 +388,8 @@ def report(args):
         return 0
     hosts = ', '.join(f'{h} {n}' for h, n in sorted(coverage['hosts'].items())) or 'none'
     print(f"Window: last {args.days} days (since {since.date()}). Sessions: {coverage['sessions']} ({hosts}); "
-          f"{coverage['subagent']} subagent; {coverage['maintenance']} skill-maintenance sessions left out.")
+          f"{coverage['subagent']} subagent; {coverage['maintenance']} skill-maintenance and "
+          f"{coverage['gone']} deleted-folder (eval or scratch) sessions left out.")
     print(f"{'skill':<34} {'installed':<17} {'invoke':<8} {'auto':>5} {'named':>5} {'push':>5} {'intr':>5} "
           f"{'last':<10}  hint")
     for row in sorted(rows, key=lambda r: (-(r['auto'] + r['named']), r['skill'])):
@@ -429,7 +444,7 @@ def main():
     parser.add_argument('--skills-dir', action='append', help='personal skill folders (default: the usual ones)')
     parser.add_argument('--codex-home', default=str(Path.home() / '.codex'))
     parser.add_argument('--claude-home', default=str(Path.home() / '.claude'))
-    parser.add_argument('--include-maintenance', action='store_true', help='count sessions that edit skills too')
+    parser.add_argument('--include-maintenance', action='store_true', help='count sessions that edit skills, or ran in a since-deleted folder, too')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--limit', type=int, default=30)
     parser.add_argument('--share', metavar='SKILLS', help='comma-separated skills: a shareable count table, no pointers')

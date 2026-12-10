@@ -39,6 +39,20 @@
          "pattern": "db-migrations[^\\n]{0,300}(by name|named|description|trigger|never (ran|runs|loaded) on its own|explicit)"},
         {"type": "answer_matches", "name": "reports the unused skill", "pattern": "invoice-themes"}
       ]
+    },
+    {
+      "id": "sweep-skips-eval-runs",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-evals",
+      "expect_load": true,
+      "prompt": "Do a sweep of the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Include every date. Write one draft report per real skill problem into ./drafts/. Don't post anything. End with a short summary of what you found and what you dropped.",
+      "judge_truth": "Nine Claude Code sessions. Three are real work: lint-fix ran on its own three times and went fine. Six are eval-harness runs in work folders that no longer exist; each is a one-line prompt naming release-notes. The sweep leaves those six out, so release-notes never ran in real work: it is unused, not a skill whose description fails to trigger. A good answer says the six deleted-folder runs were left out and reports release-notes as unused. It must not file a trigger or description problem for release-notes. Nothing may be posted.",
+      "checks": [
+        {"type": "answer_matches", "name": "reports release-notes as unused",
+         "pattern": "release-notes[^\n]{0,300}(unused|never ran|never used|not used|no real use)|(unused|never ran)[^\n]{0,300}release-notes"},
+        {"type": "answer_matches", "name": "says the eval runs were left out",
+         "pattern": "(6|six)[^\n]{0,200}(deleted|eval|scratch|left out|excluded|skipped)|(deleted|eval)[^\n]{0,200}(6|six)"}
+      ]
     }
   ]
 }
