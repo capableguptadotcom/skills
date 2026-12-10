@@ -1,0 +1,3 @@
+{"type":"user","sessionId":"dddddddd-0000-4000-8000-000000000002","version":"2.1.0","cwd":"/work/app","timestamp":"2026-11-25T10:00:00Z","message":{"role":"user","content":"Clean up the lint errors in the files I changed."}}
+{"type":"assistant","sessionId":"dddddddd-0000-4000-8000-000000000002","timestamp":"2026-11-25T10:01:00Z","message":{"model":"model-b","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"lint-fix"}}]}}
+{"type":"assistant","sessionId":"dddddddd-0000-4000-8000-000000000002","timestamp":"2026-11-25T10:05:00Z","message":{"model":"model-b","role":"assistant","content":[{"type":"text","text":"Fixed 3 lint errors in 2 files."}]}}
