@@ -4,6 +4,9 @@ Usage:
     python session_info.py <session.jsonl>
     python session_info.py --lock <project-root> [--skill NAME]
 
+--lock reads the project's skills-lock.json, then the global record in
+~/.agents/.skill-lock.json for skills installed with `skills add -g`.
+
 A session file is one Codex rollout (~/.codex/sessions/...) or one Claude Code
 transcript (~/.claude/projects/...). Read-only; no network.
 """
@@ -75,21 +78,27 @@ def summarize(path):
 
 
 def lock_info(root, wanted):
-    lock = Path(root) / 'skills-lock.json'
-    if not lock.is_file():
-        print(f'No skills-lock.json in {root}. The skill may be installed globally or copied by hand.')
+    # A project install is recorded in the project; a global one (`skills add -g`) in the user's home.
+    locks = [lock for lock in (Path(root) / 'skills-lock.json', Path.home() / '.agents' / '.skill-lock.json')
+             if lock.is_file()]
+    if not locks:
+        print(f'No skills-lock.json in {root} and no global .skill-lock.json. The skill may be copied by hand.')
         return 1
-    entries = (json.loads(lock.read_text(encoding='utf-8')).get('skills') or {})
     shown = 0
-    for name, info in sorted(entries.items()):
-        if wanted and name != wanted:
-            continue
-        shown += 1
-        ref = info.get('ref') or info.get('commit') or ''
-        digest = (info.get('computedHash') or '')[:12]
-        print(f'{name}: source={info.get("source")} {("ref=" + ref) if ref else ""} hash={digest}'.replace('  ', ' '))
+    for lock in locks:
+        entries = (json.loads(lock.read_text(encoding='utf-8')).get('skills') or {})
+        for name, info in sorted(entries.items()):
+            if wanted and name != wanted:
+                continue
+            shown += 1
+            ref = info.get('ref') or info.get('commit') or ''
+            digest = (info.get('computedHash') or info.get('skillFolderHash') or '')[:12]
+            print(f'{name}: source={info.get("source")} {("ref=" + ref) if ref else ""} hash={digest} '
+                  f'(from {lock.name})'.replace('  ', ' '))
+        if wanted and shown:
+            break
     if not shown:
-        print(f'{wanted} is not in {lock}.')
+        print(f'{wanted} is not in {" or ".join(str(lock) for lock in locks)}.')
         return 1
     return 0
 

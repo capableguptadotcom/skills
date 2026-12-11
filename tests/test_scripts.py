@@ -1,6 +1,7 @@
 """Run each bundled skill script against small synthetic inputs."""
 
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -17,10 +18,15 @@ SWEEP = ROOT / 'skills/skill-feedback/scripts/sweep_sessions.py'
 STATE_CHART = ROOT / 'skills/map-states/scripts/state_chart.py'
 
 
-def run(script, *args, cwd=None, isolated=True):
+def run(script, *args, cwd=None, isolated=True, env=None):
     flags = ['-I'] if isolated else []
     return subprocess.run([sys.executable, *flags, str(script), *map(str, args)], cwd=cwd,
-                          capture_output=True, text=True, encoding='utf-8')
+                          capture_output=True, text=True, encoding='utf-8', env=env)
+
+
+def with_home(home):
+    """The environment with the user's home folder moved, on Windows and POSIX alike."""
+    return {**os.environ, 'HOME': str(home), 'USERPROFILE': str(home)}
 
 
 def git(cwd, *args):
@@ -58,6 +64,13 @@ class GitRepoTests(unittest.TestCase):
         result = run(DIFF_CONTEXT, cwd=self.repo)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('merge-base with main', result.stdout)
+
+    def test_diff_context_explains_a_base_it_cannot_find(self):
+        result = run(DIFF_CONTEXT, 'no-such-branch', cwd=self.repo)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('no-such-branch', result.stdout)
+        self.assertNotIn('Traceback', result.stdout + result.stderr)
+        self.assertEqual(run(DIFF_CONTEXT, '--help', cwd=self.repo).returncode, 0)
 
     def test_handoff_state_reports_branch_and_files(self):
         result = run(HANDOFF_STATE, cwd=self.repo)
@@ -114,10 +127,23 @@ class SessionInfoTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, 'skills-lock.json').write_text(json.dumps({'skills': {
                 'diagnose': {'source': 'owner/skills', 'computedHash': 'abcdef1234567890'}}}), encoding='utf-8')
-            found = run(SESSION_INFO, '--lock', tmp, '--skill', 'diagnose')
+            found = run(SESSION_INFO, '--lock', tmp, '--skill', 'diagnose', env=with_home(tmp))
             self.assertEqual(found.returncode, 0)
             self.assertIn('source=owner/skills', found.stdout)
-            self.assertEqual(run(SESSION_INFO, '--lock', tmp, '--skill', 'missing').returncode, 1)
+            self.assertEqual(run(SESSION_INFO, '--lock', tmp, '--skill', 'missing', env=with_home(tmp)).returncode, 1)
+
+    def test_lock_lookup_falls_back_to_the_global_install_record(self):
+        with tempfile.TemporaryDirectory() as project, tempfile.TemporaryDirectory() as home:
+            Path(home, '.agents').mkdir()
+            Path(home, '.agents/.skill-lock.json').write_text(json.dumps({'version': 3, 'skills': {
+                'skill-feedback': {'source': 'owner/skills', 'skillFolderHash': 'dc554a656ac61f64'}}}),
+                encoding='utf-8')
+            found = run(SESSION_INFO, '--lock', project, '--skill', 'skill-feedback', env=with_home(home))
+            self.assertEqual(found.returncode, 0, found.stdout)
+            self.assertIn('source=owner/skills', found.stdout)
+            self.assertIn('hash=dc554a656ac6', found.stdout)
+            missing = run(SESSION_INFO, '--lock', project, '--skill', 'other', env=with_home(home))
+            self.assertEqual(missing.returncode, 1)
 
 
 class SanitizeTests(unittest.TestCase):
