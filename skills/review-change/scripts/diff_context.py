@@ -59,7 +59,16 @@ def main(argv):
     if git('rev-parse', '--is-inside-work-tree', check=False) != 'true':
         print('Not inside a Git work tree.')
         return 2
-    label, base = choose_base(argv[1] if len(argv) > 1 else None)
+    requested = argv[1] if len(argv) > 1 else None
+    if requested in ('-h', '--help'):
+        print(__doc__.strip())
+        return 0
+    if requested and (requested.startswith('-') or
+                      not git('rev-parse', '--verify', '--quiet', f'{requested}^{{commit}}', check=False)):
+        print(f'Unknown base: {requested}. Pass a branch, tag or commit that exists here (fetch it first if it '
+              'is remote), or nothing for the merge-base with the default branch.')
+        return 2
+    label, base = choose_base(requested)
     print(f'Base: {label} ({base})')
     print(f'Head: {git("rev-parse", "--abbrev-ref", "HEAD")} ({git("rev-parse", "--short", "HEAD")})')
 
