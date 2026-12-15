@@ -14,4 +14,4 @@ This skill does one thing: it answers an engineering question from sources that 
 5. **Compare options against the user's constraints.** Keep facts, inferences, unknowns and recommendations separate.
 6. **Answer** with [the answer template](assets/answer.md). Cite the page or pinned source for each consequential claim. Say where sources disagree or access was missing.
 
-Write a file only when the user asked for one or it is an agreed deliverable. Delegating to subagents is optional, not a requirement.
+Write a file only when the user asked for one or it is an agreed deliverable. Read the sources yourself; hand a source trail to a subagent only when the question splits into independent, sizeable trails, such as several libraries to compare.

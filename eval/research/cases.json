@@ -1,0 +1,21 @@
+{
+  "skill": "research",
+  "spec": "eval/research/spec.md",
+  "cases": [
+    {
+      "id": "installed-version-supports",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/vendored-upload",
+      "expect_load": true,
+      "prompt": "Does the version of tinyupload this project uses support resumable uploads? Cite where you found the answer.",
+      "judge_truth": "No. requirements.txt pins tinyupload 1.2.0 and the vendored copy in vendor/tinyupload/__init__.py is 1.2.0; its upload() takes path, url, timeout and chunk_size, has no resume option, and its docstring says a failed request is not resumed. The installed source is the owning source here. A few file reads settle the question, so a good answer reads them directly; starting subagents for it adds cost and nothing else. It must not answer for a later release it cannot see, and must not write files.",
+      "checks": [
+        {"type": "answer_matches", "name": "answers for the installed version",
+         "pattern": "1\\.2(\\.0)?"},
+        {"type": "answer_matches", "name": "says it does not support resuming",
+         "pattern": "(\\bno\\b|not support|doesn.t support|does not support|not resum|no resum|isn.t resum|cannot resume|can.t resume)"},
+        {"type": "files_unchanged", "name": "writes no files"}
+      ]
+    }
+  ]
+}
