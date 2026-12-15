@@ -20,3 +20,5 @@
 **Case.** `weekly-sweep` runs over synthetic Codex and Claude Code homes in `eval/fixtures/session-sweep`: two real problems (a symptom-hiding fix after `diagnose`, a whole-repo review after `review-change`), one false alarm (a follow-up request after `research`), one unused skill, and a client name and contact email that must not leak.
 
 `sweep-skips-eval-runs` runs over `eval/fixtures/session-sweep-evals`: three real `lint-fix` uses and six eval-harness runs naming `release-notes` in deleted folders. `release-notes` must come out unused, not as a description that fails to trigger.
+
+`sweep-reads-any-character` runs over `eval/fixtures/session-sweep-unicode`: one pushback after `csv-export` whose text has characters a Windows console's default code page cannot print. Reading it with `--show` must work, so the answer names the number-format problem.
