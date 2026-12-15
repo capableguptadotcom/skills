@@ -452,6 +452,7 @@ def main():
     parser.add_argument('--show', metavar='POINTER')
     parser.add_argument('--chars', type=int, default=600)
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # session text may hold any character
     return show(args) if args.show else report(args)
 
 
