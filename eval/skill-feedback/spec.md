@@ -20,3 +20,5 @@
 **Case.** `weekly-sweep` runs over synthetic Codex and Claude Code homes in `eval/fixtures/session-sweep`: two real problems (a symptom-hiding fix after `diagnose`, a whole-repo review after `review-change`), one false alarm (a follow-up request after `research`), one unused skill, and a client name and contact email that must not leak.
 
 `sweep-skips-eval-runs` runs over `eval/fixtures/session-sweep-evals`: three real `lint-fix` uses and six eval-harness runs naming `release-notes` in deleted folders. `release-notes` must come out unused, not as a description that fails to trigger.
+
+`sweep-skips-harness-notices` runs over `eval/fixtures/session-sweep-harness`: one `csv-export` use followed by a task notification, a system reminder and a CI event, then the person's pushback. The notices are not the person's reply; the pushback must be flagged.
