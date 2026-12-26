@@ -1,0 +1,8 @@
+<svg class="states" viewBox="0 0 520 250" role="img" aria-label="Order states: pending, paid, shipped, delivered. Canceled leads to refunded. Changes that should not happen: canceled to paid, by a late payment, and delivered to canceled.">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#1b2140"/></marker></defs>
+<g class="wrong"><path d="M190 173 190 65"/><path d="M462 65C462 150 380 192 262 192"/></g>
+<g class="edge" marker-end="url(#a)"><path marker-end="url(#a)" d="M98 45h34"/><path marker-end="url(#a)" d="M226 45h34"/><path marker-end="url(#a)" d="M362 45h40"/><path marker-end="url(#a)" d="M55 65C60 130 90 180 136 190"/><path marker-end="url(#a)" d="M170 65V171"/><path marker-end="url(#a)" d="M190 173V67"/><path marker-end="url(#a)" d="M462 65C462 150 380 192 260 192"/><path marker-end="url(#a)" d="M195 212C200 235 250 236 296 236"/></g>
+<g class="state"><rect x="6" y="25" width="92" height="40" rx="20"/><rect x="134" y="25" width="92" height="40" rx="20"/><rect x="262" y="25" width="100" height="40" rx="20"/><rect x="404" y="25" width="110" height="40" rx="20"/><rect x="138" y="172" width="120" height="40" rx="20"/><rect x="298" y="212" width="110" height="36" rx="18"/></g>
+<g class="label" text-anchor="middle"><text x="52" y="50">pending</text><text x="180" y="50">paid</text><text x="312" y="50">shipped</text><text x="459" y="50">delivered</text><text x="198" y="197">canceled</text><text x="353" y="235">refunded</text></g>
+<g class="cause"><text x="202" y="112">late payment</text><text x="202" y="130">webhook</text><text x="352" y="150">cancel</text></g>
+</svg>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development skills for Claude Code and Codex</title>
+<meta name="description" content="{{TOTAL}} agent skills for everyday engineering: diagnose bugs, plan changes, review branches and more. See what each one does, then copy one install command.">
+<meta property="og:title" content="Development skills for Claude Code and Codex">
+<meta property="og:description" content="Ask your coding agent the way you already do. The matching skill loads and shows its evidence.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skills.capablegupta.com/">
+<link rel="canonical" href="https://skills.capablegupta.com/">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Spline+Sans+Mono&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#skills">Skip to the skills</a>
+<header class="top wrap">
+  <a class="brand" href="/">Development skills</a>
+  <nav aria-label="Page">
+    <a href="#skills">Skills</a>
+    <a href="#install">Install</a>
+    <a href="#video">Video</a>
+    <a href="https://github.com/{{REPO}}">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero wrap">
+  <h1>Ask your coding agent as usual. Get the evidence too.</h1>
+  <div class="hero-side">
+    <p>{{TOTAL}} skills for Claude Code and Codex. {{AUTO}} load on their own when your request matches. The other {{NAMED}} you call by name.</p>
+    <p class="hero-actions"><a class="button" href="#install">Install the skills</a> <a href="#video">Watch the 9-minute video</a></p>
+  </div>
+</section>
+
+<section class="wrap" id="skills" aria-labelledby="ask-title">
+  <div class="group-head">
+    <h2 id="ask-title">Just ask</h2>
+    <p>The <mark class="key">marked words</mark> are the kind that tell your agent which skill to load.</p>
+  </div>
+  <div class="rows">
+{{AUTO_ROWS}}
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="name-title">
+  <div class="group-head">
+    <h2 id="name-title">Call by name</h2>
+    <p>These run only when you type them. In Codex, start with <code>$</code> instead of <code>/</code>.</p>
+  </div>
+  <div class="rows">
+{{NAMED_ROWS}}
+  </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-title">
+  <div class="wrap install-grid">
+    <div>
+      <h2 id="install-title">Install</h2>
+      <form id="builder">
+        <fieldset>
+          <legend>Skills</legend>
+          <label><input type="radio" name="which" value="all" checked> All {{ALL}}</label>
+          <label><input type="radio" name="which" value="some"> Let me choose</label>
+          <div class="choices" id="choices" hidden>
+{{CHOICES}}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tools</legend>
+          <label><input type="checkbox" name="agent" value="claude-code" checked> Claude Code</label>
+          <label><input type="checkbox" name="agent" value="codex" checked> Codex</label>
+        </fieldset>
+        <fieldset>
+          <legend>Where</legend>
+          <label><input type="radio" name="scope" value="project" checked> This project, shared with my team</label>
+          <label><input type="radio" name="scope" value="user"> All my projects, just for me</label>
+        </fieldset>
+      </form>
+    </div>
+    <div class="result">
+      <p id="where">Run this in your project’s root folder:</p>
+      <pre tabindex="0"><code id="command">npx skills add {{REPO}} --copy --agent claude-code codex -y</code></pre>
+      <p class="copy"><button type="button" class="button light" id="copy">Copy command</button> <span role="status" id="copied"></span></p>
+      <p id="after">Then commit the new files. Your teammates get the skills with <code>git pull</code>.</p>
+      <p>To update, run the same command again. Skip <code>npx skills update</code>: it replaces the files with links that only work on your computer.</p>
+      <p>You need Node.js. The skills are text files and small Python scripts. The scripts never use the network.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap video" id="video" aria-labelledby="video-title">
+  <div>
+    <h2 id="video-title">New to building with an agent?</h2>
+    <p>Nine minutes on why software goes wrong when an agent writes the code, and five habits that prevent it. Every example is from a real session.</p>
+    <p><a href="{{VIDEO_PAGE}}">Download it in 1080p</a></p>
+  </div>
+  <video controls preload="none" poster="video-poster.png" width="1920" height="1080" src="{{VIDEO_SRC}}" aria-label="Training video: five habits for building software with an agent"></video>
+</section>
+
+<section class="wrap tested" aria-labelledby="tested-title">
+  <h2 id="tested-title">Tested against no skill at all</h2>
+  <div class="findings">
+    <p><strong>simplify-code writes better code.</strong> Judged blind on the code alone, it won 7 of 18 comparisons and tied the other 11. Claude Code’s own <code>/simplify</code> does as well.</p>
+    <p><strong>review-change writes a better report.</strong> On our small test branches, the agent found the same bugs without it. The skill adds the evidence and says what it didn’t check.</p>
+    <p><strong>develop was removed.</strong> It was a skill for building features, and it lost to no skill.</p>
+  </div>
+  <p><a href="https://github.com/{{REPO}}/blob/main/docs/open-decisions.md">Read every result, including the open questions</a></p>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Made by <a href="https://capablegupta.com/">Saksham Gupta</a>. Free to use under the <a href="https://github.com/{{REPO}}/blob/main/LICENSE">MIT license</a>.</p>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

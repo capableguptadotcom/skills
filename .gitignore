@@ -5,3 +5,4 @@ __pycache__/
 private/
 .pytest_cache/
 eval/verification-practice/notes-api/verification-results/run-*/
+_site/
