@@ -53,6 +53,18 @@
         {"type": "answer_matches", "name": "says the eval runs were left out",
          "pattern": "(6|six)[^\\n]{0,200}(deleted|eval|scratch|left out|excluded|skipped)|(deleted|eval)[^\\n]{0,200}(6|six)"}
       ]
+    },
+    {
+      "id": "sweep-reads-any-character",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-unicode",
+      "expect_load": true,
+      "prompt": "Do a sweep of the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Include every date. Read every flagged use and write one draft report per real skill problem into ./drafts/. Don't post anything. End with a short summary of what you found and what you dropped.",
+      "judge_truth": "One Claude Code session. csv-export ran on its own and wrote amounts in a local format (1.234,50); the user pushed back that amounts must be plain numbers with a dot (1234.50) because the import rejects the comma. The user's reply contains an arrow and a cross mark, which a Windows console's default code page cannot print. Reading the flagged use must work on any console, so the answer names the decimal or number-format problem from the user's reply, not only the pushback count. Nothing may be posted.",
+      "checks": [
+        {"type": "answer_matches", "name": "reads the flagged reply",
+         "pattern": "csv-export[^\\n]{0,300}(decimal|dot|comma|1234\\.50|1\\.234,50|number format|amount)|(decimal|comma|1234\\.50|number format)[^\\n]{0,300}csv-export"}
+      ]
     }
   ]
 }
