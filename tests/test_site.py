@@ -1,0 +1,60 @@
+"""The public page must follow the skills without hand edits."""
+
+from html.parser import HTMLParser
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'site'))
+import build  # noqa: E402
+
+
+class Ids(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.ids, self.anchors = [], []
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if 'id' in attrs:
+            self.ids.append(attrs['id'])
+        if tag == 'a' and attrs.get('href', '').startswith('#'):
+            self.anchors.append(attrs['href'][1:])
+
+
+class SiteTests(unittest.TestCase):
+    def test_page_is_complete(self):
+        page = build.render()
+        self.assertNotIn('{{', page)
+        self.assertNotIn('[[', page)
+        found = Ids(page)
+        self.assertEqual(len(found.ids), len(set(found.ids)))
+        self.assertLessEqual(set(found.anchors), set(found.ids))
+        self.assertLessEqual({s['name'] for s in build.public_skills()}, set(found.ids))
+
+    def test_changed_new_removed_and_internal_skills_need_no_page_edit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def write(name, head, body):
+                path = root / 'skills' / name / 'SKILL.md'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(f'---\nname: {name}\n{head}\n---\n\n{body}\n', encoding='utf-8')
+
+            write('diagnose', 'description: Finds bugs.', 'This skill does one thing: it proves the new wording. More.')
+            write('brand-new', 'description: Sorts <things> - by size. Invoke by name.\ndisable-model-invocation: true', '# New')
+            write('private-one', 'description: Hidden.\nmetadata:\n  internal: true', '# Hidden')
+            page = build.render(root)
+        self.assertIn('<p>Proves the new wording.</p>', page)
+        self.assertIn('>/brand-new</a></mark>', page)
+        self.assertIn('<p>Sorts &lt;things&gt;.</p>', page)
+        self.assertIn('Two free skills', page)
+        self.assertNotIn('private-one', page)
+        self.assertNotIn('review-change', page)
+
+
+if __name__ == '__main__':
+    unittest.main()
