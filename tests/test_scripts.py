@@ -207,6 +207,17 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(rows['lint-fix']['auto'], 3)
         self.assertTrue(rows['release-notes']['hint'].startswith('unused'))
 
+    def test_harness_notices_are_not_the_users_reply(self):
+        # Claude Code stores task notifications, system reminders and CI events as user-role messages.
+        homes = ROOT / 'eval/fixtures/session-sweep-harness/homes'
+        kwargs = dict(codex=homes / 'codex', claude=homes / 'claude', skills=homes / 'skills')
+        data = json.loads(self.sweep('--json', **kwargs).stdout)
+        self.assertEqual([f['signal'] for f in data['flags']], ['pushback'])
+        shown = self.sweep('--show', data['flags'][0]['pointer'], **kwargs).stdout
+        self.assertIn('only the columns on screen', shown)
+        for notice in ('<task-notification>', '<system-reminder>', '<ci-monitor-event>'):
+            self.assertNotIn(notice, shown)
+
     def test_codex_database_maintenance_and_shell_variables(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, work = Path(tmp, 'codex'), Path(tmp, 'skills-repo')

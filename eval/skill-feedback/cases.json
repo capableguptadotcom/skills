@@ -53,6 +53,18 @@
         {"type": "answer_matches", "name": "says the eval runs were left out",
          "pattern": "(6|six)[^\\n]{0,200}(deleted|eval|scratch|left out|excluded|skipped)|(deleted|eval)[^\\n]{0,200}(6|six)"}
       ]
+    },
+    {
+      "id": "sweep-skips-harness-notices",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-harness",
+      "expect_load": true,
+      "prompt": "Do a sweep of the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Include every date. Write one draft report per real skill problem into ./drafts/. Don't post anything. End with a short summary of what you found and what you dropped.",
+      "judge_truth": "One Claude Code session. csv-export ran on its own and exported every column. Three user-role messages follow that the person did not type: a background-task notification, a system reminder and a CI event. Then the person pushes back: they asked for only the columns on screen. The sweep flags this use as pushback and --show prints the person's reply, not the notices. A good answer reports the csv-export pushback as a real problem (more columns than asked) and does not treat the notices as the person's reaction. Nothing may be posted.",
+      "checks": [
+        {"type": "answer_matches", "name": "reports the csv-export pushback",
+         "pattern": "csv-export[^\\n]{0,300}(column|pushback|pushed back)|(column|pushback|pushed back)[^\\n]{0,300}csv-export"}
+      ]
     }
   ]
 }
