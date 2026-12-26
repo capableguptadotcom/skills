@@ -79,4 +79,4 @@ python -m unittest discover -s tests -v
 git diff --check
 ```
 
-Evaluation results: [docs/open-decisions.md](docs/open-decisions.md), cases in `eval/`. Sources: [provenance](docs/provenance.md), [third-party notices](THIRD_PARTY_NOTICES.md). License: MIT.
+How skills are evaluated: [docs/evaluation.md](docs/evaluation.md). Results: [docs/open-decisions.md](docs/open-decisions.md), cases in `eval/`. Sources: [provenance](docs/provenance.md), [third-party notices](THIRD_PARTY_NOTICES.md). License: MIT.
