@@ -38,21 +38,3 @@ copyButton.addEventListener('click', async () => {
   requestAnimationFrame(() => { copied.textContent = message; });
   timer = setTimeout(() => { copied.textContent = ''; }, 5000);
 });
-
-document.addEventListener('click', event => {
-  const button = event.target.closest('.only');
-  if (!button) return;
-  form.querySelector('input[name="which"][value="some"]').checked = true;
-  form.querySelectorAll('input[name="skill"]').forEach(i => { i.checked = i.value === button.dataset.skill; });
-  update();
-  document.getElementById('install').scrollIntoView();
-  copyButton.focus({ preventScroll: true });
-});
-
-// A link such as /#diagnose opens that skill.
-function openFromHash() {
-  const target = document.getElementById(location.hash.slice(1));
-  if (target?.matches('details')) { target.open = true; target.scrollIntoView(); }
-}
-addEventListener('hashchange', openFromHash);
-openFromHash();
