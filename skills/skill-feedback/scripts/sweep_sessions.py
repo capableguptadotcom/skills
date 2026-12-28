@@ -84,7 +84,7 @@ def parse_time(value):
 
 # ---------- Codex ----------
 
-def codex_database(home, since):
+def codex_database(home, since, only=''):
     state, history = home / 'state_5.sqlite', home / 'thread_history_1.sqlite'
     if not state.exists() or not history.exists():
         return
@@ -93,6 +93,8 @@ def codex_database(home, since):
     threads = st.execute('select id, cwd, created_at, updated_at, source from threads where updated_at >= ?',
                          (int(since.timestamp()),)).fetchall()
     for thread_id, cwd, created, _updated, source in threads:
+        if only and thread_id != only:
+            continue
         session = Session('codex', thread_id, cwd or '', utc(created), subagent='subagent' in str(source))
         session.interrupted_turns = {t for (t,) in th.execute(
             "select turn_id from thread_turns where thread_id = ? and status = 'interrupted'", (thread_id,))}
@@ -113,9 +115,9 @@ def codex_database(home, since):
         yield session
 
 
-def codex_rollouts(home, since, known):
+def codex_rollouts(home, since, known, only=''):
     for path in sorted((home / 'sessions').rglob('rollout-*.jsonl')) if (home / 'sessions').exists() else []:
-        if utc(path.stat().st_mtime) < since:
+        if only not in path.name or utc(path.stat().st_mtime) < since:
             continue
         session = None
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
@@ -153,10 +155,10 @@ def codex_rollouts(home, since, known):
 
 # ---------- Claude Code ----------
 
-def claude_projects(home, since, skill_names):
+def claude_projects(home, since, skill_names, only=''):
     root = home / 'projects'
     for path in sorted(root.rglob('*.jsonl')) if root.exists() else []:
-        if utc(path.stat().st_mtime) < since:
+        if only not in path.name or utc(path.stat().st_mtime) < since:
             continue
         session = Session('claude', path.stem, '', utc(path.stat().st_mtime), subagent='subagents' in path.parts)
         first = True
@@ -337,13 +339,17 @@ def hint(name, entry, inventory):
     return ''
 
 
-def collect(args):
+def collect(args, host='', only=''):
+    """Every session in the window or, for --show, only the logs of one host named after one session id."""
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
     inventory = installed_skills(args.project, args.skills_dir)
     codex_home, claude_home = Path(args.codex_home), Path(args.claude_home)
-    sessions = list(codex_database(codex_home, since))
-    sessions += list(codex_rollouts(codex_home, since, {s.id for s in sessions}))
-    sessions += list(claude_projects(claude_home, since, set(inventory)))
+    sessions = []
+    if host != 'claude':
+        sessions += codex_database(codex_home, since, only)
+        sessions += codex_rollouts(codex_home, since, {s.id for s in sessions}, only)
+    if host != 'codex':
+        sessions += claude_projects(claude_home, since, set(inventory), only)
     return since, inventory, sessions
 
 
@@ -407,8 +413,8 @@ def show(args):
     host, rest = args.show.split(':', 1)
     session_id, index = rest.rsplit('@', 1)
     args.days = max(args.days, 3650)
-    _since, _inventory, sessions = collect(args)
-    session = next((s for s in sessions if s.host == host and s.id == session_id), None)
+    # The log is normally named after its session; a forked Codex one may not be, so only then read the rest.
+    session = next((s for only in (session_id, '') for s in collect(args, host, only)[2] if s.id == session_id), None)
     if session is None:
         print('No such session.', file=sys.stderr)
         return 1

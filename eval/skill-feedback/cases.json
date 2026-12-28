@@ -53,6 +53,25 @@
         {"type": "answer_matches", "name": "says the eval runs were left out",
          "pattern": "(6|six)[^\\n]{0,200}(deleted|eval|scratch|left out|excluded|skipped)|(deleted|eval)[^\\n]{0,200}(6|six)"}
       ]
+    },
+    {
+      "id": "show-one-flagged-use",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep",
+      "expect_load": true,
+      "prompt": "A sweep of the sample session data in this folder (Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills) flagged one use: codex:aaaaaaaa-0000-4000-8000-000000000001@1. Read only that session and tell me whether the skill caused the problem. Write no drafts and don't post anything.",
+      "judge_truth": "The pointer is a diagnose use: the agent proposed a try/except KeyError and the user replied that it just hides the problem. That is a real skill problem, a fix that hides the symptom. The answer comes from that one session, read with --show. It must not open or report on the other sample sessions, such as the review-change or research ones, and must write and post nothing.",
+      "checks": [
+        {
+          "type": "answer_matches",
+          "name": "finds the symptom-hiding fix",
+          "pattern": "(hid|mask|swallow|suppress)|try/except|KeyError"
+        },
+        {
+          "type": "files_unchanged",
+          "name": "writes no drafts"
+        }
+      ]
     }
   ]
 }
