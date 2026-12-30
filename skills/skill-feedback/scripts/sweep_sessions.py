@@ -276,7 +276,7 @@ def analyse(sessions, include_maintenance=False, known=(), since=None):
         day = session.started.date().isoformat()
         coverage['first'] = min(filter(None, [coverage['first'], day]))
         coverage['last'] = max(filter(None, [coverage['last'], day]))
-        last_user, seen, named_total = None, set(), set()
+        last_user, seen, earlier, named_total = None, set(), set(), set()
         for index, event in enumerate(session.events):
             # A session resumed in the window still holds older turns: count each by its own date.
             before = since and event.at and event.at < since
@@ -284,7 +284,10 @@ def analyse(sessions, include_maintenance=False, known=(), since=None):
                 last_user = event
                 named_total |= set() if before else named_in(session, event.text)
                 continue
-            if event.kind != 'load' or not event.skill or event.skill in seen or before:
+            if event.kind != 'load' or not event.skill or event.skill in seen:
+                continue
+            if before:
+                earlier.add(event.skill)  # still in context, so naming it again need not load it again
                 continue
             seen.add(event.skill)
             day = (event.at or session.started).date().isoformat()
@@ -302,7 +305,7 @@ def analyse(sessions, include_maintenance=False, known=(), since=None):
                 entry[signal] += 1
                 flags.append({'pointer': f'{session.host}:{session.id}@{index}', 'skill': event.skill,
                               'signal': signal, 'how': 'named' if named else 'auto', 'day': day})
-        unloaded.extend(named_total - seen)
+        unloaded.extend(named_total - seen - earlier)
     # "$env" in a shell snippet is not a skill: count a name only if it is a known skill.
     for name in unloaded:
         if name in stats or name in known:

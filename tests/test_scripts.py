@@ -214,7 +214,10 @@ class SweepTests(unittest.TestCase):
             rollout = [{'type': 'session_meta', 'timestamp': old, 'payload': {'id': 'c1', 'timestamp': old}},
                        {'type': 'event_msg', 'timestamp': old, 'payload': {'type': 'user_message', 'message': 'notes'}},
                        {'type': 'response_item', 'timestamp': old, 'payload': {
-                           'type': 'function_call', 'arguments': 'cat ~/.agents/skills/release-notes/SKILL.md'}}]
+                           'type': 'function_call', 'arguments': 'cat ~/.agents/skills/release-notes/SKILL.md'}},
+                       # Named again this week: it is already loaded, so this is not a skill that failed to load.
+                       {'type': 'event_msg', 'timestamp': new, 'payload': {
+                           'type': 'user_message', 'message': '$release-notes again'}}]
             (codex / 'rollout-c1.jsonl').write_text('\n'.join(map(json.dumps, rollout)), encoding='utf-8')
             skills = Path(tmp, 'skills/release-notes')
             skills.mkdir(parents=True)
