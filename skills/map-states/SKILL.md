@@ -1,6 +1,6 @@
 ---
 name: map-states
-description: Finds the implicit state machines in existing code - status fields, flag combinations, React state, lifecycles driven by webhooks, jobs, retries or several tabs - draws each as a state diagram from the code, and flags invalid states, transitions that should not happen, races and lost updates. Use for "map the states", "state machine", "statechart" or "what states can this reach". Edits nothing.
+description: Finds implicit state machines in existing code - status fields, flag combinations, React state, lifecycles driven by webhooks, jobs, retries or several tabs - draws each as a state diagram, and flags invalid states, transitions that should not happen, races and lost updates. Use for "map the states", "state machine", "statechart" or "what states can this reach". Edits code only if asked to fix.
 ---
 
 # Map the states and find the bad ones

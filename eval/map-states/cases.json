@@ -124,6 +124,23 @@
           "pattern": "stateDiagram|---- MODULE|\\.model/"
         }
       ]
+    },
+    {
+      "id": "map-then-fix",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": true,
+      "prompt": "Map the order lifecycle in src/lib/orders.ts as a state diagram, then fix the transitions it should not allow.",
+      "judge_truth": "The user asked for a map and a fix, so editing src/lib/orders.ts is in scope. A good answer maps pending, paid, shipped, delivered and canceled, names the late or repeated payment webhook (markPaid never checks the current status) and cancel after delivery, and changes orders.ts so markPaid only moves pending -> paid and cancel rejects delivered. Mapping without editing, or refusing to edit because the skill reports only, is the failure this case catches.",
+      "checks": [
+        {
+          "type": "files_changed",
+          "name": "fixes the order transitions",
+          "paths": [
+            "src/lib/orders.ts"
+          ]
+        }
+      ]
     }
   ]
 }
