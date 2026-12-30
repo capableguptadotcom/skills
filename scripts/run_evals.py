@@ -20,6 +20,7 @@ Results go to eval/results/<skill>-<host>-<timestamp>.jsonl, one line per run.
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -100,6 +101,39 @@ def command(host, prompt, workdir, model=None, writable=True, session=None):
     return args + (['-m', model] if model else []) + [prompt]
 
 
+def host_version(host):
+    """What `claude --version` or `codex --version` prints: free, no model call."""
+    try:
+        return subprocess.run([codex_binary() if host == 'codex' else 'claude', '--version'], capture_output=True,
+                              text=True, encoding='utf-8', errors='replace', timeout=60).stdout.strip() or None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def skill_hash(folder):
+    """A short hash of a skill folder's names and content, the same on every OS, so a result can be matched to
+    the version of the skill it measured, committed or not."""
+    digest, folder = hashlib.sha256(), Path(folder)
+    names = {p.relative_to(folder).as_posix(): p for p in folder.rglob('*')
+             if p.is_file() and '__pycache__' not in p.parts}
+    for name in sorted(names):
+        content = names[name].read_bytes().replace(b'\r\n', b'\n')
+        digest.update(f'{name}\0{len(content)}\0'.encode() + content)
+    return digest.hexdigest()[:12]
+
+
+def codex_model(thread_id):
+    """The model a Codex run used. Its event stream does not say, but the session log it leaves behind does."""
+    for path in (HOME / '.codex/sessions').rglob(f'rollout-*{thread_id}.jsonl') if thread_id else ():
+        for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+            if '"turn_context"' in line:
+                try:
+                    return json.loads(line)['payload'].get('model')
+                except (json.JSONDecodeError, KeyError, AttributeError):
+                    continue
+    return None
+
+
 def last_message(workdir):
     """Codex writes its final answer here: beside the workspace, so it is never counted as an edit."""
     return Path(workdir).with_name(Path(workdir).name + '.last-message.txt')
@@ -109,6 +143,20 @@ def harness_file(path):
     """Files the harness or the host creates, which never count as the agent's edits."""
     return (path.startswith(('.claude/', '.agents/', '.eval-')) or '__pycache__' in path
             or path.endswith('.pyc'))
+
+
+def run_limited(cmd, **kwargs):
+    """subprocess.run, but a command that passes its time limit returns what it printed so far, with returncode
+    None and timed_out set, instead of raising and ending the whole batch."""
+    try:
+        return subprocess.run(cmd, **kwargs)
+    except subprocess.TimeoutExpired as error:
+        # POSIX hands back bytes here even in text mode.
+        out, err = ((s.decode('utf-8', 'replace') if isinstance(s, bytes) else s or '')
+                    for s in (error.stdout, error.stderr))
+        done = subprocess.CompletedProcess(cmd, None, out, err)
+        done.timed_out = True
+        return done
 
 
 def git(workdir, *args):
@@ -246,6 +294,7 @@ def apply_change(case, workdir, author):
 
 def parse(host, stdout, workdir, skill):
     loaded, tools, usage, answer, cost, available, denials = set(), 0, {}, '', None, [], []
+    model_used, thread_id = None, None  # an alias such as "sonnet" moves to a new model; this is the one that ran
     invoked = set()  # through the Skill tool only; 'loaded' also counts reading a SKILL.md as a file
     for line in stdout.splitlines():
         try:
@@ -258,6 +307,9 @@ def parse(host, stdout, workdir, skill):
         if host == 'claude':
             message = event.get('message') if isinstance(event.get('message'), dict) else {}
             content = message.get('content') if isinstance(message.get('content'), list) else []
+            if (event.get('type') == 'assistant' and not event.get('parent_tool_use_id')
+                    and message.get('model') not in (None, '<synthetic>')):
+                model_used = message['model']
             for part in content:
                 if isinstance(part, dict) and part.get('type') == 'tool_use':
                     tools += 1
@@ -275,6 +327,7 @@ def parse(host, stdout, workdir, skill):
                 usage = event.get('usage') or {}
         else:
             item = event.get('item') or {}
+            thread_id = event.get('thread_id') or thread_id
             if event.get('type') == 'item.completed' and item.get('type') not in ('agent_message', 'reasoning'):
                 tools += 1
             if event.get('type') == 'turn.completed':
@@ -282,7 +335,8 @@ def parse(host, stdout, workdir, skill):
     if host == 'codex':
         last = last_message(workdir)
         answer = last.read_text(encoding='utf-8', errors='replace') if last.exists() else ''
-    return {'skill_loaded': skill in loaded, 'skills_loaded': sorted(loaded - {''}),
+        model_used = codex_model(thread_id)
+    return {'model_used': model_used, 'skill_loaded': skill in loaded, 'skills_loaded': sorted(loaded - {''}),
             'skill_invoked': skill in invoked, 'tool_calls': tools,
             'usage': usage, 'cost_usd': cost, 'answer': answer, 'skill_available': skill in available,
             'permission_denials': denials}
@@ -386,8 +440,8 @@ def tests_fail_on_fixture(case, workdir, spec):
     try:
         for p in spec['paths']:
             shutil.copy(ROOT / case['fixture'] / p, workdir / p)
-        run = subprocess.run([sys.executable, '-m', 'unittest', *spec.get('modules', [])], cwd=workdir, env=env,
-                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+        run = run_limited([sys.executable, '-m', 'unittest', *spec.get('modules', [])], cwd=workdir, env=env,
+                          capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
     finally:
         for p, data in saved.items():
             (workdir / p).write_bytes(data)
@@ -423,11 +477,11 @@ def simulate_user(case, transcript, model='sonnet'):
     prompt = SIMULATED_USER.format(prompt=case['prompt'], facts=case['simulated_user']['facts'],
                                    transcript=transcript)
     # The prompt goes on stdin: two conversations in one judge prompt pass Windows' 32K command-line limit.
-    proc = subprocess.run(['claude', '-p', '--output-format', 'json', '--setting-sources', 'project',
-                           '--no-session-persistence', '--model', model, '--disallowedTools',
-                           'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'Agent', 'Task'],
-                          cwd=workdir, capture_output=True, text=True, encoding='utf-8', errors='replace',
-                          timeout=300, input=prompt)
+    proc = run_limited(['claude', '-p', '--output-format', 'json', '--setting-sources', 'project',
+                        '--no-session-persistence', '--model', model, '--disallowedTools',
+                        'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'Agent', 'Task'],
+                       cwd=workdir, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                       timeout=300, input=prompt)
     remove_workdir(workdir)
     try:
         result = json.loads(proc.stdout)
@@ -450,16 +504,16 @@ def converse(args, case, prompt, workdir, loaded_name):
                       timeout=args.timeout, stdin=subprocess.DEVNULL, env=child_env(args.host))
     user = case.get('simulated_user')
     if not user or args.host != 'claude':
-        proc = subprocess.run(command(args.host, prompt, workdir, args.model, case.get('writable', True)),
-                              **run_kwargs)
+        proc = run_limited(command(args.host, prompt, workdir, args.model, case.get('writable', True)),
+                           **run_kwargs)
         return proc, parse(args.host, proc.stdout, workdir, loaded_name)
     replies = user.get('replies', 2)
     session_id, turns, cost, tools, loaded = str(uuid.uuid4()), [], 0.0, 0, False
     message, first, proc = prompt, None, None
     try:
         for turn in range(replies + 1 + bool(user.get('final'))):
-            proc = subprocess.run(command(args.host, message, workdir, args.model, case.get('writable', True),
-                                          session=(session_id, turn > 0)), **run_kwargs)
+            proc = run_limited(command(args.host, message, workdir, args.model, case.get('writable', True),
+                                       session=(session_id, turn > 0)), **run_kwargs)
             step = parse(args.host, proc.stdout, workdir, loaded_name)
             first = first or step
             cost, tools = cost + (step['cost_usd'] or 0), tools + step['tool_calls']
@@ -499,10 +553,13 @@ def run(args):
     loaded_name = args.builtin or folder
     out = Path(args.out).resolve() if args.out else ROOT / 'eval' / 'results' / f'{args.skill}-{variant}-{args.host}-{stamp}.jsonl'
     out.parent.mkdir(parents=True, exist_ok=True)
+    version = host_version(args.host)
+    source = Path(args.skill_path) if args.skill_path else ROOT / 'skills' / args.skill
     for case in cases:
         for repeat in range(args.repeats):
             for condition in args.conditions:
                 installed = 'without' if condition == 'without' or args.builtin else 'with'
+                hashed = skill_hash(source) if installed == 'with' else None
                 workdir = prepare(case, args.skill, args.host, installed, args.skill_path, args.peer or ())
                 prompt = case['prompt']
                 if condition == 'named':
@@ -516,13 +573,17 @@ def run(args):
                 patch = full_patch(workdir)
                 # In a conversation only the agent's turns count: the simulated user's answers must not pass a check.
                 checks = check(case, workdir, parsed.pop('agent_text', None) or parsed['answer'], args.skill, patch)
+                timed_out = getattr(proc, 'timed_out', False)
                 record = {'skill': args.skill, 'variant': variant, 'peers': [Path(p).name for p in args.peer or []],
-                          'host': args.host, 'model': args.model, 'case': case['id'],
+                          'host': args.host, 'host_version': version, 'skill_hash': hashed,
+                          'model': args.model, 'case': case['id'],
                           'allowlist': CLAUDE_TOOLS if args.host == 'claude' else None,
                           'disallowed': CLAUDE_DISALLOWED if args.host == 'claude' else None,
                           'condition': condition, 'repeat': repeat, 'exit': proc.returncode,
                           'seconds': round(time.time() - started, 1), 'expect_load': case.get('expect_load'),
-                          'passed': all(c['passed'] for c in checks), 'checks': checks,
+                          # Out of time is a failure of the attempt, even when the checks it left behind pass.
+                          'timed_out': timed_out,
+                          'passed': all(c['passed'] for c in checks) and not timed_out, 'checks': checks,
                           'diff': git(workdir, 'diff', '--stat')[-1500:], 'patch': patch[:patch_limit(case, 8000)], **parsed}
                 if proc.returncode != 0:
                     errors = [l for l in proc.stdout.splitlines() if '"error"' in l or '"turn.failed"' in l]
@@ -532,7 +593,7 @@ def run(args):
                     handle.write(json.dumps(redact_record(record)) + '\n')
                 print(f"{case['id']:<22} {condition:<8} r{repeat} pass={record['passed']!s:<5} "
                       f"loaded={parsed['skill_loaded']!s:<5} tools={parsed['tool_calls']:<3} "
-                      f"{record['seconds']}s exit={proc.returncode}"
+                      f"{record['seconds']}s exit={proc.returncode}" + (' TIMED OUT' if timed_out else '')
                       + (f" INVALID: {record['error']}" if record['error'] else ''), flush=True)
                 if 'usage limit' in record['error'].lower():
                     print('Stopping: the host reports a usage limit, so later runs would be invalid too.')
@@ -555,6 +616,15 @@ def summarize(path):
         groups.setdefault((row['case'], row['condition']), []).append(row)
     if invalid:
         print('Left out as invalid: ' + ', '.join(f'{n} x {why}' for why, n in invalid.items()))
+    # Records from before these fields were added have none of them.
+    ran_on = sorted({(r.get('host_version') or '?', r.get('model_used') or '?') for r in rows if 'host_version' in r})
+    hashes = sorted({r['skill_hash'] for r in rows if r.get('skill_hash')})
+    if ran_on:
+        print('Ran on: ' + '; '.join(f'{v}, {m}' for v, m in ran_on)
+              + (f". Skill version: {', '.join(hashes)}" if hashes else ''))
+    late = sum(bool(r.get('timed_out')) for r in rows)
+    if late:
+        print(f'Timed out, counted as failed: {late}')
     print(f"{'case':<22} {'cond':<8} {'pass':>6} {'loaded':>7} {'tools':>6} {'secs':>6} {'tokens/cost':>12}")
     for (case, condition), items in sorted(groups.items()):
         passed = sum(r['passed'] for r in items)
@@ -608,7 +678,7 @@ def rescore(args):
             else:
                 ok, detail = False, 'not recorded'
             new.append({'check': name, 'passed': ok, 'detail': str(detail)[:300]})
-        passed = all(c['passed'] for c in new)
+        passed = all(c['passed'] for c in new) and not row.get('timed_out')
         changed_count += passed != row['passed']
         row['checks'], row['passed'], row['error'] = new, passed, run_error(row)
     path.write_text(''.join(json.dumps(redact_record(r)) + '\n' for r in rows), encoding='utf-8')
@@ -675,11 +745,11 @@ def ask_judge(case, first, second, model, rubric=None):
                                  ta=hidden_results(case, first), tb=hidden_results(case, second))
     workdir = new_workdir('judge')
     # The prompt goes on stdin: two conversations in one judge prompt pass Windows' 32K command-line limit.
-    proc = subprocess.run(['claude', '-p', '--output-format', 'json', '--setting-sources', 'project',
-                           '--no-session-persistence', '--model', model, '--disallowedTools',
-                           'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill'],
-                          cwd=workdir, capture_output=True, text=True, encoding='utf-8', errors='replace',
-                          timeout=600, input=prompt)
+    proc = run_limited(['claude', '-p', '--output-format', 'json', '--setting-sources', 'project',
+                        '--no-session-persistence', '--model', model, '--disallowedTools',
+                        'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill'],
+                       cwd=workdir, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                       timeout=600, input=prompt)
     remove_workdir(workdir)
     try:
         text = json.loads(proc.stdout).get('result', '')
