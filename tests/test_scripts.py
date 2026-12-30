@@ -214,6 +214,17 @@ class SweepTests(unittest.TestCase):
         self.assertNotIn('research', shared.stdout)
         self.assertNotIn('@', shared.stdout)
 
+    def test_show_prints_any_character_on_a_narrow_console(self):
+        # A Windows console or pipe defaults to cp1252, which has no arrow or cross mark.
+        homes = ROOT / 'eval/fixtures/session-sweep-unicode/homes'
+        # No -I here: it would ignore PYTHONIOENCODING, and the test would pass on Linux without the fix.
+        shown = subprocess.run([sys.executable, str(SWEEP), '--codex-home', str(homes / 'codex'),
+                                '--claude-home', str(homes / 'claude'), '--skills-dir', str(homes / 'skills'),
+                                '--show', 'claude:ffffffff-0000-4000-8000-000000000001@1'],
+                               capture_output=True, env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
+        self.assertEqual(shown.returncode, 0, shown.stderr.decode('utf-8', 'replace'))
+        self.assertIn('1234.50 \u2192 not 1.234,50', shown.stdout.decode('utf-8'))
+
     def test_large_world_surfaces_its_planted_patterns(self):
         large = ROOT / 'eval/fixtures/session-sweep-large/homes'
         data = json.loads(self.sweep('--json', codex=large / 'codex', claude=large / 'claude',

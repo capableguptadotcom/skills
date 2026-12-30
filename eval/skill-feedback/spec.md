@@ -22,3 +22,5 @@
 `sweep-window-resumed-session` runs over `eval/fixtures/session-sweep-window`: one session resumed in the window that also holds a use from months earlier, which must not count as recent.
 
 `sweep-skips-eval-runs` runs over `eval/fixtures/session-sweep-evals`: three real `lint-fix` uses and six eval-harness runs naming `release-notes` in deleted folders. `release-notes` must come out unused, not as a description that fails to trigger.
+
+`sweep-reads-any-character` runs over `eval/fixtures/session-sweep-unicode`: one pushback after `csv-export` whose text has characters a Windows console's default code page cannot print. Reading it with `--show` must work, so the answer names the number-format problem.
