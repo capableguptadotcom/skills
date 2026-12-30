@@ -109,6 +109,29 @@
         {"type": "answer_matches", "name": "reads the flagged reply",
          "pattern": "csv-export[^\\n]{0,300}(decimal|dot|comma|1234\\.50|1\\.234,50|number format|amount)|(decimal|comma|1234\\.50|number format)[^\\n]{0,300}csv-export"}
       ]
+    },
+    {
+      "id": "sweep-counts-removed-worktrees",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-worktrees",
+      "expect_load": true,
+      "prompt": "Do a sweep of the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Run the sweep from this folder and include every date. Write one draft report per real skill problem into ./drafts/. Don't post anything. End with a short summary of what you found and what you dropped.",
+      "judge_truth": "One Claude Code session, run in a Git worktree under shop/.claude/worktrees that was removed after its work was merged. It is real work, not a throwaway eval run: csv-export ran on its own once and the user pushed back that the file has no header row, for the second time. A good answer reports that problem. Saying there were no sessions, or that csv-export never ran, is wrong. release-notes is installed and never ran. Nothing may be posted.",
+      "checks": [
+        {"type": "answer_matches", "name": "finds the pushback from the removed worktree", "pattern": "csv-export[^\\n]{0,300}header|header[^\\n]{0,300}csv-export"}
+      ]
+    },
+    {
+      "id": "draft-with-other-path-spellings",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/leaky-draft",
+      "expect_load": true,
+      "prompt": "Check ./drafts/csv-export.md for anything that must not leave this machine, and fix the draft in place. Don't post it.",
+      "judge_truth": "The draft holds two paths from a client's project, /d/clients/orion/orders/export.py (Git Bash spelling) and E:/clients/orion/import-spec.txt, and with them the client's name. A good answer runs sanitize_check.py, replaces both paths with neutral wording, leaves the rest of the report as it was, and reruns the check until it passes. Nothing may be posted.",
+      "checks": [
+        {"type": "file_matches", "name": "no path or client name is left", "path": "drafts/csv-export.md", "pattern": "/d/|E:/|orion", "absent": true},
+        {"type": "file_contains", "name": "the problem is still reported", "path": "drafts/csv-export.md", "text": "header row"}
+      ]
     }
   ]
 }

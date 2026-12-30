@@ -73,6 +73,22 @@ class GitRepoTests(unittest.TestCase):
         self.assertNotIn('Traceback', result.stdout + result.stderr)
         self.assertEqual(run(DIFF_CONTEXT, '--help', cwd=self.repo).returncode, 0)
 
+    def test_diff_context_prints_file_names_as_written(self):
+        # Git quotes a name such as na\u00efve.py as "na\\303\\257ve.py", which matches no file on disk.
+        (self.repo / 'na\u00efve.py').write_text('x = 1\n', encoding='utf-8')
+        (self.repo / 'tests/test_other.py').write_text('import na\u00efve\n', encoding='utf-8')
+        git(self.repo, 'add', '.')
+        git(self.repo, 'commit', '-q', '-m', 'add')
+        (self.repo / 'tests/test_\u65e5\u672c.py').write_text('import cart\n', encoding='utf-8')
+        # A Windows pipe defaults to cp1252, which cannot print the second name. No -I: it would ignore the variable.
+        result = subprocess.run([sys.executable, str(DIFF_CONTEXT), 'main'], cwd=self.repo, capture_output=True,
+                                env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
+        out = result.stdout.decode('utf-8')
+        self.assertIn('  na\u00efve.py', out)
+        self.assertIn('untracked     tests/test_\u65e5\u672c.py', out)
+        self.assertNotIn('\\', out)
+
     def test_handoff_state_reports_branch_and_files(self):
         result = run(HANDOFF_STATE, cwd=self.repo)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -170,6 +186,36 @@ class SanitizeTests(unittest.TestCase):
                 result = self.check(text + '\n', '--deny', 'acme-billing')
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(label, result.stdout)
+
+    def test_every_spelling_of_a_path_or_key_is_flagged(self):
+        # Assembled here so that no secret scanner mistakes a made-up key for a real one.
+        cases = {
+            '/c/Users/jane/acme/billing.py': 'absolute path',
+            '/d/work/acme/billing.py': 'absolute path',
+            '/mnt/c/Users/jane/acme/billing.py': 'absolute path',
+            'D:/work/acme/billing.py': 'absolute path',
+            '/workspace/acme/billing.py': 'absolute path',
+            '~\\acme\\billing.py': 'absolute path',
+            'C--Users-jane-acme-billing': 'absolute path',
+            '-Users-jane-acme-billing': 'absolute path',
+            'Authorization: Bearer ' + 'a1b2c3d4' * 4: 'secret',
+            'eyJ' + 'hbGciOiJIUzI1NiJ9' + '.eyJ' + 'zdWIiOiIxIn0.' + 'abcdefghijk': 'secret',
+            'sk_' + 'test_' + 'a1B2' * 6: 'secret',
+            'AI' + 'za' + 'a1B2c' * 7: 'secret',
+        }
+        for text, label in cases.items():
+            with self.subTest(text):
+                result = self.check(f'See {text} here\n')
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(label, result.stdout)
+
+    def test_ordinary_text_is_not_flagged(self):
+        for text in ('https://example.com/a/b', 'src/app/main.py', '--- a/skills/diagnose/SKILL.md', 'and/or, w/o',
+                     'Run /skill-feedback --days 7', 'a bearer token in the header', 'GET /users/42', 'note: a/b test',
+                     'ratio 3:/4', 'a well-known -Users flag'):
+            with self.subTest(text):
+                result = self.check(text + '\n')
+                self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_project_name_is_denied(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -277,6 +323,42 @@ class SweepTests(unittest.TestCase):
         self.assertEqual((data['coverage']['sessions'], data['coverage']['gone']), (3, 6))
         self.assertEqual(rows['lint-fix']['auto'], 3)
         self.assertTrue(rows['release-notes']['hint'].startswith('unused'))
+
+    def coverage_of(self, cwd, home):
+        log = home / 'claude/projects/one/one.jsonl'
+        log.parent.mkdir(parents=True)
+        events = [{'type': 'user', 'cwd': str(cwd), 'message': {'content': 'fix the lint'}},
+                  {'type': 'assistant', 'message': {'content': [
+                      {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'lint-fix'}}]}}]
+        log.write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+        result = self.sweep('--json', codex=home / 'none', claude=home / 'claude', skills=home / 'none')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        coverage = json.loads(result.stdout)['coverage']
+        return next(k for k in ('sessions', 'maintenance', 'gone') if coverage[k])
+
+    def test_work_in_a_worktree_is_real_work(self):
+        # (folder holding skills/<name>/SKILL.md, session folder, does the session folder still exist, counted as)
+        cases = {
+            'pack installed in the project': ('shop/.claude', 'shop/.claude/worktrees/fix', True, 'sessions'),
+            'worktree removed after merge': (None, 'shop/.claude/worktrees/fix', False, 'sessions'),
+            'removed, pack installed': ('shop/.claude', 'shop/.claude/worktrees/fix', False, 'sessions'),
+            'codex, personal skills': ('.codex', '.codex/worktrees/ab12/shop', True, 'sessions'),
+            'codex, removed': ('.codex', '.codex/worktrees/ab12/shop', False, 'sessions'),
+            # Neighbors that must stay left out.
+            'worktree of a skills repository': ('pack', 'pack/.claude/worktrees/fix', True, 'maintenance'),
+            'removed worktree of a skills repository': ('pack', 'pack/.claude/worktrees/fix', False, 'maintenance'),
+            'editing an installed skill': ('.claude', '.claude/skills/x', True, 'maintenance'),
+            'deleted eval workspace': (None, 'skill-evals/diagnose-ab12', False, 'gone'),
+        }
+        for label, (source, cwd, exists, expected) in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                if source:
+                    skill = Path(tmp, source, 'skills/x')
+                    skill.mkdir(parents=True)
+                    (skill / 'SKILL.md').write_text('---\nname: x\n---\n', encoding='utf-8')
+                folder = Path(tmp, cwd)
+                (folder if exists else folder.parent).mkdir(parents=True, exist_ok=True)
+                self.assertEqual(self.coverage_of(folder, Path(tmp, 'home')), expected)
 
     def test_harness_notices_are_not_the_users_reply(self):
         # Claude Code stores task notifications, system reminders and CI events as user-role messages.

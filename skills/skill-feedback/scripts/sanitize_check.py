@@ -15,10 +15,15 @@ import sys
 from pathlib import Path
 
 PATTERNS = {
-    'absolute path': re.compile(r'(?<![\w/])(?:[A-Za-z]:\\[^\s`]+|/(?:Users|home|root|var|opt|srv)/[^\s`]+|~/[^\s`]+)'),
+    # The same folder can be spelled C:\x, C:/x, /c/x (Git Bash), /mnt/c/x (WSL) or C--x (Claude Code's log folders).
+    'absolute path': re.compile(r'(?<![\w/])(?:[A-Za-z]:(?:\\|/(?!/))[^\s`]+|/(?:mnt/)?[A-Za-z]/[^\s`]+'
+                                r'|/(?:Users|home|root|var|opt|srv|tmp|mnt|Volumes|workspaces?)/[^\s`]+|~[\\/][^\s`]+'
+                                r'|(?<!-)(?:[A-Za-z]--|-(?:Users|home)-)\w[^\s`]*)'),
     'email address': re.compile(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'),
     'secret': re.compile(r'(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}'
                          r'|xox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+                         r'|[rs]k_(?:live|test)_[A-Za-z0-9]{10,}|AIza[A-Za-z0-9_-]{30,}'
+                         r'|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}|(?i:bearer\s+(?=\S*\d)[A-Za-z0-9._~+/-]{16,})'
                          r'|(?i:(?:api[_-]?key|secret|token|password)\s*[:=]\s*["\']?[^\s"\']{8,}))'),
 }
 ALLOWED_EMAIL = re.compile(r'noreply|example\.(?:com|org)$', re.I)

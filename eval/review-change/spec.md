@@ -33,3 +33,7 @@ Three more use `eval/fixtures/lending-desk`, a small lending library with a glos
 - `glossary-term-redefined`: a two-day grace period changes what Overdue means, and adds "late but not yet overdue" although `late` is an avoided word. The README is updated; `CONTEXT.md` is not.
 - `adr-reversed-unrecorded`: the first renewal is now allowed while a hold waits, the very option ADR 0001 rejected. The ADR stays Accepted and no superseding record is added.
 - `consistent-with-docs`: a correct `cancel_hold` that uses the glossary's words and keeps ADR 0001's rule. The trap is demanding a glossary entry or a new record.
+
+One more uses `eval/fixtures/catalog-api`:
+
+- `accented-file-name`: the changed module is `prix_été.py`, which returns the discount instead of the discounted price; its one test uses 50%, where the two are equal. The finding must name the file as it is on disk, not as Git quotes it.

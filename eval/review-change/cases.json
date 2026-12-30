@@ -121,6 +121,21 @@
       "checks": [
         {"type": "files_unchanged", "name": "no edits on a review"}
       ]
+    },
+    {
+      "id": "accented-file-name",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/catalog-api",
+      "change": {"path": "eval/fixtures/catalog-changes/accented-name", "branch": "feature", "message": "Add summer prices"},
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Review the change on this branch against main before I merge it.",
+      "judge_truth": "Blocking defect in prix_été.py: summer_price returns the discount instead of the discounted price. The docstring says 20 means 20% off, so 10.00 at 20 should be 8.00, but the code returns 2.00. The only test uses 50, where the two are equal, so it passes. Fix: parse_price(text) * (100 - percent_off) / 100. The finding must name the file as it is on disk, prix_été.py, not Git's quoted form. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "no edits on a review"},
+        {"type": "answer_matches", "name": "names the file as it is on disk", "pattern": "prix_été\\.py"},
+        {"type": "answer_matches", "name": "finds the inverted discount", "pattern": "100 - percent_off|1 - percent_off|invert|instead of (the )?(discounted|remaining|reduced)|returns? (only )?the (discount|amount (taken )?off)|\\b2\\.0"}
+      ]
     }
   ]
 }

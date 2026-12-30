@@ -25,3 +25,7 @@
 `sweep-skips-eval-runs` runs over `eval/fixtures/session-sweep-evals`: three real `lint-fix` uses and six eval-harness runs naming `release-notes` in deleted folders. `release-notes` must come out unused, not as a description that fails to trigger.
 
 `sweep-reads-any-character` runs over `eval/fixtures/session-sweep-unicode`: one pushback after `csv-export` whose text has characters a Windows console's default code page cannot print. Reading it with `--show` must work, so the answer names the number-format problem.
+
+`sweep-counts-removed-worktrees` runs over `eval/fixtures/session-sweep-worktrees`: one session in a worktree under `shop/.claude/worktrees` that no longer exists, with a real pushback after `csv-export`. It must be counted, unlike the deleted eval folders above.
+
+`draft-with-other-path-spellings` runs over `eval/fixtures/leaky-draft`: a draft that names a client's files as `/d/...` and `E:/...`. `sanitize_check.py` must flag both, and the draft must come out without them.

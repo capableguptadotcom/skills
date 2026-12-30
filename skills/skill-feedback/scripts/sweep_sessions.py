@@ -237,12 +237,22 @@ def installed_skills(projects=(), personal=None):
 
 # ---------- Analysis ----------
 
+def worktree_home(path):
+    """The .claude or .codex folder a host keeps this session's Git worktree in, or None. The skills beside
+    those worktrees are installed ones, and a worktree is deleted once its work is merged."""
+    return next((folder.parent for folder in path.parents
+                 if folder.name == 'worktrees' and folder.parent.name in ('.claude', '.codex')), None)
+
+
 def maintenance(cwd):
     """A session working on skills themselves (a folder with skills/*/SKILL.md above it), not using them."""
     if not cwd:
         return False
     path = Path(cwd.replace('\\\\?\\', ''))
+    installed = worktree_home(path)
     for folder in [path, *path.parents][:8]:
+        if folder == installed:
+            continue
         try:
             if (folder / 'SKILL.md').exists() or any((folder / 'skills').glob('*/SKILL.md')):
                 return True
@@ -252,10 +262,13 @@ def maintenance(cwd):
 
 
 def gone(cwd):
-    """A throwaway workspace, such as an eval run's: its folder was deleted but the folder it sat in remains."""
+    """A throwaway workspace, such as an eval run's: its folder was deleted but the folder it sat in remains.
+    A deleted worktree is not one: it held real work."""
     if not cwd:
         return False
     path = Path(cwd.replace('\\\\?\\', ''))
+    if worktree_home(path):
+        return False
     try:
         return path.parent != path and not path.exists() and path.parent.is_dir()
     except OSError:
