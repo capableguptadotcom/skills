@@ -187,28 +187,6 @@ class SweepTests(unittest.TestCase):
         self.assertNotIn('research', shared.stdout)
         self.assertNotIn('@', shared.stdout)
 
-    def test_show_opens_only_the_session_it_was_pointed_at(self):
-        # A log that cannot be opened stands in for any other session: --show must not touch it.
-        for host, own, other in (('codex', 'sessions/rollout-one.jsonl', 'sessions/rollout-two.jsonl'),
-                                 ('claude', 'projects/app/one.jsonl', 'projects/app/two.jsonl')):
-            with self.subTest(host), tempfile.TemporaryDirectory() as tmp:
-                log = Path(tmp, host, own)
-                log.parent.mkdir(parents=True)
-                if host == 'codex':
-                    events = [{'type': 'session_meta', 'payload': {'id': 'one'}},
-                              {'type': 'event_msg', 'payload': {'type': 'user_message', 'message': 'fix the lint'}},
-                              {'type': 'response_item', 'payload': {
-                                  'type': 'function_call', 'arguments': 'cat ~/.agents/skills/lint-fix/SKILL.md'}}]
-                else:
-                    events = [{'type': 'user', 'message': {'content': 'fix the lint'}},
-                              {'type': 'assistant', 'message': {'content': [
-                                  {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'lint-fix'}}]}}]
-                log.write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
-                Path(tmp, host, other).mkdir()
-                shown = self.sweep('--show', f'{host}:one@1', codex=Path(tmp, 'codex'), claude=Path(tmp, 'claude'))
-                self.assertEqual(shown.returncode, 0, shown.stderr)
-                self.assertIn('fix the lint', shown.stdout)
-
     def test_large_world_surfaces_its_planted_patterns(self):
         large = ROOT / 'eval/fixtures/session-sweep-large/homes'
         data = json.loads(self.sweep('--json', codex=large / 'codex', claude=large / 'claude',
@@ -264,6 +242,28 @@ class SweepTests(unittest.TestCase):
             self.assertEqual((rows['diagnose']['named'], rows['diagnose']['interrupted']), (1, 1))
             self.assertNotIn('env', rows)
             self.assertNotIn('host', rows)
+
+    def test_show_opens_only_the_session_it_was_pointed_at(self):
+        # A log that cannot be opened stands in for any other session: --show must not touch it.
+        for host, own, other in (('codex', 'sessions/rollout-one.jsonl', 'sessions/rollout-two.jsonl'),
+                                 ('claude', 'projects/app/one.jsonl', 'projects/app/two.jsonl')):
+            with self.subTest(host), tempfile.TemporaryDirectory() as tmp:
+                log = Path(tmp, host, own)
+                log.parent.mkdir(parents=True)
+                if host == 'codex':
+                    events = [{'type': 'session_meta', 'payload': {'id': 'one'}},
+                              {'type': 'event_msg', 'payload': {'type': 'user_message', 'message': 'fix the lint'}},
+                              {'type': 'response_item', 'payload': {
+                                  'type': 'function_call', 'arguments': 'cat ~/.agents/skills/lint-fix/SKILL.md'}}]
+                else:
+                    events = [{'type': 'user', 'message': {'content': 'fix the lint'}},
+                              {'type': 'assistant', 'message': {'content': [
+                                  {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'lint-fix'}}]}}]
+                log.write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+                Path(tmp, host, other).mkdir()
+                shown = self.sweep('--show', f'{host}:one@1', codex=Path(tmp, 'codex'), claude=Path(tmp, 'claude'))
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                self.assertIn('fix the lint', shown.stdout)
 
 
 class RescoreTests(unittest.TestCase):
