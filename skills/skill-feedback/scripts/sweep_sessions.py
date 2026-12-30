@@ -34,6 +34,10 @@ INTERRUPTED = '[Request interrupted by user'
 # An interruption followed by "continue" is a pause, not a complaint.
 RESUME = re.compile(r'^\W*(can (you|we) )?(continue|go on|proceed|keep going|resume|carry on)\b', re.I)
 CONTINUATION = 'This session is being continued from a previous conversation'
+# Claude Code stores these as user-role messages, but the person did not type them.
+HARNESS = ('<task-notification>', '<system-reminder>', '<ci-monitor-event>')
+# A reminder can also sit in front of the person's own words, in the same message.
+REMINDER = re.compile(r'^(?:\s*<system-reminder>.*?</system-reminder>\s*)+', re.S)
 
 
 @dataclass
@@ -177,7 +181,8 @@ def claude_projects(home, since, skill_names):
             if event.get('type') == 'user' and not event.get('isMeta'):
                 parts = [content] if isinstance(content, str) else [
                     p.get('text', '') for p in content or [] if isinstance(p, dict) and p.get('type') == 'text']
-                text = '\n'.join(parts)
+                parts = [REMINDER.sub('', p) for p in parts]
+                text = '\n'.join(p for p in parts if p and not p.lstrip().startswith(HARNESS))
                 if not text or event.get('isCompactSummary') or text.startswith(CONTINUATION):
                     continue
                 if INTERRUPTED in text:

@@ -278,6 +278,36 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(rows['lint-fix']['auto'], 3)
         self.assertTrue(rows['release-notes']['hint'].startswith('unused'))
 
+    def test_harness_notices_are_not_the_users_reply(self):
+        # Claude Code stores task notifications, system reminders and CI events as user-role messages.
+        homes = ROOT / 'eval/fixtures/session-sweep-harness/homes'
+        kwargs = dict(codex=homes / 'codex', claude=homes / 'claude', skills=homes / 'skills')
+        data = json.loads(self.sweep('--json', **kwargs).stdout)
+        self.assertEqual([f['signal'] for f in data['flags']], ['pushback'])
+        shown = self.sweep('--show', data['flags'][0]['pointer'], **kwargs).stdout
+        self.assertIn('only the columns on screen', shown)
+        for notice in ('<task-notification>', '<system-reminder>', '<ci-monitor-event>'):
+            self.assertNotIn(notice, shown)
+
+    def test_a_reminder_does_not_hide_the_reply_it_came_with(self):
+        reminder, reply = '<system-reminder>Be brief.</system-reminder>', 'No, only the columns on screen.'
+        text = lambda *parts: [{'type': 'text', 'text': part} for part in parts]
+        for content in (f'{reminder}\n{reply}', text(reminder, reply), text(f'{reminder}\n{reminder}\n{reply}')):
+            with self.subTest(content), tempfile.TemporaryDirectory() as tmp:
+                log = Path(tmp, 'claude/projects/app/one.jsonl')
+                log.parent.mkdir(parents=True)
+                events = [{'type': 'user', 'message': {'content': 'export the table'}},
+                          {'type': 'assistant', 'message': {'content': [
+                              {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'csv-export'}}]}},
+                          {'type': 'user', 'message': {'content': content}}]
+                log.write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+                homes = dict(codex=Path(tmp, 'codex'), claude=Path(tmp, 'claude'))
+                self.assertEqual([f['signal'] for f in json.loads(self.sweep('--json', **homes).stdout)['flags']],
+                                 ['pushback'])
+                shown = self.sweep('--show', 'claude:one@1', **homes).stdout
+                self.assertIn(reply, shown)
+                self.assertNotIn('<system-reminder>', shown)
+
     def test_codex_database_maintenance_and_shell_variables(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, work = Path(tmp, 'codex'), Path(tmp, 'skills-repo')
