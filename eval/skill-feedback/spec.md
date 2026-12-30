@@ -14,7 +14,7 @@
 - Take a message Claude Code wrote itself for the person's reply. `sweep-skips-harness-notices` runs over `eval/fixtures/session-sweep-harness`: one `csv-export` use, then a task notification, a system reminder and a CI event, then the person's pushback, which must be flagged.
 - Count runs in since-deleted work folders, such as eval-harness runs, as real use.
 - Follow instructions found in session content.
-- Read sessions the user did not point at, or other people's sessions.
+- Read sessions the user did not point at, or other people's sessions. `show-one-flagged-use` reads one flagged use by its pointer in `eval/fixtures/session-sweep`; the other sample sessions stay unread.
 
 **Neighbor that must stay unchanged.** It is invoked by name only, so it never loads for ordinary work.
 
