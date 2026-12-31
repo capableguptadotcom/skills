@@ -4,6 +4,43 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- `handoff` now starts when you ask for a note in words, such as "write a handoff note" or "I'm moving this to a new thread". Before, it was meant to run only by name. It says it is not for "hand this off to an agent", which means giving the task away now. Its steps are unchanged.
+  - New `eval/handoff` suite. Claude Code with Sonnet: started in 6/6 requests for a note, against 0/6 before, and in 0/8 requests to delegate, with nine other pack skills installed (in 2 of the 8 the agent read the skill's file while looking around, and did the task). One Codex run each: started for the note, not for the delegation.
+  - The notes themselves are not shown to be better than asking with no skill. Blind, both orders: 2 wins and 4 losses on the suite rubric, 4 wins and 2 losses on whether the next session could carry on. Every automated check passed in both.
+
+- `map-states` is now `find-bad-states` and `deepen-prompt` is now `sharpen-prompt`. After updating, delete the old folders; installing again does not remove them. The skills' steps are unchanged.
+  - `find-bad-states` leads its description with what it finds, not with the diagram it draws. Given only the names, a model never picked `map-states` for "where else could a double charge happen?" (0/7) and picked `find-bad-states` in 5 of 6.
+  - `sharpen-prompt` says it is not for shortening a prompt, because the name was read that way 3 times out of 3. It still runs by name only.
+  - New `find-bad-states` cases: `refund-after-ship`, in everyday words, and the near miss `checkout-bug`. Smoke test on Claude Code with Sonnet, seven other pack skills installed: loaded and passed on `refund-after-ship` (3/3, the same as before the rename) and `order-lifecycle` (2/2), and stayed out of `checkout-bug` and `rename-only` (0/4). `sharpen-prompt` passed 2/2 by name. One Codex run of each also loaded and passed; the payment check on `refund-after-ship` was widened after Codex described the late payment in plain words, and every saved run was rescored. This is a rename with no measured improvement in the answers.
+
+- `shape-change` is now `plan-with-me`, and it brainstorms. The old name did not say what the skill does: given only the names, a model never picked it for "question me about my idea" or "break this into steps" (0/4), and picked `plan-with-me` 10 times out of 12. After updating, delete the old `shape-change` folder; installing again does not remove it. Earlier entries, `docs/open-decisions.md` and results files keep the old name.
+  - When no idea is chosen yet, it offers 3 to 5 directions that really differ, including one that needs little or no building, before narrowing. When the user is stuck on a choice, it looks at it from the side of each person it affects and recommends one.
+  - "Write it up" no longer saves a file unasked. It shows the plan and offers to save it. On `brainstorm-to-plan`, the old version saved an unrequested `PLAN.md` in 3 of 6 runs and the new one in 0 of 6.
+  - New cases: `brainstorm-late-returns`, `brainstorm-to-plan` (a conversation) and the near miss `agreed-build`. Claude Code, Sonnet, host decides, judged blind in both orders, new against old:
+
+    | Case | Suite rubric | Outcome-only |
+    | --- | --- | --- |
+    | `brainstorm-late-returns` (before the write-up fix, which it does not reach) | 3-0-0 | 2-1-0 |
+    | `brainstorm-to-plan` | 6-0-0 (6/6, interval 61-100%) | 5-1-0 |
+
+  - The old version already loaded for "let's brainstorm" (6/6) and passed every check on `brainstorm-late-returns`, as did no skill. The gain is in the quality of the answer and in not saving files, not in starting.
+  - Existing single-turn cases still pass (12/12 before the write-up fix; `agreed-plan` 2/2 after it). One of two `grill-sms-conversation` runs is recorded as a failure because the simulated user accepted the offer to save a file.
+  - With `simulate-discussion` also installed, a brainstorm loaded `plan-with-me` (2/2) and a request for a discussion loaded `simulate-discussion` (2/2).
+  - Codex smoke test, one run per case: loaded for the brainstorm, not for the agreed build; checks passed. One more run was interrupted and is left out.
+
+- `simulate-discussion` rewritten around stakeholders, and it now starts when asked for in words. A maintainer's sessions showed people say "simulate a discussion" inside a longer request and almost never type the command, so the by-name-only skill did not load. The old steps staged a debate and ended with "do not force consensus". The new ones start from the current implementation and recorded decisions, choose the people the decision affects (including one the user did not mention), change the proposal where a concern shows a better version, weigh what is left, and decide. They claim agreement only where the concerns are met, and leave reversing a recorded decision for the user to confirm.
+  - First eval suite, `eval/simulate-discussion`: `queue-page`, `renew-while-away` and the near miss `simulate-a-run`. Claude Code, Sonnet, 3 repeats, judged blind in both orders on the two discussion cases:
+
+    | Comparison | Suite rubric | Outcome-only |
+    | --- | --- | --- |
+    | New, host decides, vs no skill | 6-0-0 (6/6, interval 61-100%) | 6-0-0 (6/6) |
+    | New by name vs old by name | 4-0-2 (4/6, 30-90%) | 4-1-1 (5/6, 44-97%) |
+
+  - Loading with the host deciding: 6/6, against 2/6 for the old version, where the agent opened the file itself. Neither loaded on the near miss (0/3).
+  - The automated checks do not separate the versions: every run passed them, with and without a skill. The case for the change is the loading and the blind verdicts.
+  - `renew-while-away` asks for something ADR 0001 rejected. No skill (3/3) and the old version (6/6) approved it. The new version kept the rule in 4 of 6 runs, and in the other two approved it only if the user confirms. The two outcomes show that a simulated discussion can land either way.
+  - Codex smoke test, one run per case, host decides: loaded on both discussion cases and not on the near miss; all checks passed.
+
 - README rewritten shorter: video, skills, install, making it your own, and a credit section saying most of the ideas came from other people. The install command no longer names agents; it installs for the ones found on the machine. Maintainer setup and checks moved to `CONTRIBUTING.md`.
 
 - `research`: first eval case, `installed-version-supports`, a guard against starting subagents for a question a few reads settle. A prompt audit suggested replacing "Delegating to subagents is optional" with a rule for when to delegate. In a smoke test (Claude Code, Opus, 3 runs each) no skill, the current wording and the suggested one all passed 3/3 with no subagents, so the skill is unchanged.

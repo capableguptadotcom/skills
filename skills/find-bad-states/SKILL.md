@@ -1,9 +1,9 @@
 ---
-name: map-states
-description: Finds implicit state machines in existing code - status fields, flag combinations, React state, lifecycles driven by webhooks, jobs, retries or several tabs - draws each as a state diagram, and flags invalid states, transitions that should not happen, races and lost updates. Use for "map the states", "state machine", "statechart" or "what states can this reach". Edits code only if asked to fix.
+name: find-bad-states
+description: Finds states existing code should never reach, such as an order both paid and cancelled, and the races and lost updates that cause them. Draws status fields, flags, React state and lifecycles run by webhooks, jobs or retries as state diagrams. Use for "can this end up in a bad state", "what else could go wrong here", "map the states" or "state machine". Edits code only if asked to fix.
 ---
 
-# Map the states and find the bad ones
+# Find the bad states
 
 This skill does one thing: it finds where existing code keeps state, draws how that state changes, and reports the states and changes that should not happen. It reports; it does not fix unless asked.
 

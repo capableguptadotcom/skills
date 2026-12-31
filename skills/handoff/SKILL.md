@@ -1,7 +1,6 @@
 ---
 name: handoff
-description: Write a continuation note so another session or person can pick up the work - objective, decisions, evidence, current state and next action. Invoke by name.
-disable-model-invocation: true
+description: Writes a note so a new thread, another tool or another person can continue work already under way - goal, decisions and why, what is done, what is left and the next action. Use for "write a handoff note" or "I'm moving this to a new thread". Not for "hand this off to an agent", which means giving it the task now.
 ---
 
 # Write a handoff note

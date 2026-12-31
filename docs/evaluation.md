@@ -55,9 +55,9 @@ From [open-decisions.md](open-decisions.md), 27 November 2026. Claude Code, Sonn
 | `diagnose` | 18-0-0 | 3-4-11 (7/18) | `diagnosing-bugs`: 14-2-2 | Keep. Gain is in the report; selection fixed (18/20 loads) |
 | `review-change` | 8-1-0 | 1-3-5 (4/9) | `/code-review`: 9/9 suite, 7/9 outcome-only | Keep. Gain is in the report; needs a fixture no skill fails |
 | `simplify-code` | 8-1-0 | 3-6-0 (9/9) | `/simplify`: 9/9 suite, 1-7-1 outcome-only | Keep: the only gain in the work itself; same code as `/simplify` in Claude Code |
-| `shape-change` | 7-0-2 single turn; 5-0-4 in conversations | no outcome rubric | `grill-me`: 4-1-4 in conversations | Open: neither interview skill clears 70% against no skill |
+| `plan-with-me` | 7-0-2 single turn; 5-0-4 in conversations | no outcome rubric | `grill-me`: 4-1-4 in conversations | Open: neither interview skill clears 70% against no skill |
 
-The other suites (`develop`, `map-states`, `project-wiki`, `deepen-prompt`, `blast-radius`, `statechart-everystate`, `typescript-best-practices`, `unslop`, `skill-feedback`) have cases and results files but no decision recorded yet. Add a row when one is made.
+The other suites (`develop`, `find-bad-states`, `project-wiki`, `sharpen-prompt`, `blast-radius`, `statechart-everystate`, `typescript-best-practices`, `unslop`, `skill-feedback`) have cases and results files but no decision recorded yet. Add a row when one is made.
 
 ## Legacy files
 

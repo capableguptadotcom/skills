@@ -1,10 +1,10 @@
 ---
-name: deepen-prompt
-description: Rewrites a task prompt to be deeper, not bigger - names what an expert would do that the prompt leaves out, the raw material to start from, the methods, and a check that could prove the result wrong, then gives one copy-ready prompt with the same scope. Does not carry out the task. Invoke by name.
+name: sharpen-prompt
+description: Rewrites a task prompt to be deeper, not bigger - names what an expert would do that the prompt leaves out, the raw material to start from, the methods, and a check that could prove the result wrong, then gives one copy-ready prompt with the same scope. Not for shortening or polishing the wording. Does not carry out the task. Invoke by name.
 disable-model-invocation: true
 ---
 
-# Deepen a prompt
+# Sharpen a prompt
 
 The user wants a deeper version of a task, not a bigger one. Someone else, often another agent, will carry it out.
 

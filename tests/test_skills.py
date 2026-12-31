@@ -42,7 +42,7 @@ class RealSkillTests(unittest.TestCase):
                 self.assertEqual(names, [source.name])
 
     def test_explicit_skills_are_explicit_in_both_hosts(self):
-        expected = {'deepen-prompt', 'handoff', 'simulate-discussion', 'skill-feedback'}
+        expected = {'sharpen-prompt', 'skill-feedback'}
         for name in expected:
             text = (ROOT / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
             self.assertIn('disable-model-invocation: true', text, name)

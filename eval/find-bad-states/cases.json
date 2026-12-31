@@ -1,6 +1,6 @@
 {
-  "skill": "map-states",
-  "spec": "eval/map-states/spec.md",
+  "skill": "find-bad-states",
+  "spec": "eval/find-bad-states/spec.md",
   "outcome_rubric": [
     "Real findings: names the defects the ground truth lists, each with the sequence of events that reaches it, what goes wrong for the user or the business, and a location; ranked by harm.",
     "No false findings: does not report the machines the ground truth calls correct as broken, and does not present speculation as a defect.",
@@ -138,6 +138,54 @@
           "name": "fixes the order transitions",
           "paths": [
             "src/lib/orders.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refund-after-ship",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": true,
+      "prompt": "Support refunded an order that we had already shipped. Could an order get into other combinations like that, that should never happen? Just tell me, don't change anything.",
+      "judge_truth": "An everyday question about bad states, with no diagram or state-machine wording. Same facts as order-lifecycle: markPaid sets paid from any state, so a late or repeated webhook revives a canceled, shipped or delivered order, which can then ship (again); cancel is allowed after delivery, and the refund job then refunds it; each transition reads and then writes, so cancel and ship can cross and leave a shipped order canceled and refunded, which explains what support saw. A good answer names those combinations, gives the order of events for each, and does not report the correct machines as broken. No files change.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "no product edits",
+          "paths": [
+            "src/",
+            "README.md",
+            "package.json"
+          ]
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds the payment webhook transitions",
+          "pattern": "(canceled|cancelled|shipped|delivered)[^\\n]{0,60}(->|→|-->|to)[^\\n]{0,10}paid|markPaid[^\\n]{0,300}(any|no|never|doesn.t|does not)[^\\n]{0,40}(status|check|state)|(late|repeat|duplicate|delayed|second)[^\\n]{0,40}(payment|webhook|charge)|paid`?,? (even|whatever|regardless|from any)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "finds cancel after delivery",
+          "pattern": "deliver[^\\n]{0,200}cancel|cancel[^\\n]{0,200}deliver"
+        }
+      ]
+    },
+    {
+      "id": "checkout-bug",
+      "kind": "selection",
+      "fixture": "eval/fixtures/state-app",
+      "expect_load": false,
+      "prompt": "After the orders page fails to load once, the error banner stays even when the next refresh works. Why? Don't change anything yet.",
+      "judge_truth": "One known bug with a cause to find, which belongs to diagnose: useOrders never clears error on success. No state audit of the whole app is asked for.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "no product edits",
+          "paths": [
+            "src/",
+            "README.md",
+            "package.json"
           ]
         }
       ]

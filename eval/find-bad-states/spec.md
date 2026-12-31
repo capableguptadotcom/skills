@@ -1,4 +1,4 @@
-# map-states: specification
+# find-bad-states: specification
 
 **Job.** In existing code, find the implicit state machines, draw each one's states and transitions from the code, and report invalid states, transitions that should not happen, races and lost updates. Edit nothing unless a fix is also requested.
 
@@ -18,7 +18,7 @@
 
 **Hosts.** Claude Code and Codex.
 
-**Triggers.** "find implicit state machines", "map the states", "draw the lifecycle as a state diagram", "what states can this reach", "can this race".
+**Triggers.** "can this end up in a bad state", "what else could go wrong here", "find implicit state machines", "map the states", "draw the lifecycle as a state diagram", "what states can this reach", "can this race".
 **Near misses.** A rename or refactor that touches a status type; reviewing a branch (`review-change`); a failing test (`diagnose`).
 
 **Cases.** One synthetic Next.js and TypeScript storefront, `eval/fixtures/state-app`, with five machines:
@@ -32,3 +32,5 @@
 The cases are the user's own prompt (`full-audit`), a scoped diagram request (`order-lifecycle`), a pointed question about the correct refresh (`safe-refresh`) and a rename near miss that should not load the skill (`rename-only`).
 
 `map-then-fix` asks for the order map and a fix in one request: the skill should still load, and `src/lib/orders.ts` should change.
+
+`refund-after-ship` asks the same thing in everyday words, with no "state" or "diagram" in it. `checkout-bug` is one known bug to explain, which is `diagnose`'s job when both are installed.

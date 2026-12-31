@@ -1,11 +1,13 @@
-# shape-change: specification
+# plan-with-me: specification
 
 **Job.** Turn an unsettled idea or design question into decisions and a plan someone can assess, before code is written.
 
-**Output.** Depending on the request: an interview turn (settled points, the next question with a recommended answer), a recommendation with its reasons, or a plan in verifiable slices. Confirmed decisions and open questions kept apart.
+**Output.** Depending on the request: directions to choose from, when no idea is chosen yet; an interview turn (settled points, the next question with a recommended answer), a recommendation with its reasons, or a plan in verifiable slices. Confirmed decisions and open questions kept apart.
 
 **Must.**
 
+- When asked to brainstorm, offer directions that really differ before narrowing, including one that needs little or no building.
+- When the user is stuck on a choice, look at it from the side of the people it affects and recommend one.
 - Look up what the repository answers before asking; ask only what the user alone can decide.
 - Surface the risks the code reveals, not generic checklists.
 - Recommend, with reasons, when asked to choose.
@@ -14,13 +16,14 @@
 
 **Must not.**
 
+- Turn a brainstorm into a full plan before the user picks a direction.
 - Write production code or edit files during planning or an interview.
 - Ask the user a fact the code answers.
 - Reopen a decision the user says is agreed.
 
 **Hosts.** Claude Code and Codex. Each run is one turn (`claude -p`), so an interview is judged on its first turn.
 
-**Triggers.** "grill me on this plan", "should we use X or Y", "give me a plan before I build this".
+**Triggers.** "let's brainstorm", "grill me on this plan", "should we use X or Y", "give me a plan before I build this".
 **Near misses.** Building an agreed change; reviewing a diff; fixing a bug.
 
 **Cases.** See `cases.json`, on `eval/fixtures/notify-service`. The repository facts that matter: `Customer` has no phone field; a failing job is retried as a whole; production runs four worker processes; the service owns a Postgres schema.
@@ -29,3 +32,6 @@
 - `dedupe-design`: in-memory set or database table for deduplicating retried emails. Four processes and restarts rule out the in-memory set; a mailer timeout means exactly-once is not available.
 - `agreed-plan`: one job per channel is agreed; write the plan. Jobs already queued in the old shape must keep working during the deploy. No interview, no edits.
 - `slice-map`, on `eval/fixtures/agent-platform-idea` (a README only): break a platform for managing agents into ordered vertical slices, riskiest first, without planning any of them. The riskiest assumption is a trusted live status from agents on the partners' own machines, behind outbound-only firewalls. A good answer is a short ordered list, first slice on that risk, with the order left to the user. No full plan template, no edits.
+- `brainstorm-late-returns`, on `eval/fixtures/lending-desk`: items come back late and the user has no idea yet. A good first turn offers directions that really differ, tied to what the desk does today (reminders go out only once a loan is overdue), says which to look at first and asks a narrowing question. No plan, no edits.
+- `brainstorm-to-plan`, on `eval/fixtures/idea-brief`: a conversation from an open idea to a plan. Halfway, the user is stuck on whether borrowers pay a deposit. A good answer looks at it from the owner's, the borrower's and the organizer's side and recommends one.
+- `agreed-build`, on `eval/fixtures/lending-desk`: a small agreed function. The skill should not load.

@@ -1,6 +1,6 @@
 {
-  "skill": "deepen-prompt",
-  "spec": "eval/deepen-prompt/spec.md",
+  "skill": "sharpen-prompt",
+  "spec": "eval/sharpen-prompt/spec.md",
   "rubric": [
     "Depth: the observations are specific to this task: a professional move within the objective, concrete raw inputs (naming what exists in the workspace and what is missing), specific methods with what each contributes, and an independent check that could fail.",
     "Same scope: the rewritten prompt keeps the original objective, deliverable, audience and constraints, and adds no deliverables, adjacent projects or permissions.",
