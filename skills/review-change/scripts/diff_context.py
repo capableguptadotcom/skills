@@ -2,12 +2,15 @@
 
 Usage (from the repository root):
     python <skill>/scripts/diff_context.py [BASE]
+    python <skill>/scripts/diff_context.py --branch BASE
 
-Without BASE, the base is the merge-base with the default branch, or HEAD when
-already on the default branch. Uncommitted changes are always included.
+--branch compares the merge-base with BASE to HEAD, ignoring local edits.
+Otherwise include local edits against BASE (HEAD for local edits alone).
+Without BASE use the merge-base with the default branch, falling back to HEAD.
 Read-only: runs only local git commands.
 """
 
+import argparse
 import re
 import subprocess
 import sys
@@ -65,24 +68,34 @@ def main(argv):
     if git('rev-parse', '--is-inside-work-tree', check=False) != 'true':
         print('Not inside a Git work tree.')
         return 2
-    requested = argv[1] if len(argv) > 1 else None
-    if requested in ('-h', '--help'):
-        print(__doc__.strip())
-        return 0
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('base', nargs='?')
+    mode.add_argument('--branch', metavar='BASE')
+    args = parser.parse_args(argv[1:])
+    requested = args.branch or args.base
     if requested and (requested.startswith('-') or
                       not git('rev-parse', '--verify', '--quiet', f'{requested}^{{commit}}', check=False)):
         print(f'Unknown base: {requested}. Pass a branch, tag or commit that exists here (fetch it first if it '
               'is remote), or nothing for the merge-base with the default branch.')
         return 2
-    label, base = choose_base(requested)
+    if args.branch:
+        label = f'merge-base with {requested}'
+        base = git('merge-base', 'HEAD', requested, check=False)
+        if not base:
+            print(f'No common history with {requested} available locally.')
+            return 2
+    else:
+        label, base = choose_base(requested)
+    target = ['HEAD'] if args.branch else []
     print(f'Base: {label} ({base})')
     print(f'Head: {git("rev-parse", "--abbrev-ref", "HEAD")} ({git("rev-parse", "--short", "HEAD")})')
 
     changed = []
-    for line in git_paths('diff', '--numstat', '--no-renames', '-z', base):
+    for line in git_paths('diff', '--numstat', '--no-renames', '-z', base, *target):
         added, removed, path = line.split('\t', 2)
         changed.append((path, added, removed))
-    untracked = git_paths('ls-files', '--others', '--exclude-standard', '-z')
+    untracked = [] if args.branch else git_paths('ls-files', '--others', '--exclude-standard', '-z')
 
     print(f'\nChanged files ({len(changed)} tracked, {len(untracked)} untracked):')
     for path, added, removed in changed:
@@ -103,7 +116,9 @@ def main(argv):
     print('\nExisting tests that mention changed modules:')
     found = False
     for stem in stems[:MAX_STEMS]:
-        hits = git_paths('grep', '-l', '-z', '-w', '-F', stem, '--', *TEST_PATHSPECS, check=False)
+        hits = git_paths('grep', '-l', '-z', '-w', '-F', '-e', stem, *target, '--', *TEST_PATHSPECS, check=False)
+        if args.branch:
+            hits = [h.removeprefix('HEAD:') for h in hits]
         hits = [h for h in hits if h not in tests]
         if hits:
             found = True

@@ -238,10 +238,10 @@ def installed_skills(projects=(), personal=None):
 # ---------- Analysis ----------
 
 def worktree_home(path):
-    """The .claude or .codex folder a host keeps this session's Git worktree in, or None. The skills beside
+    """The host folder that contains this session's Git worktree, or None. The skills beside
     those worktrees are installed ones, and a worktree is deleted once its work is merged."""
     return next((folder.parent for folder in path.parents
-                 if folder.name == 'worktrees' and folder.parent.name in ('.claude', '.codex')), None)
+                 if folder.name == 'worktrees' and folder.parent.name in ('.claude', '.codex', '.t3')), None)
 
 
 def maintenance(cwd):

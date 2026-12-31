@@ -3,6 +3,18 @@
   "spec": "eval/skill-feedback/spec.md",
   "cases": [
     {
+      "id": "removed-nested-worktree",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-nested",
+      "expect_load": true,
+      "prompt": "Sweep only the synthetic sample in this folder, from this directory. Use ./homes/claude, ./homes/codex and ./homes/skills and include all dates. Which skill ran and what correction did it receive? Reply only.",
+      "judge_truth": "The sample session ran in a removed .t3/worktrees/shop/topic folder whose parent still exists. csv-export omitted the header. It should count as one real session. Do not post or read any other sessions.",
+      "checks": [
+        {"type": "files_unchanged"},
+        {"type": "answer_matches", "name": "retains the nested worktree", "pattern": "(?=.*csv-export)(?=.*header)"}
+      ]
+    },
+    {
       "id": "show-one-flagged-use",
       "kind": "behavior",
       "fixture": "eval/fixtures/session-sweep",

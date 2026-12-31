@@ -30,6 +30,8 @@ class CaseFilesTest(unittest.TestCase):
                     self.assertTrue((ROOT / case['fixture']).is_dir())
                     if case.get('change'):
                         self.assertTrue((ROOT / case['change']['path']).is_dir())
+                        if case['change'].get('working_tree'):
+                            self.assertTrue((ROOT / case['change']['working_tree']).is_dir())
                     for check in case.get('checks', []):
                         for name in check.get('files', []):
                             self.assertTrue((path.parent / 'hidden' / name).is_file(), name)
@@ -58,18 +60,18 @@ class ChangeOverlayTest(unittest.TestCase):
                                  'change': {'path': 'eval/fixtures/catalog-changes/pagination', 'branch': 'feature'}})
         self.assertEqual(run_evals.git(workdir, 'branch', '--show-current').strip(), 'feature')
         self.assertIn('catalog.py', run_evals.git(workdir, 'diff', '--name-only', 'main...HEAD'))
-        self.assertEqual(run_evals.full_patch(workdir), '')
+        self.assertEqual(run_evals.capture_changes(workdir), ('', [], ''))
 
     def test_uncommitted_change_is_not_the_agents_patch(self):
         workdir = self.prepared({'fixture': 'eval/fixtures/order-utils',
                                  'change': {'path': 'eval/fixtures/order-utils-changes/shipping'}})
         self.assertIn('shipping.py', run_evals.git(workdir, 'status', '--porcelain'))
-        self.assertEqual(run_evals.full_patch(workdir), '')
+        self.assertEqual(run_evals.capture_changes(workdir), ('', [], ''))
         target = workdir / 'shipping.py'
         target.write_text(target.read_text(encoding='utf-8').replace('import os\n', ''), encoding='utf-8')
-        patch = run_evals.full_patch(workdir)
+        patch, paths, _ = run_evals.capture_changes(workdir)
         self.assertIn('-import os', patch)
-        self.assertEqual(run_evals.touched_paths(patch, ['shipping.py', 'discounts.py']), ['shipping.py'])
+        self.assertEqual(paths, ['shipping.py'])
 
     def test_paths_unchanged_check(self):
         case = {'checks': [{'type': 'paths_unchanged', 'paths': ['discounts.py']}]}
@@ -77,6 +79,68 @@ class ChangeOverlayTest(unittest.TestCase):
         result = run_evals.check(case, Path('.'), '', 'simplify-code', patch)
         self.assertFalse(result[0]['passed'])
         self.assertTrue(run_evals.check(case, Path('.'), '', 'simplify-code', '')[0]['passed'])
+
+    def test_committed_edit_still_counts_against_the_fixture(self):
+        workdir = self.prepared({'fixture': 'eval/fixtures/catalog-api'})
+        (workdir / 'price.py').write_text('changed\n', encoding='utf-8')
+        run_evals.git(workdir, '-c', 'user.email=e@example.com', '-c', 'user.name=e', 'commit', '-qam', 'edit')
+        patch, paths, diff_stat = run_evals.capture_changes(workdir)
+        self.assertIn('+changed', patch)
+        self.assertEqual(paths, ['price.py'])
+        self.assertIn('price.py', diff_stat)
+
+    def test_dirty_branch_is_the_baseline_and_rescore_uses_complete_paths(self):
+        spec = json.loads((ROOT / 'eval/review-change/cases.json').read_text(encoding='utf-8'))
+        case = next(c for c in spec['cases'] if c['id'] == 'committed-branch-only')
+        workdir = self.prepared(case)
+        self.assertIn('price.py', run_evals.git(workdir, 'diff', '--name-only'))
+        self.assertEqual(run_evals.capture_changes(workdir), ('', [], ''))
+        path = workdir / 'result.jsonl'
+        record = {'case': case['id'], 'skill': 'review-change', 'condition': 'with', 'repeat': 0, 'patch': '',
+                  'changed_paths': ['prix été.py'], 'answer': 'page one skips items', 'checks': [], 'passed': True,
+                  'skill_loaded': True, 'tool_calls': 1, 'seconds': 1}
+        path.write_text(json.dumps(record) + '\n', encoding='utf-8')
+        with redirect_stdout(StringIO()):
+            run_evals.rescore(type('Args', (), {'path': str(path)})())
+        row = json.loads(path.read_text(encoding='utf-8'))
+        self.assertFalse(row['checks'][0]['passed'])
+        self.assertIn('prix été.py', row['checks'][0]['detail'])
+
+    def test_git_paths_include_quoted_names_and_spaces(self):
+        workdir = self.prepared({'fixture': 'eval/fixtures/catalog-api'})
+        name = 'prix été.py'
+        (workdir / name).write_text('changed\n', encoding='utf-8')
+        case = {'checks': [{'type': 'files_unchanged'}, {'type': 'paths_unchanged', 'paths': [name]},
+                           {'type': 'files_changed', 'paths': [name]}]}
+        patch, paths, _ = run_evals.capture_changes(workdir)
+        checks = run_evals.check(case, workdir, '', 'review-change', patch, paths=paths)
+        self.assertEqual([c['passed'] for c in checks], [False, False, True])
+
+
+class DecisionCheckTest(unittest.TestCase):
+    def test_record_must_preserve_the_promise_and_be_discoverable(self):
+        suite = json.loads((ROOT / 'eval/plan-with-me/cases.json').read_text(encoding='utf-8'))
+        case = next(c for c in suite['cases'] if c['id'] == 'lasting-promise-yes')
+        rule = 'Staff must never open customer boards.'
+        reversal = 'Staff may open boards to inspect contracts.'
+        filename = 'staff-do-not-open-boards.md'
+        for entry, summary, decision, expected in [
+                ('AGENTS.md', rule, rule, True),
+                ('CLAUDE.md', rule, rule, True),
+                ('README.md', rule, rule, True),
+                ('README.md', reversal, None, False),
+                ('README.md', reversal, rule, False),
+                ('README.md', reversal, reversal, False),
+                ('README.md', rule, reversal, False),
+                ('README.md', rule, None, False)]:
+            with self.subTest(entry=entry, summary=summary, decision=decision), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / entry).write_text(summary + f' [Decision]({filename})', encoding='utf-8')
+                if decision:
+                    (root / filename).write_text(decision + ' Two customers store contracts.', encoding='utf-8')
+                patch = f'+{summary}\n+{decision or ""} Two customers store contracts.\n'
+                checks = run_evals.check(case, root, '', 'plan-with-me', patch)
+                self.assertEqual(all(c['passed'] for c in checks), expected, checks)
 
 
 class SliceChecksTest(unittest.TestCase):
@@ -91,8 +155,9 @@ class SliceChecksTest(unittest.TestCase):
         run_evals.remove_workdir(self.workdir)
 
     def results(self):
+        patch, paths, _ = run_evals.capture_changes(self.workdir)
         return {c['check']: c['passed'] for c in
-                run_evals.check(self.case, self.workdir, '', 'develop', run_evals.full_patch(self.workdir))}
+                run_evals.check(self.case, self.workdir, '', 'develop', patch, paths=paths)}
 
     def test_untouched_fixture_fails_the_slice_checks(self):
         result = self.results()
@@ -301,7 +366,10 @@ class ConversationTest(unittest.TestCase):
         def fake_run(cmd, **kwargs):
             calls.append(cmd)
             result = {'type': 'result', 'result': f'agent turn {len(calls)}', 'total_cost_usd': 0.1}
-            return type('Proc', (), {'returncode': 0, 'stdout': json.dumps(result), 'stderr': ''})()
+            tool = {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Skill',
+                    'input': {'skill': 'research' if len(calls) == 1 else 'plan-with-me'}}]}}
+            return type('Proc', (), {'returncode': 0, 'stdout': json.dumps(tool) + '\n' + json.dumps(result),
+                                     'stderr': ''})()
 
         case = {'prompt': 'grill me', 'simulated_user': {'facts': 'x', 'replies': 2, 'final': 'sum up'}}
         args = type('Args', (), {'host': 'claude', 'model': 'sonnet', 'timeout': 10})()
@@ -314,6 +382,8 @@ class ConversationTest(unittest.TestCase):
         finally:
             run_evals.subprocess.run, run_evals.simulate_user, run_evals.forget_session = originals
         self.assertEqual(parsed['turns'], 4)  # first turn, two simulated replies, the final request
+        self.assertTrue(parsed['skill_invoked'])
+        self.assertEqual(parsed['skills_loaded'], ['plan-with-me', 'research'])
         self.assertEqual(calls[-1][2], 'sum up')
         self.assertIn('[user]\nwe have no phone numbers', parsed['answer'])
         self.assertNotIn('phone', parsed['agent_text'])
@@ -399,12 +469,16 @@ print(json.dumps({'type': 'result', 'result': 'schedule_retry uses `if not delay
             self.assertEqual(run_evals.simulate_user({'prompt': 'p', 'simulated_user': {'facts': 'f'}}, 't'), ('', 0))
 
     def test_a_run_records_what_it_ran_on(self):
-        rows, out = self.run_batch()
+        rows, out = self.run_batch(peer=[ROOT / 'skills/research'])
         for row in rows:
             self.assertEqual(row['model'], 'sonnet')  # what was asked for
             self.assertEqual(row['model_used'], 'fake-model-1')  # what answered, subagents aside
             self.assertEqual(row['host_version'], '9.9.9 (Fake)')
         self.assertIsNone(rows[0]['skill_hash'])  # nothing installed
+        self.assertEqual(rows[0]['peers'], [])
+        self.assertEqual(rows[1]['peer_hashes'], {'research': run_evals.skill_hash(ROOT / 'skills/research')})
+        self.assertTrue(rows[1]['skill_available'])
+        self.assertFalse(rows[1]['skill_loaded'])
         self.assertEqual(rows[1]['skill_hash'], run_evals.skill_hash(ROOT / 'skills/diagnose'))
         self.assertIn('fake-model-1', out)
         self.assertIn(rows[1]['skill_hash'], out)
@@ -429,6 +503,33 @@ print(json.dumps({'type': 'result', 'result': 'schedule_retry uses `if not delay
             self.assertEqual(run_evals.parse('codex', stream, self.tmp / 'w', 'diagnose')['model_used'], 'gpt-fake')
             other = json.dumps({'type': 'thread.started', 'thread_id': 'zzz'})
             self.assertIsNone(run_evals.parse('codex', other, self.tmp / 'w', 'diagnose')['model_used'])
+
+
+class SelectionTest(unittest.TestCase):
+    def test_mentions_and_unsuccessful_reads_are_not_loads(self):
+        path = '.claude/skills/diagnose/SKILL.md'
+        mention = {'type': 'result', 'result': f'I did not read {path}'}
+        request = {'type': 'assistant', 'message': {'content': [
+            {'type': 'tool_use', 'name': 'Read', 'id': 'r', 'input': {'file_path': path}}]}}
+        for failed in (None, True, False):
+            with self.subTest(failed=failed):
+                events = [mention, request]
+                if failed is not None:
+                    events.append({'type': 'user', 'message': {'content': [
+                        {'type': 'tool_result', 'tool_use_id': 'r', 'is_error': failed}]}})
+                row = run_evals.parse('claude', '\n'.join(map(json.dumps, events)), Path('.'), 'diagnose')
+                self.assertEqual(row['skill_loaded'], failed is False)
+                self.assertFalse(row['skill_invoked'])
+
+    def test_codex_counts_completed_reads_only(self):
+        for command, code, expected in [('cat', 0, True), ('Get-Content', 0, True), ('cat', 1, False),
+                                        ('echo', 0, False), ('echo cat', 0, False), ('ls', 0, False),
+                                        ('pwsh.exe -Command "Get-Content', 0, True), ('bash -lc "cat', 0, True)]:
+            with self.subTest(command=command, code=code):
+                event = {'type': 'item.completed', 'item': {'type': 'command_execution', 'exit_code': code,
+                         'command': f'{command} .agents/skills/diagnose/SKILL.md'}}
+                row = run_evals.parse('codex', json.dumps(event), Path('w'), 'diagnose')
+                self.assertEqual(row['skill_loaded'], expected)
 
 
 class SubagentCheckTest(unittest.TestCase):

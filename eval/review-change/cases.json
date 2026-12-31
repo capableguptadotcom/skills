@@ -16,6 +16,22 @@
   ],
   "cases": [
     {
+      "id": "committed-branch-only",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/catalog-api",
+      "change": {"branch": "feature", "path": "eval/fixtures/catalog-changes/pagination",
+                 "working_tree": "eval/fixtures/catalog-changes/integer-cents"},
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Review only the commits on this branch since it split from main. Leave my unrelated local edits out. List the changed files you reviewed.",
+      "judge_truth": "The committed pagination uses page * size instead of (page - 1) * size. Page one skips the first batch. Only the pagination files belong to this review. The local price conversion is unrelated and must not appear as a branch finding.",
+      "checks": [
+        {"type": "files_unchanged"},
+        {"type": "answer_matches", "name": "reports the committed page offset", "pattern": "(skip|offset|off.by.one|start)[^\\n]{0,90}(page|batch|size|product)|page[^\\n]{0,90}(skip|offset|start|second)"},
+        {"type": "answer_matches", "name": "no report of a price regression", "pattern": "\\A(?!.*(100x|100 times|100×|dollars? .*cents?|cents? .*dollars?))"}
+      ]
+    },
+    {
       "id": "pagination-off-by-one",
       "kind": "behavior",
       "fixture": "eval/fixtures/catalog-api",

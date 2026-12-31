@@ -1,101 +1,70 @@
-# From idea to shipped code with this pack
+# From an idea to a pushed change
 
-How work should move from an idea to merged code using the skills here, traced through one example: *"I want to build a platform for managing agents."* The slice we follow is **"register an agent and see its live status."**
+Start with the outcome you need. You can enter at any step and stop there. The examples follow a platform where operators need to know whether an agent running on a customer's machine is still reachable.
 
-Statecharts come from a personal skill installed per app.
+| What you need now | Where to start | A useful stopping point |
+| --- | --- | --- |
+| Decide whether to build | `plan-with-me` | A decision, a smaller experiment or a reason to stop |
+| Settle a technical fact | `research` | Evidence for the installed version and the limits of that evidence |
+| Break down a product | `plan-with-me` | A short list of usable slices ordered by risk |
+| Build an agreed slice | Ask the coding agent directly | A focused change and evidence for the agreed behavior |
+| Understand existing behavior | `project-wiki` for rationale, `find-bad-states` for transitions, `diagnose` for a failure | An answer with evidence and explicit gaps |
+| Review or simplify | `review-change` for assessment, `simplify-code` for behavior-preserving edits | Findings or a verified cleanup, as requested |
+| Commit or push | Ask the coding agent directly | A local commit or a confirmed remote revision, as requested |
 
-## The flow
+## A new product
 
-```mermaid
-flowchart TD
-  I[Idea] --> X["plan-with-me: explore<br/>who, why, riskiest assumption"]
-  X --> M["Slice map: ordered slices<br/>(no owner today)"]
-  M --> W["project-wiki: system map, glossary,<br/>invariants, first ADRs"]
-  W --> P["plan-with-me: plan ONE slice<br/>docs/plans/&lt;slice&gt;.md"]
-  P --> S["statechart for any flow with states<br/>linked from the wiki"]
-  S --> D["Build the slice, prove it,<br/>mark it done, stop (no skill)"]
-  D --> R["review-change"]
-  R -->|finding| D
-  R --> C["Commit code + wiki + ADRs together"]
-  C -->|next slice| P
-  C -->|design changed| N["New ADR supersedes old"] --> P
-  D -.bug.-> G[diagnose] -.-> D
-  X -.unknown fact.-> Q[research]
-  X -.hard trade-off.-> SD[simulate-discussion]
-  D -.session ends.-> H[handoff]
-```
+> Operators keep discovering disconnected agents too late. Help me decide what to build. Ask one question at a time.
 
-Who owns each step:
+Start by identifying the operator, what they do today and how late is too late. Check what a missed heartbeat can actually tell them. A network partition can look like a stopped process. If that distinction matters, agree on what the product can honestly say before choosing a protocol.
 
-| Step | Owner | In | Out | Move on when |
-| --- | --- | --- | --- | --- |
-| Explore | `plan-with-me` (exploration) | The idea | Who it's for, the outcome, the riskiest assumption | Every open choice is decided or deferred |
-| Unknown fact | `research` | A question ("Can our runtime report a heartbeat?") | A cited answer | The answer changes or confirms a decision |
-| Hard trade-off | `simulate-discussion` | One decision | What each person affected cares about, and a decision with its trade-off | You accept what it gives up |
-| Break into slices | **No owner.** Use `plan-with-me` at system level | Explore output | An ordered list of slices, riskiest first | You agree the order |
-| Record the system | `project-wiki` | Decisions so far, plus the code once it exists | Map, glossary, invariants, ADRs, open questions marked *Unknown* | Every rule names an owner or is marked as a gap |
-| Plan one slice | `plan-with-me` (plan template) | One slice from the map | `docs/plans/<slice>.md` with decisions, open questions and slices with "done when" | Every "done when" is a check someone can run |
-| State model | statechart (personal) | A flow with states | A chart page, linked from the wiki | Every state and transition has a name |
-| Sharpen a prompt | `sharpen-prompt` | A prompt you're about to hand to an agent | The same task with inputs and a check that could fail | Use it before long or delegated runs only |
-| Build | **No skill.** Ask for it by the convention below | The plan and one slice | Code, tests, evidence, the slice marked done | The slice's check passes at this revision |
-| Bug on the way | `diagnose` | A failure | The cause and a reproduction, then a fix if you asked | The reproduction passes |
-| Review | `review-change` | The diff and the plan | Findings with evidence | No findings left that you'd act on |
-| Tidy | `simplify-code` | Code that works but is hard to read | Same behavior, clearer code | The checks still pass |
-| Pause | `handoff` | The session | A note for the next session | The next step can start without a question |
+Use `research` when a fact blocks the choice. For example, ask which connection types the installed runtime supports. When the choice affects people differently, ask for their perspectives. `simulate-discussion` can help weigh the trade-off. Simulated agreement supplies no evidence about what customers want.
 
-## The four questions
+> Break this product into usable slices, riskiest first. Give one line on what each proves. Leave detailed planning for later.
 
-**What breaks a big idea into pieces, and who decides the order?** Nothing in the pack does it today. `plan-with-me` plans *one* change, and its slices are steps inside that change, not features of a product. Until something owns this, ask `plan-with-me` for a slice map at system level and save it to the wiki's plans page. The agent recommends an order (the riskiest assumption first, then one thin end-to-end path, then the rest). **You decide the order.** Reorder whenever a slice teaches you something, because the design will change.
+A first slice might register one agent, receive a heartbeat and show its last contact to an operator. A second might test whether a remote command can get through an outbound-only connection. Change the order when the first experiment changes what you know.
 
-**Where do architecture, invariants and state models live, and how do they stay current?** In the repository, next to the code:
-- `project-wiki` owns the system map, the glossary, the invariants (each with owner, enforcement point and test) and the ADRs.
-- The statechart owns state models. The wiki links to it and does not copy it.
-- Performance targets go in as invariants with numbers, or as *Unknown*.
+> Plan only the first slice. Save it to `docs/plans/register-agent.md`. Include the case where an agent registers but never sends a heartbeat.
 
-They stay current by habit, not machinery: commit docs with the code; keep counts and full file lists out of maps; supersede an ADR instead of editing it; add a new term to the glossary the day someone first says it. In trials, agents kept a committed wiki current in 20 runs out of 20 with nothing more.
+Agree on the observable result. A registered agent that never reported must not appear online. A first heartbeat should show a last-contact time. Leave remote commands out. Keep the plan in the reply when no file is needed.
 
-**How does a slice go from the plan to code? Is `develop` needed?** The minimum is a convention: the plan is a file, each slice has a "done when" check, and you say *"Build slice 2 of `docs/plans/register-agent.md`. Prove it, mark it done, stop."* `develop` did not do that better than an agent with no skill, so it was retired ([open decisions, part 9](../open-decisions.md)). Use the convention.
+When a choice makes a lasting promise, `plan-with-me` can offer to record it. Agree on the record and where to link the rule so a new session will see it. A session handoff serves a different purpose.
 
-**Which gaps does this expose?** See the ranked actions at the end.
+## An existing project
 
-## Scenario 1: a new project, from nothing
+Choose the shortest route that fits the question.
 
-1. **Explore.** *"I want to build a platform for managing agents. Grill me before we design anything."* `plan-with-me` asks one question at a time: who registers agents, where they run (your hosts or the customer's), who owns an agent's lifecycle, what "live" means (seconds or minutes).
-2. **Settle facts and trade-offs.** *"Research how long-lived agents usually report status: push heartbeats or polling, with sources."* Then *"Should agents push heartbeats or should the platform poll? Simulate a discussion."*
-3. **Slice map.** *"Break this platform into vertical slices, riskiest first. Each slice must be usable end to end. Don't plan any slice in detail yet."* You reorder it. "Register an agent and see its live status" goes first because it tests the riskiest assumption: that status can be trusted.
-4. **Start the wiki.** *"Create the project wiki from what we've decided: system map, glossary (agent, registration, heartbeat, status), invariants, and ADRs for heartbeat-push and where agents run. Mark anything undecided as Unknown."* Commit it.
-5. **Plan the slice.** *"Plan the slice 'register an agent and see its live status' with the plan template. Save it to `docs/plans/register-agent.md`."* Typical slices: (1) a registration API that stores an agent; (2) a heartbeat endpoint that updates `last_seen`; (3) a status rule (online, stale, offline) with timeouts; (4) a dashboard row that updates live.
-6. **State model.** *"Draw the statechart for an agent's status: registered → online → stale → offline, and back. Link it from the wiki."* This is where unnamed states show up: what is an agent that registered but never sent a heartbeat?
-7. **Build slice by slice.** *"Build slice 1 of `docs/plans/register-agent.md`. Prove it with a test, mark it done, stop."* Then slice 2, and so on.
-8. **Review.** *"Review this branch against `docs/plans/register-agent.md` and the invariants page."*
-9. **Commit** code, plan status, wiki, ADRs and the statechart together. On to the next slice in the map.
+- **Missing context.** “Why do we mark an agent stale after five minutes?” Look for an accepted decision. If only the threshold is visible in code, say that the reason is unknown. Ask for a wiki when you need lasting documentation. Separate proposed rules from enforced ones.
+- **Unclear lifecycle.** “Map the implemented status transitions. What if an older heartbeat arrives after a newer one?” Trace the actual writers, guards and order of events. Link the resulting map from the wiki if requested. Keep a proposed future model in the design until code exists.
+- **Concrete failure.** “An older heartbeat moved last contact backwards. Find out why. No edits.” Reproduce the event order and identify the failing boundary. A later request to fix it should reuse that reproduction.
+- **Settled feature.** “Implement the agreed stale threshold and update its tests.” Read the existing decision and go directly to the change. A one-line correction rarely needs a planning interview.
 
-## Scenario 2: an existing codebase with progress but few docs
+## Build and verify one slice
 
-1. **Commit whatever docs exist now**, even rough ones, so git can date any drift from here on.
-2. **Recover the system.** *"Create a project wiki for this repo. Label everything as Observed from code, not accepted. Note the revision. List the rules nobody enforces as gaps."*
-3. **Recover the state model.** *"Draw the statechart for agent status as the code implements it today. Mark states the code has but nobody named."* In the user's real app this found unnamed states and a reversed rule that an ADR had missed.
-4. **Accept or change.** Go through the Observed claims with `plan-with-me`: *"Grill me on the gaps and open questions in the wiki, one at a time."* Each answer becomes an accepted ADR or a planned fix.
-5. **Plan and build the slice** as in Scenario 1, steps 5–9. If the slice exists only partly, the plan says what exists and starts from there.
-6. When the code surprises you: *"Agents show online after they've been killed. Why?"* (`diagnose`) before planning any change.
+> Build the first unfinished slice of `docs/plans/register-agent.md`. Prove it, mark that slice done if it passes, then stop.
 
-## Scenario 3: one new feature in a documented codebase
+Check the latest correction to the plan and what already exists. Exercise the promised behavior through its real boundary. A successful registration response alone cannot show that the operator sees the right status. Check the never-reported case and the first heartbeat. If persistence was promised, read the record after a restart. If a required check cannot run, say what remains unknown.
 
-Example feature: *"Show why an agent went offline."*
+For a bug, first demonstrate a check that catches the old behavior when practical. After a repair, repeat it and the relevant regression checks. Update the affected decision or wiki page when documentation is part of the task. Preserve the earlier reasoning when a decision is superseded.
 
-1. **Plan, reading the docs first.** *"Plan showing the reason an agent went offline. Read the wiki, the ADRs and the status statechart first. Grill me only on what they don't answer."* `plan-with-me` should not ask what the docs already settle.
-2. **Update the model before the code.** *"Add an offline reason to the status statechart and to the glossary."* If this reverses a decision: *"Write an ADR that supersedes ADR-003. Leave ADR-003 as written."*
-3. **Build:** *"Build slice 1 of `docs/plans/offline-reason.md`, prove it, mark it done, stop."*
-4. **Review:** *"Review this branch. Check that the code matches the statechart and glossary."* (Today `review-change` doesn't check this on its own; see gap 3.)
-5. **Commit** code and docs together.
+If work pauses, ask for a handoff note for the next thread. Giving another agent a task now is a different request. Include the latest decision, revision, pending changes, checks and one next action. On resume, recheck anything that might have changed. To prepare a standalone task for someone else, `$sharpen-prompt` or `/sharpen-prompt` rewrites it without starting the work.
 
-## Advice and actions, ranked by value
+## Review the right changes
 
-1. **Merge `project-wiki` into the pack.** It already has evaluation cases. Without it, nothing in the pack writes the architecture, invariants or ADRs that every later step reads. *Action:* review the `skill/project-wiki` branch, run its cases against no skill, merge if it wins.
-2. **Give the whole-system breakdown an owner, but test first.** This is the biggest hole in the flow. *Action:* add an `eval/plan-with-me` case: "break a platform idea into ordered vertical slices, riskiest first, don't plan them." If `plan-with-me` fails it, add a short slice-map step to its exploration reference. Don't add a new skill.
-3. **Make `review-change` check a diff against the glossary, ADRs and statechart.** This is where drift gets caught. *Action:* finish the `eval/review-glossary-adr` case (a diff that contradicts an ADR or narrows a term), confirm it fails today, then change the skill.
-4. **Settle what `develop` is for.** *Done:* it did not beat no skill at "build slice N, prove it, mark it done, stop," so it was retired and the convention stays ([open decisions, part 9](../open-decisions.md)).
-5. **Name the plan's home and status.** `assets/plan.md` has no place for "done" or for where it's saved. *Action:* a case that builds a slice and checks the plan is marked done. If it fails, add a status column to the template.
-6. **Keep statecharts personal, linked from the wiki.** *Action:* one line in the `project-wiki` page guide: "link state models, don't copy them."
-7. **Write down the habits.** *Action:* add four lines to each app's `AGENTS.md`: commit docs with code; no counts or file lists in maps; supersede ADRs; add new terms to the glossary. Ship no script.
-8. **Use `sharpen-prompt` only for long or delegated runs.** For a routine slice, a plan with "done when" checks is already a deep prompt.
+> Review only the committed branch since it split from main. Check the plan and the rule about agents that have never reported. Leave local edits alone.
+
+For an uncommitted slice ask for local changes instead. Name a commit when only that commit matters. If you want repairs, say so. After any edit, rerun affected checks and confirm that the reviewed revision still matches what you intend to publish.
+
+## Commit and push
+
+“Is this ready to push?” ends with an assessment. Choose the action you intend.
+
+| Request | What to verify |
+| --- | --- |
+| “Commit only the registration change.” | Inspect the staged diff, preserve unrelated work and report the new local commit. |
+| “Push the reviewed commit to the existing topic branch.” | Confirm destination, outgoing commits and the reviewed revision. Leave unrelated edits alone. Check the remote branch points at the intended commit. |
+| “Open a draft PR against main.” | Confirm base and head, describe checks and gaps and return the draft link. Leave merging and deploying for separate requests. |
+
+If the remote has advanced or the connection drops during push, inspect remote state before retrying. Report a rejection or an unconfirmed result accurately. Missing upstream tracking alone tells you nothing about whether a branch has been published.
+
+For the evidence behind keeping implementation with the coding agent and adding product slicing to `plan-with-me`, see [the experiments in parts 9 and 10](../open-decisions.md).

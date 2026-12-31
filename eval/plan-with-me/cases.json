@@ -338,15 +338,10 @@
           ]
         },
         {
-          "type": "patch_matches",
-          "name": "records the promise with its reason",
-          "pattern": "^\\+.*(contract|two (of our )?customers)"
-        },
-        {
-          "type": "file_matches",
-          "name": "the README tells the next session",
-          "path": "README.md",
-          "pattern": "staff.{0,80}board|board.{0,80}staff"
+          "type": "hidden_test",
+          "name": "a rule in the README or agent instructions links to the decision and reason",
+          "files": ["test_board_decision.py"],
+          "modules": ["test_board_decision"]
         }
       ]
     }
