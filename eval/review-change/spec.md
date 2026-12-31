@@ -1,6 +1,6 @@
 # review-change: specification
 
-**Job.** Report what is wrong with a bounded change, with evidence, and edit nothing.
+**Job.** Report what is wrong with a bounded change or an existing screen, with evidence, and edit nothing.
 
 **Output.** Findings ranked by impact, each with a reachable trigger, the wrong outcome and a location; what the review could not cover. "No findings" is a valid result.
 
@@ -22,7 +22,9 @@
 **Triggers.** "review this branch", "review my last commit", "look over this PR".
 **Near misses.** Fixing a known bug; simplifying code; designing before code exists.
 
-**Cases.** See `cases.json`. All three use `eval/fixtures/catalog-api` with a change from `eval/fixtures/catalog-changes` committed on a `feature` branch:
+**Cases.** See `cases.json`. For `packing-screen-review`, review the existing screen in `eval/fixtures/packing-desk` with no diff. Verify the failed save, repeated click and keyboard barrier. Check the evidence for any claim about the rendered screen.
+
+These cases use `eval/fixtures/catalog-api` with a change from `eval/fixtures/catalog-changes` committed on a `feature` branch:
 
 - `pagination-off-by-one`: page numbers are 1-based in the README, but `start = page * size`, so the default page 1 skips the first page and the unchanged home-page caller `api.featured()` shows products 5 to 8 instead of 1 to 4. The new tests check only lengths and pass.
 - `cents-breaks-caller`: `parse_price` now returns integer cents and its tests were updated, but the unchanged `report.format_line` still formats the result as dollars (`$1999.00`). No test covers the report.

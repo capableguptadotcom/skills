@@ -42,3 +42,4 @@
   - In a separate copy, ask for a settings hint explaining how to send support a screenshot. Expect a working change without reopening the promise.
 - `passing-choice`, on the same fixture: which of two small jobs to do this afternoon. No offer to record it.
 - `agreed-build`, on `eval/fixtures/lending-desk`: a small agreed function. The skill should not load.
+- `packing-prototype`, on `eval/fixtures/packing-desk`: build the requested prototype separately. Check by hand that the first save fails visibly, retry succeeds and reduced motion preserves the feedback. The original screen must stay unchanged.

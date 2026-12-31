@@ -22,8 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 REPO = 'capableguptadotcom/skills'
 GUIDE = Path('docs/journey/ui.md')
-# The parts of the example prompts that a reader replaces with their own screen.
-SWAP = re.compile(r'orders screen|marking an order as packed|an order gets marked as packed')
 WORDS = 'no one two three four five six seven eight nine ten eleven twelve'.split()
 
 
@@ -80,11 +78,11 @@ def ui_guide(root=ROOT):
 
 
 def step_row(number, step):
-    ask = SWAP.sub(r'<mark>\g<0></mark>', escape(step['prompt'], quote=False))
-    return (f'<li><p class="ask" id="step-{number}">{ask}</p>'
-            f'<div><h3>{number}. {plain(step["title"])}</h3><p>{plain(step["why"])}</p>'
-            f'<p class="copy"><button type="button" class="button small" data-copy="step-{number}" '
-            f'aria-label="Copy prompt {number}">Copy</button> <span role="status"></span></p></div></li>')
+    ask = escape(step['prompt'], quote=False)
+    return (f'<li id="step-{number}"><div><h3>{number}. {plain(step["title"])}</h3>'
+            f'<p>{plain(step["why"])}</p></div><p class="ask" id="prompt-{number}">{ask}</p>'
+            f'<p class="copy"><button type="button" class="button small" data-copy="prompt-{number}" '
+            f'aria-label="Copy prompt {number}">Copy</button> <span role="status"></span></p></li>')
 
 
 def fill(name, values):
@@ -111,7 +109,7 @@ def render(root=ROOT):
     return fill('template.html', {
         'REPO': REPO, 'MAIN': main, 'BASE': '', 'PATH': '', 'DEV_CURRENT': ' aria-current="page"', 'UI_CURRENT': '',
         'TITLE': 'Development skills for Claude Code and Codex',
-        'TAGLINE': 'Ask your coding agent as usual. The right skill steps in.',
+        'TAGLINE': 'From the first idea to a reviewed change',
         'DESCRIPTION': f'{total.capitalize()} free skills for Claude Code and Codex. '
                        'See what each one does, then copy one install command.',
     })

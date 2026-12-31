@@ -51,11 +51,26 @@ class SiteTests(unittest.TestCase):
         guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')
         whole, steps = build.ui_guide()
         self.assertEqual(len(steps), len(re.findall(r'^### \d+\. ', guide, re.M)))
-        page = unescape(re.sub(r'</?mark>', '', build.render_ui()))
+        page = unescape(build.render_ui())
         for text in [whole, *(s['prompt'] for s in steps)]:
             self.assertIn(text, guide)
             self.assertIn(text, page)
         self.assertIn(whole, (ROOT / 'README.md').read_text(encoding='utf-8'))
+
+    def test_copy_buttons_follow_a_different_ui_guide(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            guide = root / build.GUIDE
+            guide.parent.mkdir(parents=True)
+            guide.write_text('# Calendar\n\n```text\nExplore a calendar.\n```\n\n'
+                             '### 1. Reschedule\n\nKeep the original time visible.\n\n'
+                             '```text\nMove a meeting in a prototype.\n```\n', encoding='utf-8')
+            page = build.render_ui(root)
+        targets = re.findall(r'data-copy="([^"]+)"', page)
+        self.assertEqual(len(targets), 2)
+        found = Ids(page)
+        self.assertLessEqual(set(targets + found.anchors), set(found.ids))
+        self.assertIn('Move a meeting in a prototype.', page)
 
     def test_changed_new_removed_and_internal_skills_need_no_page_edit(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -13,6 +13,8 @@ Each release records what changed and the evaluation summary that justified it.
 
 - New workflow pages: `docs/journey/everyday-work.md` for the development skills and `docs/journey/ui.md` for designing a UI. The website switches between the two. Its UI page is built from `ui.md`, so an edit there updates the site. The UI prompts are plain text, not installable skills, and have had only a smoke test on one made-up screen.
 
+- The UI prompts now work from the screen and task you describe. They separate a prototype, an agreed change and a review. In a smoke test with the packing-specific examples, Claude Code edited the original with the old feedback prompt and created a separate prototype with the revised one. Both review prompts found the false success, duplicate saves and keyboard barrier without edits. The example uses a simulated save.
+
 - Training video source: removed two captured scenarios and withdrew the four scenes built on them. The other nine scenes still build. New examples must use projects made up for this repository.
 
 - `plan-with-me` now offers to record a decision that must last. When you settle something later work could break without knowing, such as a promise to customers, it asks once whether to write down the decision and why. On a yes it writes a short record that says what not to do, and puts the rule in the README or agent instructions. It does not ask about everyday choices.
