@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 | [simulate-discussion](skills/simulate-discussion/SKILL.md) | Looks at a decision through the people it affects, then helps settle it |
 | [/sharpen-prompt](skills/sharpen-prompt/SKILL.md) | Rewrites a task into a stronger prompt |
 
-Just ask, and the agent picks the skill. The ones with a `/` run only when you type them (`$` in Codex). [Everyday work](docs/journey/everyday-work.md) shows what to say at each stage.
+Ask in your own words. If the agent misses a skill, name it with `/review-change` in Claude Code or `$review-change` in Codex, for example. `sharpen-prompt` always needs its name. [Everyday work](docs/journey/everyday-work.md) shows what to say at each stage.
 
 ## Install
 
@@ -38,7 +38,7 @@ Commit the new files to share them with your team. Run it again to update.
 For when you know how a screen should feel, but not how it should look. There is nothing to install. Paste this and swap in your own screen:
 
 ```text
-I'm hoping for an orders screen that makes packing feel calm. I don't know what it should look like. Work through it with me one step at a time: who it's for, what it could feel like, a few versions, how it moves, then what breaks it. Stop after each step so I can react.
+I'm rethinking the orders screen so packing feels calm. Ask who uses it and what they need to do. Then help me compare a few prototypes with the same sample orders, refine one and test it. Stop after each step for my reaction. Leave the real screen alone until I ask you to build the change.
 ```
 
 Or copy a prompt for one step from [the website](https://skills.capablegupta.com/ui/) or [the full workflow](docs/journey/ui.md).

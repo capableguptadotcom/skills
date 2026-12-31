@@ -3,6 +3,7 @@
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import re
 import sys
 import tempfile
@@ -56,6 +57,13 @@ class SiteTests(unittest.TestCase):
             self.assertIn(text, guide)
             self.assertIn(text, page)
         self.assertIn(whole, (ROOT / 'README.md').read_text(encoding='utf-8'))
+
+    def test_ui_evals_use_the_prompts_people_copy(self):
+        _, steps = build.ui_guide()
+        for skill, case_id in [('plan-with-me', 'packing-prototype'), ('review-change', 'packing-screen-review')]:
+            suite = json.loads((ROOT / 'eval' / skill / 'cases.json').read_text(encoding='utf-8'))
+            case = next(c for c in suite['cases'] if c['id'] == case_id)
+            self.assertIn(case['prompt'], [s['prompt'] for s in steps])
 
     def test_changed_new_removed_and_internal_skills_need_no_page_edit(self):
         with tempfile.TemporaryDirectory() as folder:
