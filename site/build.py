@@ -22,8 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 REPO = 'capableguptadotcom/skills'
 GUIDE = Path('docs/journey/ui.md')
-# The parts of the example prompts that a reader replaces with their own screen.
-SWAP = re.compile(r'orders screen|marking an order as packed|an order gets marked as packed')
 WORDS = 'no one two three four five six seven eight nine ten eleven twelve'.split()
 
 
@@ -80,7 +78,7 @@ def ui_guide(root=ROOT):
 
 
 def step_row(number, step):
-    ask = SWAP.sub(r'<mark>\g<0></mark>', escape(step['prompt'], quote=False))
+    ask = escape(step['prompt'], quote=False)
     return (f'<li id="step-{number}"><div><h3>{number}. {plain(step["title"])}</h3>'
             f'<p>{plain(step["why"])}</p></div><p class="ask" id="prompt-{number}">{ask}</p>'
             f'<p class="copy"><button type="button" class="button small" data-copy="prompt-{number}" '
