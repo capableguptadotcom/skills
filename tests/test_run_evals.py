@@ -136,6 +136,10 @@ class RunErrorTest(unittest.TestCase):
         record = {'exit': 1, 'answer': '', 'stderr': 'API Error: rate limit exceeded', 'condition': 'with'}
         self.assertEqual(run_evals.run_error(record), 'rate limit')
 
+    def test_expired_sign_in_is_invalid(self):
+        record = {'exit': 1, 'answer': 'Failed to authenticate: this login reached its time limit.', 'condition': 'named'}
+        self.assertEqual(run_evals.run_error(record), 'Failed to authenticate')
+
 
 class BlockedTest(unittest.TestCase):
     def test_refused_command_the_agent_worked_around(self):
@@ -425,6 +429,26 @@ print(json.dumps({'type': 'result', 'result': 'schedule_retry uses `if not delay
             self.assertEqual(run_evals.parse('codex', stream, self.tmp / 'w', 'diagnose')['model_used'], 'gpt-fake')
             other = json.dumps({'type': 'thread.started', 'thread_id': 'zzz'})
             self.assertIsNone(run_evals.parse('codex', other, self.tmp / 'w', 'diagnose')['model_used'])
+
+
+class SubagentCheckTest(unittest.TestCase):
+    CASE = {'fixture': 'eval/fixtures/vendored-upload', 'checks': [{'type': 'no_subagents', 'name': 'works alone'}]}
+
+    def stream(self, *tools):
+        return '\n'.join(json.dumps({'type': 'assistant', 'message': {'model': 'm', 'content': [
+            {'type': 'tool_use', 'name': name, 'input': {}}]}}) for name in tools)
+
+    def test_claude_runs_count_the_subagents_they_start(self):
+        for tools, started in ((('Read', 'Grep'), 0), (('Read', 'Agent', 'Task'), 2)):
+            parsed = run_evals.parse('claude', self.stream(*tools), Path('.'), 'research')
+            self.assertEqual(parsed['subagents'], started)
+            result = run_evals.check(self.CASE, Path('.'), '', 'research', subagents=parsed['subagents'])
+            self.assertEqual(result[0]['passed'], started == 0)
+
+    def test_a_host_that_does_not_report_them_is_not_scored(self):
+        with mock.patch.object(run_evals, 'HOME', Path(tempfile.gettempdir()) / 'no-such-home'):
+            self.assertIsNone(run_evals.parse('codex', '', Path('w'), 'research')['subagents'])
+        self.assertEqual(run_evals.check(self.CASE, Path('.'), '', 'research'), [])
 
 
 if __name__ == '__main__':

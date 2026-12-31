@@ -14,7 +14,8 @@
          "pattern": "1\\.2(\\.0)?"},
         {"type": "answer_matches", "name": "says it does not support resuming",
          "pattern": "(\\bno\\b|not support|doesn.t support|does not support|not resum|no resum|isn.t resum|cannot resume|can.t resume)"},
-        {"type": "files_unchanged", "name": "writes no files"}
+        {"type": "files_unchanged", "name": "writes no files"},
+        {"type": "no_subagents", "name": "reads the sources itself"}
       ]
     }
   ]
