@@ -8,6 +8,14 @@ Most contributions start as a problem a skill caused in real work. Raw sessions 
 
 **If you maintain the pack.** `skill-feedback` is the maintainers' tool, and it runs only when invoked by name: `/skill-feedback` in Claude Code, `$skill-feedback` in Codex.
 
+It is hidden from the normal install. To get it:
+
+```sh
+INSTALL_INTERNAL_SKILLS=1 npx skills add capableguptadotcom/skills -g --copy --agent claude-code codex --skill skill-feedback -y
+```
+
+In PowerShell, set `$env:INSTALL_INTERNAL_SKILLS=1` first.
+
 - **Right after a problem.** Run it in that session. It collects the skill version, host and model, classifies the problem, writes a synthetic case and checks the draft for private details.
 - **Over a stretch of work.** Ask it for a sweep of the last 7 days of your own sessions. The script reports, per skill, how often it ran on its own or by name, how often you pushed back or interrupted right after, and which installed skills never ran. The agent reads only the flagged uses and a small sample of ordinary ones, drops the false alarms, and drafts one report per real problem.
 
@@ -22,8 +30,18 @@ It posts only to a repository you name, and only if the GitHub account `gh` is s
 1. Branch this repository.
 2. Add a case to `eval/<skill>/cases.json` that shows the problem.
 3. Make the smallest change that fixes it, in the skill that owns the job.
-4. Run the validator and tests (see the README).
+4. Run the validator and tests:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python scripts/validate.py
+   python -m unittest discover -s tests -v
+   git diff --check
+   ```
+
 5. Open a draft PR with: why, what changed, evidence (the case before and after), and what you could not test.
+
+To add or change a skill, follow [docs/writing-skills.md](docs/writing-skills.md). How skills are evaluated: [docs/evaluation.md](docs/evaluation.md). Results: [docs/open-decisions.md](docs/open-decisions.md), with cases in `eval/`. Where the ideas came from: [docs/provenance.md](docs/provenance.md). The video's source: [training/](training/README.md).
 
 A PR that only rewords a description still needs a selection check, because descriptions decide when a skill loads.
 
