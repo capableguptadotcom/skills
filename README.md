@@ -1,6 +1,6 @@
 # Development skills
 
-Agent skills for everyday product engineering, for Claude Code and Codex.
+Agent skills for everyday product engineering. Built and tested on Claude Code and Codex.
 
 https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 
@@ -23,11 +23,13 @@ Just ask, and the agent picks the skill. The ones with a `/` run only when you t
 
 ## Install
 
-Run this in your project, then commit the new files. Run it again to update.
+Paste this in a terminal in your project. It finds the coding agents you use and installs the skills for them. You need Node.js.
 
 ```sh
-npx skills add capableguptadotcom/skills --copy --agent claude-code codex -y
+npx skills add capableguptadotcom/skills --copy -y
 ```
+
+Commit the new files to share them with your team. Run it again to update.
 
 ## Make it your own
 
