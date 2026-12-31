@@ -1,7 +1,9 @@
 """The public page must follow the skills without hand edits."""
 
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -27,13 +29,24 @@ class Ids(HTMLParser):
 
 class SiteTests(unittest.TestCase):
     def test_page_is_complete(self):
-        page = build.render()
-        self.assertNotIn('{{', page)
-        self.assertNotIn('[[', page)
-        found = Ids(page)
-        self.assertEqual(len(found.ids), len(set(found.ids)))
-        self.assertLessEqual(set(found.anchors), set(found.ids))
-        self.assertLessEqual({s['name'] for s in build.public_skills()}, set(found.ids))
+        for page in (build.render(), build.render_ui()):
+            self.assertNotIn('{{', page)
+            self.assertNotIn('[[', page)
+            found = Ids(page)
+            self.assertEqual(len(found.ids), len(set(found.ids)))
+            self.assertLessEqual(set(found.anchors), set(found.ids))
+            self.assertEqual(page.count('aria-current="page"'), 1)
+        self.assertLessEqual({s['name'] for s in build.public_skills()}, set(Ids(build.render()).ids))
+
+    def test_ui_page_follows_the_guide(self):
+        guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')
+        whole, steps = build.ui_guide()
+        self.assertEqual(len(steps), len(re.findall(r'^### \d+\. ', guide, re.M)))
+        page = unescape(re.sub(r'</?mark>', '', build.render_ui()))
+        for text in [whole, *(s['prompt'] for s in steps)]:
+            self.assertIn(text, guide)
+            self.assertIn(text, page)
+        self.assertIn(whole, (ROOT / 'README.md').read_text(encoding='utf-8'))
 
     def test_changed_new_removed_and_internal_skills_need_no_page_edit(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -4,6 +4,8 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- New workflow pages: `docs/journey/everyday-work.md` for the development skills and `docs/journey/ui.md` for designing a UI. The website switches between the two. Its UI page is built from `ui.md`, so an edit there updates the site. The UI prompts are plain text, not installable skills, and have had only a smoke test on one made-up screen.
+
 - Training video source: removed two captured scenarios and withdrew the four scenes built on them. The other nine scenes still build. New examples must use projects made up for this repository.
 
 - `plan-with-me` now offers to record a decision that must last. When you settle something later work could break without knowing, such as a promise to customers, it asks once whether to write down the decision and why. On a yes it writes a short record that says what not to do, and puts the rule in the README or agent instructions. It does not ask about everyday choices.
