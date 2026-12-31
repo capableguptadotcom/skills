@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site report</title>
+<style>
+  :root { --ink: #1d2433; --line: #cfd6e4; --accent: #3451b2; }
+  body { font: .9rem/1.4 system-ui; margin: 1rem; color: var(--ink); }
+  .numbers { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .number { border: 1px solid var(--line); padding: .5rem; }
+  .number b { color: var(--accent); }
+  td, th { border: 1px solid var(--line); padding: .25rem .5rem; text-align: left; }
+</style>
+<h1>Site report</h1>
+<div class="numbers" id="numbers"></div>
+<table><thead><tr><th>Page<th>Views<th>Last week<th>Bounce<th>Time</thead><tbody id="pages"></tbody></table>
+<script>
+  const numbers = [['Visitors', 1820, 1500], ['Views', 5210, 4980], ['Sign-ups', 12, 38], ['Bounce', '61%', '58%'],
+    ['Time', '1:42', '1:47'], ['Searches', 210, 190], ['Downloads', 64, 70], ['Errors', 3, 2]];
+  const pages = [['Home', 2100, 1950, '48%', '1:10'], ['Pricing', 640, 610, '55%', '2:05'], ['Sign up', 410, 395, '88%', '0:21'],
+    ['Docs', 980, 900, '39%', '3:40'], ['Blog', 760, 800, '71%', '1:30']];
+  document.getElementById('numbers').innerHTML = numbers.map(([name, now, before]) =>
+    `<div class="number">${name}<br><b>${now}</b><br>was ${before}</div>`).join('');
+  document.getElementById('pages').innerHTML = pages.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
+</script>
+</html>

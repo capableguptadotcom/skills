@@ -1,6 +1,7 @@
 {
   "diagnose": "Checkout fails for some customers. [[Why?]]",
   "plan-with-me": "I have an idea for a booking app. [[Let's brainstorm.]]",
+  "design-with-me": "Make this sign-up form [[feel friendlier]].",
   "review-change": "[[Review my branch]] before I open the PR.",
   "find-bad-states": "Can an order end up [[both paid and cancelled]]?",
   "research": "[[Which]] Postgres [[versions support]] MERGE?",

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invite teammates</title>
+<link rel="stylesheet" href="styles.css">
+<main class="panel">
+  <h1>Invite teammates</h1>
+  <form id="invite">
+    <label for="emails">Email addresses</label>
+    <textarea id="emails" rows="4" required></textarea>
+    <label for="role">Role</label>
+    <select id="role"><option>Member</option><option>Admin</option></select>
+    <button class="button">Submit</button>
+    <p id="status" role="status"></p>
+  </form>
+</main>
+<script>
+  document.getElementById('invite').addEventListener('submit', event => {
+    event.preventDefault();
+    const list = document.getElementById('emails').value.split(/[\s,;]+/).filter(Boolean);
+    const bad = list.filter(address => !/^\S+@\S+\.\S+$/.test(address));
+    document.getElementById('status').textContent = bad.length ? 'Error: invalid input.' : `${list.length} invitations submitted.`;
+  });
+</script>
+</html>

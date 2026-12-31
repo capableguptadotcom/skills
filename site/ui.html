@@ -1,16 +1,39 @@
 <section class="hero wrap">
   <h1>Know how it should feel, but not how it should look?</h1>
   <div class="hero-side">
-    <p>{{STEP_COUNT_TITLE}} prompts to copy. Nothing to install.</p>
-    <p class="actions"><a class="button" href="#start">Get the starter prompt</a>
+    <p>Say the feeling. Try a few versions. Build the one you pick.</p>
+    <p class="actions"><a class="button" href="#install">Install the skills</a>
     <a href="https://github.com/{{REPO}}/blob/main/docs/journey/ui.md">See the workflow</a></p>
+  </div>
+</section>
+
+<section class="wrap" id="skills" aria-labelledby="ask-title">
+  <div class="group-head">
+    <h2 id="ask-title">Just ask</h2>
+    <p>Try words like <mark>these</mark>. In Codex, type <code>$</code> instead of <code>/</code>.</p>
+  </div>
+  <ul class="rows">
+{{SKILL_ROWS}}
+  </ul>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-title">
+  <div class="wrap install-grid">
+    <div>
+      <h2 id="install-title">Install</h2>
+      <p>The first command adds <strong>design-with-me</strong>, which is ours. The second adds the other five, by <a href="https://github.com/emilkowalski/skills">Emil Kowalski</a>.</p>
+      <p>Run them in your project’s root folder. You need Node.js.</p>
+    </div>
+    <div class="result">
+{{COMMANDS}}
+    </div>
   </div>
 </section>
 
 <section class="wrap" id="steps" aria-labelledby="steps-title">
   <div class="group-head">
-    <h2 id="steps-title">One step at a time</h2>
-    <p>Start at any step. Fill in the <mark>[blanks]</mark> before you send it.</p>
+    <h2 id="steps-title">Or go one step at a time</h2>
+    <p>{{STEP_COUNT_TITLE}} prompts, nothing to install. Fill in the <mark>[blanks]</mark> before you send it.</p>
   </div>
   <ol class="rows prompts">
 {{STEP_ROWS}}

@@ -9,7 +9,7 @@ Start in your own words. The examples show which skill can help. If the agent mi
 | You're thinking | Go to |
 | --- | --- |
 | "I have a problem or an idea, but no plan" | [Start from an idea](#start-from-an-idea) |
-| "I want to try a screen before we build it" | [Compare prototypes](ui.md#3-try-a-few-versions) |
+| "I know how a screen should feel, but not how it should look" | [Design a UI](ui.md). This uses `design-with-me`. |
 | "We've agreed what to do. Build it" | [Build one agreed piece](#build-one-agreed-piece) |
 | "This is broken", "slow" or "fails sometimes" | [Fix something that's broken](#fix-something-thats-broken) |
 | "It's finished. Is it safe to ship?" | [Check a change before it ships](#check-a-change-before-it-ships) |
@@ -315,7 +315,7 @@ You get a stronger version to copy, with the same goal. It adds what an expert w
 ## Good to know
 
 - **To install or update,** follow the [README](../../README.md#install).
-- **`sharpen-prompt` starts only by name.** Type `/sharpen-prompt` in Claude Code, or `$sharpen-prompt` in Codex. The other nine can start automatically.
+- **`sharpen-prompt` starts only by name.** Type `/sharpen-prompt` in Claude Code, or `$sharpen-prompt` in Codex. The others can start automatically.
 - **If the wrong skill starts, or none does, use the name.** Put it at the start of your message, such as `/diagnose` in Claude Code or `$diagnose` in Codex.
 - **You need Python for three of them.** `review-change`, `find-bad-states` and `handoff` each run a small Python script on your computer. The scripts only read, and they don't use the network.
 

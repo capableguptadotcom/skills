@@ -6,7 +6,8 @@ The list of skills, what each one does and whether it runs on its own all come f
 the SKILL.md files, so a changed, new or removed skill needs no edit here.
 examples.json only adds a sample request; a skill without one shows its name.
 The UI page comes from docs/journey/ui.md in the same way: each numbered step gives
-its title, its first paragraph and its first prompt.
+its title, its first paragraph and its first prompt. Its skills table and install
+commands give the skills part of that page.
 """
 
 from html import escape
@@ -79,6 +80,28 @@ def ui_guide(root=ROOT):
     return prompt.search(intro)[1], steps
 
 
+def ui_skills(root=ROOT):
+    """The skills table and the install commands of the UI guide."""
+    text = (root / GUIDE).read_text(encoding='utf-8')
+    table = re.search(r'^\| Say \| Skill \|.*\n\|[ -|]+\n((?:\|.*\n)+)', text, re.M)
+    rows = [[cell.strip() for cell in line.strip('|').split('|')] for line in table[1].splitlines()] if table else []
+    return rows, re.findall(r'^```sh\n(npx skills add .*?)\n```$', text, re.M)
+
+
+def ui_skill_row(cells):
+    say, skill, does = cells
+    name, link = re.fullmatch(r'\[(.+?)\]\((.+?)\)', skill).groups()
+    ask = re.sub(r'\*\*(.+?)\*\*', r'<mark>\1</mark>', escape(say, quote=False))
+    return (f'<li id="{name}"><p class="ask">{ask}</p>'
+            f'<div><h3><a href="{escape(link)}">{name}</a></h3><p>{escape(does, quote=False)}</p></div></li>')
+
+
+def command_box(number, command):
+    return (f'<pre tabindex="0"><code id="install-{number}">{escape(command, quote=False)}</code></pre>'
+            f'<p class="copy"><button type="button" class="button light" data-copy="install-{number}" '
+            f'aria-label="Copy install command {number}">Copy command</button> <span role="status"></span></p>')
+
+
 def mark_blanks(prompt):
     return BLANK.sub(r'<mark>\g<0></mark>', escape(prompt, quote=False))
 
@@ -123,16 +146,19 @@ def render(root=ROOT):
 
 def render_ui(root=ROOT):
     whole, steps = ui_guide(root)
+    skills, commands = ui_skills(root)
     total = count(len(steps)).capitalize()
     main = fill('ui.html', {
         'REPO': REPO, 'STEP_COUNT_TITLE': total, 'WHOLE': mark_blanks(whole),
+        'SKILL_ROWS': '\n'.join(ui_skill_row(s) for s in skills),
+        'COMMANDS': '\n'.join(command_box(n, c) for n, c in enumerate(commands, 1)),
         'STEP_ROWS': '\n'.join(step_row(n, s) for n, s in enumerate(steps, 1)),
     })
     return fill('template.html', {
         'REPO': REPO, 'MAIN': main, 'BASE': '../', 'PATH': 'ui/', 'DEV_CURRENT': '', 'UI_CURRENT': ' aria-current="page"',
         'TITLE': 'Design a UI with Claude Code or Codex',
         'TAGLINE': 'Know how it should feel, but not how it should look?',
-        'DESCRIPTION': f'{total} free prompts for designing a UI with Claude Code or Codex. Nothing to install.',
+        'DESCRIPTION': f'Free skills and {total.lower()} prompts for designing a UI with Claude Code or Codex.',
     })
 
 

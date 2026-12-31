@@ -2,7 +2,32 @@
 
 Start with the decision you still need to make. If the change is already clear, skip the prototypes and [build it](#6-build-the-agreed-change).
 
-**Draft.** We have tried several prompts on small examples. They still need testing on a real product. There is nothing to install.
+**Draft.** We have tried the skill and most of the prompts on small made-up examples. They still need testing on a real product.
+
+## Skills to install
+
+With the skills installed, you say what you want in your own words and the agent follows the steps for you. Without them, copy the prompts below.
+
+**Find what you want.** `design-with-me` is ours. It takes you from a feeling to versions you can try, then to the one you choose.
+
+```sh
+npx skills add capableguptadotcom/skills --skill design-with-me --copy -y
+```
+
+**Build it and make it move.** These are by [Emil Kowalski](https://github.com/emilkowalski/skills), who has worked on design at Vercel and Linear. Use them once you know what you want. They install from his repository, so you get his updates.
+
+```sh
+npx skills add emilkowalski/skills --skill emil-design-eng choreograph gestures improve-animations pick-ui-library --copy -y
+```
+
+| Say | Skill | What it does |
+| --- | --- | --- |
+| Make this form **feel friendlier**. | [design-with-me](https://github.com/capableguptadotcom/skills/blob/main/skills/design-with-me/SKILL.md) | Shows you versions of a feeling to try, and changes the real screen only when you say so. |
+| **Polish** this dropdown. | [emil-design-eng](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) | Builds or polishes one component, and decides whether it should move at all. |
+| Bring these cards in **one after another**. | [choreograph](https://github.com/emilkowalski/skills/blob/main/skills/choreograph/SKILL.md) | Makes several things move as one. |
+| Let me **swipe** this panel closed. | [gestures](https://github.com/emilkowalski/skills/blob/main/skills/gestures/SKILL.md) | Makes dragging and swiping follow the finger. |
+| There's **too much animation** here. Tone it down. | [improve-animations](https://github.com/emilkowalski/skills/blob/main/skills/improve-animations/SKILL.md) | Reviews, fixes or removes movement you already have. |
+| **/pick-ui-library** I need a command menu. | [pick-ui-library](https://github.com/emilkowalski/skills/blob/main/skills/pick-ui-library/SKILL.md) | Picks a component library. Runs only when you type its name. |
 
 ## When to use it
 
