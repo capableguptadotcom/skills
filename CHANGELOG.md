@@ -4,7 +4,7 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
-- README rewritten shorter: video, skills, install, making it your own, contributing, and a credit section saying most of the ideas came from other people. The install command no longer names agents; it installs for the ones found on the machine. Maintainer setup and checks moved to `CONTRIBUTING.md`.
+- README rewritten shorter: video, skills, install, making it your own, and a credit section saying most of the ideas came from other people. The install command no longer names agents; it installs for the ones found on the machine. Maintainer setup and checks moved to `CONTRIBUTING.md`.
 
 - Script fixes, each with a unit test that failed before it. The three new cases (`sweep-counts-removed-worktrees`, `draft-with-other-path-spellings`, `accented-file-name`) have not been run with an agent.
   - `skill-feedback`, `sanitize_check.py`: flags paths spelled `/c/...`, `/mnt/c/...`, `D:/...`, `/workspace/...`, `~\...` and `C--Users-...`, bearer tokens, JWTs, and Stripe and Google keys. Before, a draft with any of these passed.

@@ -35,10 +35,6 @@ Commit the new files to share them with your team. Run it again to update.
 
 Fork this repo, edit any `SKILL.md`, delete what you don't need, and install from your fork.
 
-## Contribute
-
-Tell the maintainers what you asked, what the skill did and what should have happened. Leave out private code and data. Please don't open issues or pull requests here. Maintainers: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Credit
 
 Most of this isn't original. The ideas come from other people's skills, posts and talks, rewritten in simpler language to fit how we work. The credit is theirs. We don't know everyone behind them, so we don't list names here.
