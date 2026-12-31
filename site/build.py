@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 REPO = 'capableguptadotcom/skills'
 GUIDE = Path('docs/journey/ui.md')
-# The parts of the example prompts that a reader replaces with their own screen.
-SWAP = re.compile(r'orders screen|marking an order as packed|an order gets marked as packed')
+# The parts of a prompt that the reader fills in, such as [a feeling].
+BLANK = re.compile(r'\[[^\]]+\]')
 WORDS = 'no one two three four five six seven eight nine ten eleven twelve'.split()
 
 
@@ -79,8 +79,12 @@ def ui_guide(root=ROOT):
     return prompt.search(intro)[1], steps
 
 
+def mark_blanks(prompt):
+    return BLANK.sub(r'<mark>\g<0></mark>', escape(prompt, quote=False))
+
+
 def step_row(number, step):
-    ask = SWAP.sub(r'<mark>\g<0></mark>', escape(step['prompt'], quote=False))
+    ask = mark_blanks(step['prompt'])
     return (f'<li><p class="ask" id="step-{number}">{ask}</p>'
             f'<div><h3>{number}. {plain(step["title"])}</h3><p>{plain(step["why"])}</p>'
             f'<p class="copy"><button type="button" class="button small" data-copy="step-{number}" '
@@ -121,7 +125,7 @@ def render_ui(root=ROOT):
     whole, steps = ui_guide(root)
     total = count(len(steps)).capitalize()
     main = fill('ui.html', {
-        'REPO': REPO, 'STEP_COUNT_TITLE': total, 'WHOLE': escape(whole, quote=False),
+        'REPO': REPO, 'STEP_COUNT_TITLE': total, 'WHOLE': mark_blanks(whole),
         'STEP_ROWS': '\n'.join(step_row(n, s) for n, s in enumerate(steps, 1)),
     })
     return fill('template.html', {

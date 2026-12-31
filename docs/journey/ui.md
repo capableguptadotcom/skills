@@ -2,11 +2,11 @@
 
 Takes one piece of UI from a hope to something that feels right. You say what you're hoping for, react to what you see, and craft it one small piece at a time.
 
-**Status: draft.** We have tried most of these prompts once, on one small made-up screen, and none on a real product. They use plain words, so there is nothing to install.
+**Status: draft.** We have tried each prompt once or twice, across eight small made-up interfaces such as a landing page, a tutor chat and a museum kiosk, and none on a real product. They use plain words, so there is nothing to install.
 
 ## When to use it
 
-You know what you're hoping for, but not what it should look like or how it should move. The example is an orders screen for a small shop. Swap in your own.
+You know what you're hoping for, but not what it should look like or how it should move. It works for anything people look at or touch: a page, a form, a dashboard, a chat, or one small part of any of them.
 
 | If you're thinking | Start at |
 | --- | --- |
@@ -17,10 +17,19 @@ You know what you're hoping for, but not what it should look like or how it shou
 | "It works, but it feels dead" | [Step 5](#5-make-it-respond) |
 | "People are about to use it" | [Step 6](#6-try-to-break-it) |
 
+Fill in the `[blanks]` before you send a prompt. Three examples, to show how small and plain an answer can be:
+
+| Blank | A form | A dashboard | A chat |
+| --- | --- | --- | --- |
+| `[what you're making]` | a sign-up form | a usage dashboard | a help chat |
+| `[who it's for]` | someone trying us for the first time | someone about to walk into a meeting | someone who is stuck |
+| `[a feeling]` | effortless | sure of the numbers | listened to |
+| `[one small moment]` | the email turns out to be taken | a number changes | the chat doesn't know the answer |
+
 To go through all of it with one prompt:
 
 ```text
-I'm hoping for an orders screen that makes packing feel calm. I don't know what it should look like. Work through it with me one step at a time: who it's for, what it could feel like, a few versions, how it moves, then what breaks it. Stop after each step so I can react.
+I want to design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Work through it with me one step at a time: what they came for, what it could feel like, a few versions, how it moves, then what breaks it. Stop after each step so I can react.
 ```
 
 ## The steps
@@ -32,27 +41,27 @@ You will go back and forth. That is the work, not a mistake.
 A screen is one side of a conversation. Someone arrives with something on their mind, and the screen answers. So start with one person in one moment, not the whole product.
 
 ```text
-I want to rethink the orders screen. Don't build anything yet. Ask me one question at a time about who uses it, what just happened to them and what they need to know. Then write it as a short conversation between that person and the screen.
+I want to design [what you're making]. Don't build anything yet. Ask me one question at a time about who uses it, what just happened to them and what they need to know. Then write it as a short conversation between that person and the screen.
 ```
 
 Read the conversation out loud. If it sounds awkward, the screen will be too.
 
 ### 2. Borrow a feeling
 
-Good references often come from outside software, such as a paper list or a kitchen ticket. Take the reason it feels good, not the look.
+Good references often come from outside software, such as a paper map, a good host or a light switch. Take the reason it feels good, not the look.
 
 ```text
-What does marking an order as packed remind you of, outside software? Give me three things, how each one feels, and the one part worth borrowing. Don't build anything yet.
+Think about the main thing people do in [what you're making]. What does it remind you of, outside software? Give me three things, how each one feels, and the one part worth borrowing. Don't build anything yet.
 ```
 
 If you already have a reference, say "Ask me what I like about it before you use anything from it."
 
 ### 3. Try a few versions
 
-You can't judge what you haven't seen. "Calm" could mean less to look at, nothing to choose, or nothing to worry about, so ask to see the difference.
+You can't judge what you haven't seen, and one word can mean many things. "Calm" could mean less to look at, nothing to choose, or nothing to worry about. "Fun" could mean playful, surprising or fast. Ask to see the difference.
 
 ```text
-I want the orders screen to feel calm, but I don't know exactly what I mean by that. Make three working versions, each with a different meaning of calm. Tell me each meaning in one line, then stop so I can react. Don't change the real screen.
+I want [what you're making] to feel [a feeling], but I don't know exactly what I mean by that. Make three working versions, each with a different meaning of that feeling. Tell me each meaning in one line, then stop so I can react. Keep them separate from the real product.
 ```
 
 If people will talk to your product, try a rough voice here too. The pauses and the tone are part of the design.
@@ -62,7 +71,7 @@ If people will talk to your product, try a rough voice here too. The pauses and 
 Pick the closest version, then one small part of it. Stay with that part until it feels right.
 
 ```text
-Let's work only on the moment an order gets marked as packed. Show me two small working versions, and tell me honestly what isn't working in each. Keep a list of what we kept, what we dropped and what is still open.
+Let's work only on this moment: [one small moment]. Show me two small working versions, and tell me honestly what isn't working in each. Keep a list of what we kept, what we dropped and what is still open.
 ```
 
 Say what you felt before you suggest a fix. "I wasn't sure it saved" helps more than "make it green". If two tries miss, stop adjusting and think differently:
@@ -83,7 +92,7 @@ Good apps move all the time, but mostly because you did something. Ask whether e
 | **Show:** it moves by itself | A celebration | Rarely, for rare moments |
 
 ```text
-Make the moment an order gets marked as packed feel alive. For each thing that moves, tell me whether it responds to what I did, shows what changed, or moves by itself. Keep the first two quick, and never make me wait for them. Drop the third unless the moment is rare. Respect the reduced motion setting.
+Make this moment feel alive: [one small moment]. For each thing that moves, tell me whether it responds to what I did, shows what changed, or moves by itself. Keep the first two quick, and never make me wait for them. Drop the third unless the moment is rare. Respect the reduced motion setting.
 ```
 
 What others can teach you here:
@@ -96,10 +105,10 @@ What others can teach you here:
 
 ### 6. Try to break it
 
-It looks right with tidy data. Real names are long, connections drop and people click twice.
+It looks right with tidy content. Real names are long, connections drop and people click twice.
 
 ```text
-Try to break the orders screen with the worst realistic data, a failed save, a double click and a phone-sized window. Tell me what goes wrong, worst first. Don't fix anything yet.
+Try to break [what you're making] with the worst realistic content, a slow or failed connection, impatient clicking and a phone-sized window. Skip what doesn't apply. Tell me what goes wrong, worst first. Don't fix anything yet.
 ```
 
 Before you ship, have the code reviewed. If you use our skills, that is `review-change`.
@@ -109,7 +118,7 @@ Before you ship, have the code reviewed. If you use our skills, that is `review-
 Otherwise the next session makes the same mistakes.
 
 ```text
-Go through this session and list what I corrected or chose, as rules, each with my reason. Mark any reason you're guessing. Show me the list first, then save only the ones I approve in DESIGN.md.
+Go through this session and list what I corrected or chose about the design, as rules, each with my reason. Leave out how I asked you to work. Mark any reason you're guessing. Show me the list first, then save only the ones I approve in DESIGN.md.
 ```
 
 After about three different screens, ask which choices keep repeating. Those become your template. One screen only gives you guesses.
@@ -125,12 +134,17 @@ After about three different screens, ask which choices keep repeating. Those bec
 
 Say the moment, the feeling and a comparison:
 
-> When I **open the orders screen in the morning**, I feel **lost**. I want it to feel **calm**, like **a kitchen ticket**, not like **a control room**.
+> When I **(the moment)**, I feel **(how it feels now)**. I want it to feel **(how it should feel)**, like **(something you know)**, not like **(something it reminds you of now)**.
+
+For example:
+
+- When I **reach the payment step**, I feel **rushed**. I want it to feel **safe**, like **a good bank clerk**, not like **a ticket machine with a queue behind me**.
+- When I **open the settings**, I feel **lost**. I want it to feel **obvious**, like **a light switch**, not like **a cockpit**.
 
 If you can't say why, ask:
 
 ```text
-The orders screen makes me feel lost and I can't explain why. Look at it and give me three possible reasons in plain words, with the design name for each. Ask me which is closest. Don't change anything yet.
+Something about [what you're making] feels off and I can't explain why. Look at it and give me three possible reasons in plain words, with the design name for each. Ask me which is closest. Don't change anything yet.
 ```
 
 | You feel | It's often called | You can say |

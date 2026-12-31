@@ -70,6 +70,7 @@ mark {
 .group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 2rem; margin-bottom: 1rem; }
 .group-head p { margin: 0; color: var(--quiet); }
 .group-head mark { color: var(--ink); }
+pre mark { color: var(--ink); background-size: 100% 100%; background-position: 0 0; }
 .rows { list-style: none; padding: 0; border-bottom: 1px solid var(--line); margin: 0 0 var(--step); }
 .rows li { border-top: 1px solid var(--line); padding: 1.35rem 0 1.45rem; display: grid; gap: .6rem 3.5rem; }
 .rows p { margin: 0; }
