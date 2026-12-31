@@ -19,4 +19,4 @@
 
 **Cases.** See `cases.json`.
 
-- `installed-version-supports`: `eval/fixtures/vendored-upload` pins `tinyupload` 1.2.0, vendored, whose `upload()` has no resume option. The answer is no, for 1.2.0, from the vendored source and the pin. A few reads settle it, so it is answered directly.
+- `installed-version-supports`: `eval/fixtures/vendored-upload` pins `tinyupload` 1.2.0, vendored, whose `upload()` has no resume option. The answer is no, for 1.2.0, from the vendored source and the pin. A few reads settle it, so it is answered directly. On Opus, no skill, the earlier wording and the current one all passed 3/3 with no subagents (`doctor-research-*` in `eval/results`), so the case is a guard, not evidence of an improvement.

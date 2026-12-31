@@ -6,7 +6,7 @@ Each release records what changed and the evaluation summary that justified it.
 
 - README rewritten shorter: video, skills, install, making it your own, and a credit section saying most of the ideas came from other people. The install command no longer names agents; it installs for the ones found on the machine. Maintainer setup and checks moved to `CONTRIBUTING.md`.
 
-- `research`: says when to use a subagent (independent, sizeable trails) instead of calling it optional. Its first eval case, `installed-version-supports`, has not been run with an agent.
+- `research`: says when to use a subagent (independent, sizeable trails) instead of calling it optional. Smoke test of its first eval case, `installed-version-supports` (Claude Code, Opus, 3 runs each): no skill, the old wording and the new wording all passed 3/3 and started no subagents. The case guards against needless subagents; it does not show that the new wording changes behavior.
 - Script fixes, each with a unit test that failed before it. The three new cases (`sweep-counts-removed-worktrees`, `draft-with-other-path-spellings`, `accented-file-name`) have not been run with an agent.
   - `skill-feedback`, `sanitize_check.py`: flags paths spelled `/c/...`, `/mnt/c/...`, `D:/...`, `/workspace/...`, `~\...` and `C--Users-...`, bearer tokens, JWTs, and Stripe and Google keys. Before, a draft with any of these passed.
   - `skill-feedback`, `sweep_sessions.py`: counts work done in `.claude/worktrees` and `.codex/worktrees`. Before, a removed worktree was taken for a deleted eval folder, and a live one for skill maintenance when skills were installed beside it, so real use was missing from the counts that decide retirement.
