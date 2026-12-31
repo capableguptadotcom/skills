@@ -1,0 +1,31 @@
+<section class="hero wrap">
+  <h1>Know how it should feel, but not how it should look?</h1>
+  <div class="hero-side">
+    <p>{{STEP_COUNT_TITLE}} prompts to copy. Nothing to install.</p>
+    <p class="actions"><a class="button" href="#start">Get the starter prompt</a>
+    <a href="https://github.com/{{REPO}}/blob/main/docs/journey/ui.md">See the workflow</a></p>
+  </div>
+</section>
+
+<section class="wrap" id="steps" aria-labelledby="steps-title">
+  <div class="group-head">
+    <h2 id="steps-title">One step at a time</h2>
+    <p>Start at any step. Swap <mark>these words</mark> for your own.</p>
+  </div>
+  <ol class="rows prompts">
+{{STEP_ROWS}}
+  </ol>
+</section>
+
+<section class="install" id="start" aria-labelledby="start-title">
+  <div class="wrap install-grid">
+    <div>
+      <h2 id="start-title">Or do it all from one starter prompt</h2>
+      <p>It stops after each step, so you can react.</p>
+    </div>
+    <div class="result">
+      <pre tabindex="0"><code id="whole">{{WHOLE}}</code></pre>
+      <p class="copy"><button type="button" class="button light" data-copy="whole">Copy prompt</button> <span role="status"></span></p>
+    </div>
+  </div>
+</section>

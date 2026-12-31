@@ -5,6 +5,8 @@
 The list of skills, what each one does and whether it runs on its own all come from
 the SKILL.md files, so a changed, new or removed skill needs no edit here.
 examples.json only adds a sample request; a skill without one shows its name.
+The UI page comes from docs/journey/ui.md in the same way: each numbered step gives
+its title, its first paragraph and its first prompt.
 """
 
 from html import escape
@@ -19,6 +21,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 REPO = 'capableguptadotcom/skills'
+GUIDE = Path('docs/journey/ui.md')
+# The parts of the example prompts that a reader replaces with their own screen.
+SWAP = re.compile(r'orders screen|marking an order as packed|an order gets marked as packed')
 WORDS = 'no one two three four five six seven eight nine ten eleven twelve'.split()
 
 
@@ -56,29 +61,81 @@ def row(skill, example):
             f'<div>{title}<p>{escape(skill["does"], quote=False)}</p></div></li>')
 
 
+def plain(text):
+    """Markdown prose as HTML text: links keep their words, emphasis goes."""
+    text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text)
+    return escape(re.sub(r'\*\*|`', '', text), quote=False)
+
+
+def ui_guide(root=ROOT):
+    """The whole-journey prompt and the numbered steps of the UI guide."""
+    text = (root / GUIDE).read_text(encoding='utf-8')
+    prompt = re.compile(r'^```text\n(.*?)\n```$', re.S | re.M)
+    intro, *parts = re.split(r'^### \d+\. ', text.split('\n## What you end up with')[0], flags=re.M)
+    steps = []
+    for part in parts:
+        title, body = part.split('\n', 1)
+        steps.append({'title': title.strip(), 'why': body.strip().split('\n\n')[0], 'prompt': prompt.search(body)[1]})
+    return prompt.search(intro)[1], steps
+
+
+def step_row(number, step):
+    ask = SWAP.sub(r'<mark>\g<0></mark>', escape(step['prompt'], quote=False))
+    return (f'<li><p class="ask" id="step-{number}">{ask}</p>'
+            f'<div><h3>{number}. {plain(step["title"])}</h3><p>{plain(step["why"])}</p>'
+            f'<p class="copy"><button type="button" class="button small" data-copy="step-{number}" '
+            f'aria-label="Copy prompt {number}">Copy</button> <span role="status"></span></p></div></li>')
+
+
+def fill(name, values):
+    text = (SITE / name).read_text(encoding='utf-8')
+    return re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], text)
+
+
 def render(root=ROOT):
     examples = json.loads((SITE / 'examples.json').read_text(encoding='utf-8'))
     order = list(examples)
     skills = sorted(public_skills(root), key=lambda s: order.index(s['name']) if s['name'] in order else len(order))
     auto = [s for s in skills if not s['by_name']]
     named = [s for s in skills if s['by_name']]
-    values = {
+    total = count(len(skills))
+    main = fill('development.html', {
         'REPO': REPO,
-        'COUNT': count(len(skills)),
-        'COUNT_TITLE': count(len(skills)).capitalize(),
+        'COUNT': total,
+        'COUNT_TITLE': total.capitalize(),
         'AUTO_ROWS': '\n'.join(row(s, examples.get(s['name'])) for s in auto),
         'NAMED_ROWS': '\n'.join(row(s, examples.get(s['name'])) for s in named),
         'CHOICES': '\n'.join(f'<label><input type="checkbox" name="skill" value="{s["name"]}"> {s["name"]}</label>'
                              for s in auto + named),
-    }
-    page = (SITE / 'template.html').read_text(encoding='utf-8')
-    return re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], page)
+    })
+    return fill('template.html', {
+        'REPO': REPO, 'MAIN': main, 'BASE': '', 'PATH': '', 'DEV_CURRENT': ' aria-current="page"', 'UI_CURRENT': '',
+        'TITLE': 'Development skills for Claude Code and Codex',
+        'TAGLINE': 'Ask your coding agent as usual. The right skill steps in.',
+        'DESCRIPTION': f'{total.capitalize()} free skills for Claude Code and Codex. '
+                       'See what each one does, then copy one install command.',
+    })
+
+
+def render_ui(root=ROOT):
+    whole, steps = ui_guide(root)
+    total = count(len(steps)).capitalize()
+    main = fill('ui.html', {
+        'REPO': REPO, 'STEP_COUNT_TITLE': total, 'WHOLE': escape(whole, quote=False),
+        'STEP_ROWS': '\n'.join(step_row(n, s) for n, s in enumerate(steps, 1)),
+    })
+    return fill('template.html', {
+        'REPO': REPO, 'MAIN': main, 'BASE': '../', 'PATH': 'ui/', 'DEV_CURRENT': '', 'UI_CURRENT': ' aria-current="page"',
+        'TITLE': 'Design a UI with Claude Code or Codex',
+        'TAGLINE': 'Know how it should feel, but not how it should look?',
+        'DESCRIPTION': f'{total} free prompts for designing a UI with Claude Code or Codex. Nothing to install.',
+    })
 
 
 def build(out):
-    page = render()
-    out.mkdir(parents=True, exist_ok=True)
-    (out / 'index.html').write_text(page, encoding='utf-8', newline='\n')
+    (out / 'ui').mkdir(parents=True, exist_ok=True)
+    (out / 'index.html').write_text(render(), encoding='utf-8', newline='\n')
+    (out / 'ui' / 'index.html').write_text(render_ui(), encoding='utf-8', newline='\n')
     for name in ('styles.css', 'app.js', 'favicon.svg'):
         shutil.copyfile(SITE / name, out / name)
     shutil.copyfile(ROOT / 'training' / 'thumbnail.png', out / 'video-poster.png')
