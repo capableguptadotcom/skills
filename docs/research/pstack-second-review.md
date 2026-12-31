@@ -1,5 +1,7 @@
 # Pstack, second review: what changed, what is used, what to adopt
 
+Names used here have since changed: `shape-change` is `plan-with-me`, `map-states` is `find-bad-states` and `deepen-prompt` is `sharpen-prompt`.
+
 28 November 2026. This follows the [first review](../pstack-first-review.md) (pinned at [`4dd1d05`](https://github.com/cursor/plugins/tree/4dd1d05818d19792e7cd6e818f1667f95f7e1dbe/pstack), 0.15.36) and does not repeat it. New pin: [`b7b93c3`](https://github.com/cursor/plugins/tree/b7b93c36be9bcc36a74db438e0fd385d660bc559/pstack), 0.15.48, 26 November 2026. No upstream installer, helper or test was run. Third-party skill files were copied only into eval workspaces outside this repository. The one third-party program run was everystate 0.4.1, with the user's permission (section 5).
 
 **Short answer.** pstack is widely installed and actively maintained, but nobody has published a measured effect on outcomes, its authors included. Its three most-installed skills were evaluated here against no skill and against the pack skill that owns the job. None clears the bar in `CONTRIBUTING.md`, so none is added:
@@ -64,7 +66,7 @@ Common criticisms across the write-ups: overkill for small changes, high token c
 
 | Entrypoint | Changed since pin | Class | Owner or reason |
 | --- | --- | --- | --- |
-| architect | Cut to 11 lines | Covered | `shape-change` ([design reference](../../skills/shape-change/references/design.md)): compare caller-facing shapes before code. |
+| architect | Cut to 11 lines | Covered | `shape-change`, now `plan-with-me` ([design reference](../../skills/plan-with-me/references/design.md)): compare caller-facing shapes before code. |
 | arena | Shorter | Not worth it | A multi-model panel keyed to Cursor model slugs; Claude Code subagents and workflows run parallel attempts when a user asks. |
 | automate-me | Wording | Not worth it | Infers a personal working mode from history; session learning stays with `skill-feedback`'s maintainer sweep. |
 | benchmark-checklist | No | Covered | `diagnose` ([performance reference](../../skills/diagnose/references/performance.md)). |
@@ -213,10 +215,10 @@ Fit with this pack's rules: Python-only scripts, no network in scripts and nothi
 
 Added 29 November 2026. The statechart draft answered "can these steps happen in a bad order?" for a flow the user had already named, and no skill answered that just as well. Teams asked for something else: *"Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates."* That is discovery across a codebase. Nobody names the flows, and a broad prompt over many files is where an agent without guidance is most likely to miss things or over-report.
 
-[`map-states`](../../skills/map-states/SKILL.md) is built for that request:
+[`map-states`](../../skills/find-bad-states/SKILL.md) is built for that request:
 
-1. Find the machines: status fields, flag bags, React state, lifecycles spread over webhooks, jobs and UI actions, values read and written back whole ([where state hides](../../skills/map-states/references/where-state-hides.md), with TypeScript, React, Next.js and Effect patterns).
-2. Map each one from the code, with every transition citing its line. [`state_chart.py`](../../skills/map-states/scripts/state_chart.py) draws the Mermaid diagram and reports states nothing reaches, dead ends and transitions with no cited line.
+1. Find the machines: status fields, flag bags, React state, lifecycles spread over webhooks, jobs and UI actions, values read and written back whole ([where state hides](../../skills/find-bad-states/references/where-state-hides.md), with TypeScript, React, Next.js and Effect patterns).
+2. Map each one from the code, with every transition citing its line. [`state_chart.py`](../../skills/find-bad-states/scripts/state_chart.py) draws the Mermaid diagram and reports states nothing reaches, dead ends and transitions with no cited line.
 3. Mark the transitions the domain forbids and the invalid states.
 4. Look for races and lost updates. When reading cannot settle one, name the order of steps a test would have to force.
 5. Clear the safe machines, with the reason.
@@ -224,7 +226,7 @@ Added 29 November 2026. The statechart draft answered "can these steps happen in
 
 It runs automatically, and it edits nothing.
 
-**Evaluation** ([eval/map-states](../../eval/map-states/)). One synthetic Next.js and TypeScript storefront with five machines:
+**Evaluation** ([eval/find-bad-states](../../eval/find-bad-states/)). One synthetic Next.js and TypeScript storefront with five machines:
 
 - **Three with planted defects:** a late or repeated payment webhook that revives a canceled order; a cancel allowed after delivery, which a refund job then refunds; an order-list hook whose error is never cleared; a cart that loses concurrent adds.
 - **Two correct:** an exhaustive upload union, and a single-flight token refresh.

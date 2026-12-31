@@ -4,7 +4,7 @@ Usage (from the repository root):
     python <skill>/scripts/plan_state.py [--plan PATH]
     python <skill>/scripts/plan_state.py done N --evidence "what failed before and passes now" [--plan PATH]
 
-A plan is a Markdown file with a "## Slices" section of numbered items, as shape-change writes it.
+A plan is a Markdown file with a "## Slices" section of numbered items, as plan-with-me writes it.
 A slice is done when its item says **Done.** The first form only reads. "done" writes one line of the plan.
 """
 

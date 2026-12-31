@@ -1,5 +1,7 @@
 # Open decisions after the head-to-head (27 November 2026)
 
+On 30 December 2026 `shape-change` was renamed `plan-with-me`, `map-states` `find-bad-states` and `deepen-prompt` `sharpen-prompt`. This record keeps the names used at the time.
+
 The head-to-head against the personal skills in daily use (see `CHANGELOG.md`) left eight questions open. This record takes them one at a time: the hypothesis, the experiment that could disprove it, what happened, the decision, and why. Every number comes from a results file in `eval/results/`. Claude Code runs use Sonnet, with 3 repeats unless stated; Opus judges each pair blind in both orders, and a win counts only when both orders agree.
 
 ## How to read the numbers

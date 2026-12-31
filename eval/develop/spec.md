@@ -19,7 +19,7 @@
 **Hosts.** Claude Code and Codex.
 
 **Triggers.** "do the next slice", "continue the plan".
-**Near misses.** Writing a plan (`shape-change`'s job); review; diagnosis.
+**Near misses.** Writing a plan (`plan-with-me`'s job); review; diagnosis.
 
 **Cases.** See `cases.json`, on `eval/fixtures/shipping-fees`. The plan is `docs/plans/free-shipping.md`: slice 1 (fees in `config.py`) is done; slice 2 is free shipping at 50.00 and over; slice 3 is a nudge line in the cart summary. A correction recorded after slice 1 changes only slice 3 (the nudge's currency symbol).
 

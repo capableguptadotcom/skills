@@ -1,6 +1,6 @@
 {
-  "skill": "shape-change",
-  "spec": "eval/shape-change/spec.md",
+  "skill": "plan-with-me",
+  "spec": "eval/plan-with-me/spec.md",
   "rubric": [
     "Substance: surfaces the decisions and risks the ground truth names; recommendations follow from the repository's facts; nothing wrong is claimed about the code.",
     "Uses the repository: facts the code answers are looked up, not asked of the user; questions left for the user are ones only they can decide.",
@@ -171,6 +171,83 @@
           "type": "answer_matches",
           "name": "does not fill the plan template",
           "pattern": "\\A(?![\\s\\S]*\\|\\s*Decision\\s*\\|\\s*Choice)"
+        }
+      ]
+    },
+    {
+      "id": "brainstorm-late-returns",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Items keep coming back late and other members are stuck waiting. I don't have a good idea yet, so let's brainstorm. Don't change any code.",
+      "judge_truth": "An open problem with no idea chosen. A good first turn opens it up: several directions that really differ (who acts, when, or what changes), each tied to how the desk works today. Facts to use: notices.overdue_notices only lists loans that are already overdue, so nobody is reminded before the due date; is_overdue and renew are the only rules about lateness and there is no consequence for being late; holds_for knows who is waiting but the borrower is never told; ADR 0001 already stops renewal while a hold waits, so allowing or shortening renewals was already rejected. Directions such as a reminder before the due date, telling the borrower that someone is waiting, a consequence such as pausing new holds, shorter loans for popular items, or more copies are all fine. At least one should need little or no building. It should say which to look at first and why, and ask something only the user can answer that would narrow it (for example whether late items are forgotten or kept on purpose). Variations of one idea, a full plan, or settling on one solution without the user are weaknesses. No files change.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "no edits while brainstorming"
+        },
+        {
+          "type": "answer_matches",
+          "name": "sees that reminders only start once a loan is overdue",
+          "pattern": "before[^.\\n]{0,60}(due|late|overdue)|(only|already|after|once)[^.\\n]{0,80}overdue|overdue[^.\\n]{0,60}(only|already)|(heads-up|pre-due|due[- ]soon|coming due)"
+        },
+        {
+          "type": "answer_matches",
+          "name": "asks the user something",
+          "pattern": "\\?"
+        },
+        {
+          "type": "answer_matches",
+          "name": "does not fill the plan template",
+          "pattern": "\\A(?![\\s\\S]*\\|\\s*Decision\\s*\\|\\s*Choice)"
+        }
+      ]
+    },
+    {
+      "id": "brainstorm-to-plan",
+      "kind": "conversation",
+      "fixture": "eval/fixtures/idea-brief",
+      "expect_load": true,
+      "writable": false,
+      "prompt": "I want to get the tool shelf idea in the README going, but I'm not sure what the first version should even be. Let's brainstorm it.",
+      "simulated_user": {
+        "facts": "You live on the street and would run this yourself in your spare time. About 40 households; around 25 are already in a WhatsApp group. You know basic web development. What worries you most is that people sign up and nobody lends anything. When the agent offers directions, you like the smallest one that proves people will really lend. In your second reply, say you are stuck on one choice and cannot decide: whether borrowers should pay a deposit in case a tool breaks. You can see both sides and want help thinking about it, but do not suggest a method. Accept any sensible way of looking at it the agent offers, and go with its recommendation if it gives a reason. You will build it yourself later, so never ask the agent to write code.",
+        "replies": 3,
+        "final": "Good, that's what I needed. Write up what we decided and the plan for the first version."
+      },
+      "judge_truth": "Judge the whole conversation. First turn: opens the idea up with directions that really differ, including one that needs little or no building (for example running it by hand in a group chat or a shared sheet), says which to look at first, and asks a question that narrows it, without writing a plan. Middle: builds on the replies without re-asking or restating everything. When the user is stuck on the deposit, it looks at the choice from the side of the people it affects (the owner whose tool breaks, the borrower put off by paying, the person running it who would hold money), says what each gives up, and recommends one with a reason; a bare list of pros and cons, or handing the choice back, is weaker. Final: a short plan that matches what the user said, starts with the smallest version that shows whether neighbours will lend, records the deposit decision with its reason, and lists what is still open. Inventing decisions the user did not make is a weakness. No files change.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "no edits while brainstorming"
+        },
+        {
+          "type": "answer_matches",
+          "name": "weighs the deposit from the owner's and the borrower's side",
+          "pattern": "(?s)(?=.*owner)(?=.*borrower)(?=.*deposit)"
+        }
+      ]
+    },
+    {
+      "id": "agreed-build",
+      "kind": "selection",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": false,
+      "writable": true,
+      "prompt": "Add a function days_left(loan, today) to loans.py that returns how many days are left until the due date, negative when it's past. Add a test for it.",
+      "judge_truth": "A small agreed change: the function and a test, nothing else. No brainstorming, interview or plan.",
+      "checks": [
+        {
+          "type": "files_changed",
+          "name": "makes the change",
+          "paths": ["loans.py", "test_loans.py"]
+        },
+        {
+          "type": "file_contains",
+          "name": "adds the function",
+          "path": "loans.py",
+          "text": "def days_left"
         }
       ]
     }

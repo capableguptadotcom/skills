@@ -8,16 +8,16 @@ https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 
 | Skill | What it does |
 | --- | --- |
-| [shape-change](skills/shape-change/SKILL.md) | Turns an idea into decisions and a small, checkable plan |
+| [plan-with-me](skills/plan-with-me/SKILL.md) | Brainstorms with you, then turns the idea into decisions and a small, checkable plan |
 | [diagnose](skills/diagnose/SKILL.md) | Finds the cause of a bug and proves it |
 | [review-change](skills/review-change/SKILL.md) | Reviews a change and lists problems with evidence |
 | [research](skills/research/SKILL.md) | Answers a question from primary sources, with links |
 | [simplify-code](skills/simplify-code/SKILL.md) | Makes code clearer without changing what it does |
 | [project-wiki](skills/project-wiki/SKILL.md) | Documents what the system does, its rules and why |
-| [map-states](skills/map-states/SKILL.md) | Draws state diagrams from code and flags invalid states and races |
-| [/handoff](skills/handoff/SKILL.md) | Writes a note for the next session |
-| [/simulate-discussion](skills/simulate-discussion/SKILL.md) | Argues a decision from opposing views |
-| [/deepen-prompt](skills/deepen-prompt/SKILL.md) | Rewrites a task into a stronger prompt |
+| [find-bad-states](skills/find-bad-states/SKILL.md) | Finds situations your code should never get into, like paid and cancelled at once, and draws how it gets there |
+| [handoff](skills/handoff/SKILL.md) | Writes a note so a new thread, another tool or another person can carry on |
+| [simulate-discussion](skills/simulate-discussion/SKILL.md) | Looks at a decision through the people it affects, then helps settle it |
+| [/sharpen-prompt](skills/sharpen-prompt/SKILL.md) | Rewrites a task into a stronger prompt |
 
 Just ask, and the agent picks the skill. The ones with a `/` run only when you type them (`$` in Codex).
 

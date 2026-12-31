@@ -16,7 +16,7 @@ HANDOFF_STATE = ROOT / 'skills/handoff/scripts/handoff_state.py'
 SESSION_INFO = ROOT / 'skills/skill-feedback/scripts/session_info.py'
 SANITIZE = ROOT / 'skills/skill-feedback/scripts/sanitize_check.py'
 SWEEP = ROOT / 'skills/skill-feedback/scripts/sweep_sessions.py'
-STATE_CHART = ROOT / 'skills/map-states/scripts/state_chart.py'
+STATE_CHART = ROOT / 'skills/find-bad-states/scripts/state_chart.py'
 
 
 def run(script, *args, cwd=None, isolated=True, env=None):
@@ -513,7 +513,7 @@ class RescoreTests(unittest.TestCase):
 
 
 class StateChartTests(unittest.TestCase):
-    """map-states' renderer: a machine read from the code becomes a diagram plus checks on the map."""
+    """find-bad-states' renderer: a machine read from the code becomes a diagram plus checks on the map."""
 
     def write(self, name, data):
         path = Path(self.tmp.name) / name

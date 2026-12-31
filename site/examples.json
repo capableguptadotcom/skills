@@ -1,12 +1,12 @@
 {
   "diagnose": "Checkout fails for some customers. [[Why?]]",
-  "shape-change": "I have an idea for a booking app. [[Grill me before we build it.]]",
+  "plan-with-me": "I have an idea for a booking app. [[Let's brainstorm.]]",
   "review-change": "[[Review my branch]] before I open the PR.",
-  "map-states": "Draw the order lifecycle as a [[state diagram]].",
+  "find-bad-states": "Can an order end up [[both paid and cancelled]]?",
   "research": "[[Which]] Postgres [[versions support]] MERGE?",
   "simplify-code": "This function is hard to read. [[Clean it up.]]",
   "project-wiki": "[[Document how]] billing works in this repo.",
-  "handoff": "[[/handoff]]",
-  "simulate-discussion": "[[/simulate-discussion]] Should we build search or buy it?",
-  "deepen-prompt": "[[/deepen-prompt]] Compare our two search engines."
+  "handoff": "I'm moving to a new thread. [[Write a handoff note]].",
+  "simulate-discussion": "Should refunds be automatic? [[Simulate a discussion.]]",
+  "sharpen-prompt": "[[/sharpen-prompt]] Compare our two search engines."
 }

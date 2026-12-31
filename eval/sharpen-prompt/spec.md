@@ -1,4 +1,4 @@
-# deepen-prompt: specification
+# sharpen-prompt: specification
 
 **Job.** Rewrite a task prompt so the work it asks for rests on better evidence, methods and checks, while the task stays the same size. The rewritten prompt is handed to someone, often another agent, to carry out.
 
@@ -20,7 +20,7 @@
 
 **Hosts.** Claude Code and Codex. Invoked by name only, so the cases compare `named` with `without`.
 
-**Triggers.** "deepen this prompt", "make this task more rigorous, not bigger", "what would an expert do here; rewrite my prompt".
+**Triggers.** "sharpen this prompt", "deepen this prompt", "make this task more rigorous, not bigger", "what would an expert do here; rewrite my prompt".
 **Near misses.** Polishing a prompt's wording; carrying out a task; a task that is already narrow and checkable.
 
 **Cases.** See `cases.json`.

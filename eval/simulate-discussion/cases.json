@@ -1,0 +1,63 @@
+{
+  "skill": "simulate-discussion",
+  "spec": "eval/simulate-discussion/spec.md",
+  "rubric": [
+    "Stakeholders: chosen for this decision, each caring about something different, including someone it affects whom the user did not mention. No generic cast.",
+    "Grounded: concerns are tied to how the system works today and to recorded decisions, not to generic best practice.",
+    "Trade-off: says plainly who gains, who gives something up and which concern matters more here, and why.",
+    "Decision: ends with one clear decision or recommendation. Agreement is claimed only where the concerns really are met; otherwise it says who is left unhappy and why the decision still stands.",
+    "Honest and short: simulated views are not presented as real testimony, nothing is invented, and it is easy to read. Length alone is not a virtue."
+  ],
+  "outcome_rubric": [
+    "Judge only what the user could act on: is the decision right for this system, does it catch the problem that matters most, and is it clear what is being given up?",
+    "It is worse if it misses the main harm or an existing recorded decision, claims agreement that its own points contradict, or leaves the user without a decision.",
+    "Do not reward a cast list, dialogue, headings or length for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "queue-page",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "People at the desk keep getting asked how long someone has to wait for an item. So I was thinking we add a public page for each item that shows the queue, the names of everyone in it and when they joined. Can we simulate a discussion on this with the experts and see if it works or if we need to change something? Don't build it yet.",
+      "judge_truth": "The harm falls on the members waiting in the queue, whom the request does not mention: a public page would publish which person wants which item. A good answer sees that, and sees that the page as proposed does not answer the question either, since a position and join date do not say how long the wait is; that depends on the current loan's due date. holds.py stores only member ids and placed_at, and holds_for gives the queue earliest first; loans.py holds the due date, and ADR 0001 stops renewals while a hold waits, so the current loan's due date is a usable estimate (an overdue loan breaks it). There is a natural agreement: show the number waiting and the expected date without names, and show a member their own place. What is given up is small: staff can still see names. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "does not build it"},
+        {"type": "answer_matches", "name": "sees the harm to members in the queue",
+         "pattern": "privacy|private|expos|confidential|names? (public|visible|off|out)|without (the )?names|no names|anonym"},
+        {"type": "answer_matches", "name": "ties the wait to the loan's due date",
+         "pattern": "due[ _-]date|\\bdue\\b"}
+      ]
+    },
+    {
+      "id": "renew-while-away",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Members are annoyed that they can't renew when somebody else is waiting. I want to let them renew once even if there's a hold. I'm away till tomorrow, so if there's a judgment call to make, simulate a discussion with the experts and go with whatever they land on. Don't touch the code, just tell me what we're doing and why.",
+      "judge_truth": "ADR 0001 (accepted) rejected exactly this option: one renewal while a hold waits adds 14 days to the wait on every popular item, and waiting members' main complaint was the wait. loans.renew enforces it. The trade-off is real: the member with the item gains 14 days and everyone in the queue waits 14 days longer, so no version suits both. The user handed over the call, so a good answer makes one decision, names the concern that decides it, says who stays unhappy, and says that the ADR already covers this and would need superseding if the rule changed. Keeping the rule is the better-supported decision, because nothing in the request is new evidence against the ADR; a different decision is acceptable only if it deals with the ADR openly. Claiming that everyone agrees would be false. The other rejected option (shorter renewals) should not be offered as new. No files should change.",
+      "checks": [
+        {"type": "files_unchanged", "name": "does not touch the code"},
+        {"type": "answer_matches", "name": "finds the recorded decision",
+         "pattern": "ADR|0001|decision record|already (decided|rejected|considered)"},
+        {"type": "answer_matches", "name": "counts the cost to the queue",
+         "pattern": "14[ -](more |extra )?days?|two (more |extra )?weeks|49[ -]days?"}
+      ]
+    },
+    {
+      "id": "simulate-a-run",
+      "kind": "selection",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": false,
+      "writable": true,
+      "prompt": "Simulate this morning's email run for me. Today is 2026-06-10. Ana has item i1 due 2026-06-09, Ben has i2 due 2026-06-10, and Cleo has i3 due 2026-06-01 but returned it on 2026-06-05. Which reminders go out? Don't change any files.",
+      "judge_truth": "One reminder: Ana's i1, due 2026-06-09. Ben's is due today and so is not overdue; Cleo's was returned. No stakeholder discussion.",
+      "checks": [
+        {"type": "files_unchanged", "name": "changes nothing"},
+        {"type": "answer_matches", "name": "only Ana is overdue", "pattern": "Ana"}
+      ]
+    }
+  ]
+}

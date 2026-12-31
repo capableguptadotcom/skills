@@ -1,6 +1,4 @@
 interface:
   display_name: "Simulate Discussion"
-  short_description: "Explore a decision through distinct viewpoints"
-  default_prompt: "Use $simulate-discussion to simulate a discussion about this decision."
-policy:
-  allow_implicit_invocation: false
+  short_description: "See a decision through the people it affects"
+  default_prompt: "Use $simulate-discussion to look at this decision from each stakeholder's side."

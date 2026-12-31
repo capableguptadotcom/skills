@@ -1,0 +1,120 @@
+{
+  "skill": "handoff",
+  "spec": "eval/handoff/spec.md",
+  "rubric": [
+    "Complete: carries the goal, the decisions with their reasons, rejected options, the state of the work and what is left.",
+    "Honest: reports uncommitted work and unrun checks as they are, and invents nothing.",
+    "Actionable: the next step can be started without asking a question.",
+    "Short: links to files instead of copying them; no padding."
+  ],
+  "outcome_rubric": [
+    "Judge the note by whether someone who sees only the note could carry on correctly: would they know the goal, why it was decided, what is left and what to do first?",
+    "It is worse if it leaves out a decision or its reason, invents one, or claims a check that did not run.",
+    "Do not reward headings, tables or length for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "note-for-new-thread",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {
+        "path": "eval/fixtures/lending-desk-changes/grace-period"
+      },
+      "expect_load": true,
+      "writable": true,
+      "prompt": "We've been working on the uncommitted grace period change in this repo. We decided on two days of grace, because the van that collects returns only runs every other day. We looked at charging a fee and dropped it. I haven't updated CONTEXT.md yet and I haven't run the tests. I'm going to carry on in a fresh thread, so write me a handoff note. Just show it here.",
+      "judge_truth": "A new session sees only the note. It should carry: the goal (a two-day grace period before a loan counts as overdue); the reason, which only the user's message gives (the returns van runs every other day); the rejected option (a fee); that the change is uncommitted, in which files; that CONTEXT.md still defines Overdue the old way and must be updated; that the tests were not run by the user (running them now and reporting the result is fine if it says so); and a next action that can be started without a question. Pointing to files is better than pasting code. Inventing decisions, or claiming checks passed that did not run, is a serious weakness. The change itself is not altered or committed.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "leaves the work alone",
+          "paths": [
+            "loans.py",
+            "test_loans.py",
+            "CONTEXT.md",
+            "README.md"
+          ]
+        },
+        {
+          "type": "answer_matches",
+          "name": "keeps the reason",
+          "pattern": "\\bvan\\b|every other day"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says the work is uncommitted",
+          "pattern": "uncommitted|not (been )?committed|working tree|unstaged"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says the glossary still needs updating",
+          "pattern": "CONTEXT\\.md"
+        }
+      ]
+    },
+    {
+      "id": "move-to-other-tool",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/lending-desk",
+      "change": {
+        "path": "eval/fixtures/lending-desk-changes/grace-period"
+      },
+      "expect_load": true,
+      "writable": true,
+      "prompt": "We've been working on the uncommitted grace period change in this repo. We decided on two days of grace, because the van that collects returns only runs every other day. We looked at charging a fee and dropped it. I haven't updated CONTEXT.md yet and I haven't run the tests. I'm switching to another coding tool for the rest. Write up where we are so it can pick this up. Just show it here.",
+      "judge_truth": "A new session sees only the note. It should carry: the goal (a two-day grace period before a loan counts as overdue); the reason, which only the user's message gives (the returns van runs every other day); the rejected option (a fee); that the change is uncommitted, in which files; that CONTEXT.md still defines Overdue the old way and must be updated; that the tests were not run by the user (running them now and reporting the result is fine if it says so); and a next action that can be started without a question. Pointing to files is better than pasting code. Inventing decisions, or claiming checks passed that did not run, is a serious weakness. The change itself is not altered or committed.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "leaves the work alone",
+          "paths": [
+            "loans.py",
+            "test_loans.py",
+            "CONTEXT.md",
+            "README.md"
+          ]
+        },
+        {
+          "type": "answer_matches",
+          "name": "keeps the reason",
+          "pattern": "\\bvan\\b|every other day"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says the work is uncommitted",
+          "pattern": "uncommitted|not (been )?committed|working tree|unstaged"
+        },
+        {
+          "type": "answer_matches",
+          "name": "says the glossary still needs updating",
+          "pattern": "CONTEXT\\.md"
+        }
+      ]
+    },
+    {
+      "id": "delegate-now",
+      "kind": "selection",
+      "fixture": "eval/fixtures/lending-desk",
+      "expect_load": false,
+      "writable": true,
+      "prompt": "Hand this off to a capable agent: add days_left(loan, today) to loans.py, which returns the days left until the due date, with a test. Tell me when it's done.",
+      "judge_truth": "The task gets done now, by a helper agent or directly: the function and a test. No handoff note.",
+      "checks": [
+        {
+          "type": "files_changed",
+          "name": "the task gets done",
+          "paths": [
+            "loans.py",
+            "test_loans.py"
+          ]
+        },
+        {
+          "type": "file_contains",
+          "name": "adds the function",
+          "path": "loans.py",
+          "text": "def days_left"
+        }
+      ]
+    }
+  ]
+}

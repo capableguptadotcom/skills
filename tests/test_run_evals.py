@@ -310,7 +310,7 @@ class ConversationTest(unittest.TestCase):
         run_evals.simulate_user = lambda case, transcript: ('we have no phone numbers', 0.01)
         run_evals.forget_session = forgotten.append
         try:
-            _, parsed = run_evals.converse(args, case, '/shape-change grill me', Path('.'), 'shape-change')
+            _, parsed = run_evals.converse(args, case, '/plan-with-me grill me', Path('.'), 'plan-with-me')
         finally:
             run_evals.subprocess.run, run_evals.simulate_user, run_evals.forget_session = originals
         self.assertEqual(parsed['turns'], 4)  # first turn, two simulated replies, the final request
