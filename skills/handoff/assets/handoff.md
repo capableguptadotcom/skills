@@ -17,7 +17,7 @@
 
 ## Current state
 
-<paste handoff_state.py output, then one line on what is half-finished>
+<relevant Git state from handoff_state.py, then one line on what is half-finished>
 
 ## Open problems
 

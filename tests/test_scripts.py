@@ -66,6 +66,21 @@ class GitRepoTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('merge-base with main', result.stdout)
 
+    def test_branch_scope_excludes_main_only_and_local_changes(self):
+        git(self.repo, 'switch', 'main')
+        (self.repo / 'main-only.py').write_text('value = 1\n', encoding='utf-8')
+        git(self.repo, 'add', 'main-only.py')
+        git(self.repo, 'commit', '-qm', 'advance main')
+        git(self.repo, 'switch', 'feature')
+        (self.repo / 'tests/test_totals.py').write_text('pass\n', encoding='utf-8')
+        result = run(DIFF_CONTEXT, '--branch', 'main', cwd=self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('cart.py', result.stdout)
+        self.assertIn('1 tracked, 0 untracked', result.stdout)
+        self.assertNotIn('main-only.py', result.stdout)
+        self.assertNotIn('notes.txt', result.stdout)
+        self.assertIn('cart: tests/test_totals.py', result.stdout)
+
     def test_diff_context_explains_a_base_it_cannot_find(self):
         result = run(DIFF_CONTEXT, 'no-such-branch', cwd=self.repo)
         self.assertEqual(result.returncode, 2)
@@ -93,8 +108,16 @@ class GitRepoTests(unittest.TestCase):
         result = run(HANDOFF_STATE, cwd=self.repo)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Branch: feature', result.stdout)
-        self.assertIn('not pushed', result.stdout)
+        self.assertIn('Upstream: none configured', result.stdout)
         self.assertIn('notes.txt', result.stdout)
+
+    def test_pushed_without_tracking_has_unknown_publication_status(self):
+        git(self.repo, 'init', '--bare', 'remote.git')
+        git(self.repo, 'remote', 'add', 'origin', str(self.repo / 'remote.git'))
+        git(self.repo, '-c', 'push.autoSetupRemote=false', 'push', 'origin', 'feature')
+        self.assertNotIn('not pushed', run(HANDOFF_STATE, cwd=self.repo).stdout)
+        git(self.repo, 'branch', '--set-upstream-to=origin/feature')
+        self.assertIn('origin/feature (behind 0, ahead 0)', run(HANDOFF_STATE, cwd=self.repo).stdout)
 
     def test_scripts_refuse_outside_git(self):
         with tempfile.TemporaryDirectory() as empty:
@@ -344,6 +367,7 @@ class SweepTests(unittest.TestCase):
             'removed, pack installed': ('shop/.claude', 'shop/.claude/worktrees/fix', False, 'sessions'),
             'codex, personal skills': ('.codex', '.codex/worktrees/ab12/shop', True, 'sessions'),
             'codex, removed': ('.codex', '.codex/worktrees/ab12/shop', False, 'sessions'),
+            't3, removed': (None, '.t3/worktrees/shop/ab12', False, 'sessions'),
             # Neighbors that must stay left out.
             'worktree of a skills repository': ('pack', 'pack/.claude/worktrees/fix', True, 'maintenance'),
             'removed worktree of a skills repository': ('pack', 'pack/.claude/worktrees/fix', False, 'maintenance'),
@@ -549,6 +573,14 @@ class StateChartTests(unittest.TestCase):
         self.assertIn('shipped -> delivered (markDelivered) cites no line', out.stdout)
         self.assertIn("- invalid state 'loaded with an error': the banner hides the list", out.stdout)
         self.assertIn("invalid state 'loaded with an error' has no transition that reaches it", out.stdout)
+
+    def test_wrong_wildcard_repeat_is_not_dropped(self):
+        machine = self.write('repeat.json', {'states': ['paid'], 'terminal': ['paid'], 'transitions': [
+            {'from': '*', 'to': 'paid', 'on': 'capture', 'where': 'pay.js:7', 'wrong': 'double charge'},
+            {'from': '*', 'to': 'paid', 'on': 'refresh', 'where': 'pay.js:8'}]})
+        out = run(STATE_CHART, 'code', machine).stdout
+        self.assertIn('paid -> paid on capture (pay.js:7): double charge', out)
+        self.assertNotIn('s0 --> s0: refresh', out)
 
     def test_code_machine_from_stdin(self):
         machine = {'initial': 'idle', 'states': ['idle', 'done'], 'terminal': ['done'],

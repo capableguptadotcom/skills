@@ -160,7 +160,7 @@ def run_limited(cmd, **kwargs):
 
 
 def git(workdir, *args):
-    return subprocess.run(['git', *args], cwd=workdir, capture_output=True, text=True,
+    return subprocess.run(['git', *args], cwd=workdir, capture_output=True, text=True, check=True,
                           encoding='utf-8', errors='replace').stdout
 
 
@@ -263,6 +263,15 @@ def prepare(case, skill, host, condition, skill_path=None, peers=()):
     git(workdir, *author, 'add', '.')
     git(workdir, *author, 'commit', '-qm', 'fixture')
     apply_change(case, workdir, author)
+    # Freeze the input tree, including any dirty overlay. HEAD may move during the run.
+    change = case.get('change') or {}
+    if change.get('working_tree') or (change and not change.get('branch')):
+        git(workdir, 'add', '-A')
+        baseline = git(workdir, 'write-tree')
+        git(workdir, 'reset', '-q')
+    else:
+        baseline = git(workdir, 'rev-parse', 'HEAD^{tree}')
+    (workdir / '.git/eval-baseline').write_text(baseline.strip(), encoding='utf-8')
     if condition == 'with':
         sources = [Path(skill_path) if skill_path else ROOT / 'skills' / skill, *map(Path, peers)]
         for source in sources:
@@ -285,11 +294,20 @@ def apply_change(case, workdir, author):
     if change.get('branch'):
         git(workdir, *author, 'add', '-A')
         git(workdir, *author, 'commit', '-qm', change.get('message', 'change'))
-    else:
-        # Snapshot the uncommitted change so only the agent's own edits count as its patch.
-        git(workdir, 'add', '-A')
-        (workdir / '.git/eval-baseline').write_text(git(workdir, 'write-tree').strip(), encoding='utf-8')
-        git(workdir, 'reset', '-q')
+    if change.get('working_tree'):
+        shutil.copytree(ROOT / change['working_tree'], workdir, dirs_exist_ok=True)
+
+
+SKILL_PATH = re.compile(r'(?:^|[\\/])skills[\\/]+([a-z0-9-]+)[\\/]+SKILL\.md\b')
+
+
+def shell_reads(command):
+    """Best effort for successful shell commands. Ignore listings and printed paths."""
+    names = set()
+    for part in re.split(r'[;|&\n]', command):
+        if re.search(r"""(?:^|\s-(?:l?c|command)\s+)['"\s]*(?:cat|head|tail|sed|type|get-content|gc)\s""", part, re.I):
+            names.update(SKILL_PATH.findall(part))
+    return names
 
 
 def parse(host, stdout, workdir, skill):
@@ -297,14 +315,12 @@ def parse(host, stdout, workdir, skill):
     subagents = 0 if host == 'claude' else None  # Codex's stream has not been checked for them, so: not measured
     model_used, thread_id = None, None  # an alias such as "sonnet" moves to a new model; this is the one that ran
     invoked = set()  # through the Skill tool only; 'loaded' also counts reading a SKILL.md as a file
+    pending = {}
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
-        text = json.dumps(event)
-        for match in re.finditer(r'skills[\\/]+([a-z0-9-]+)[\\/]+SKILL\.md', text.replace('\\\\', '/')):
-            loaded.add(match[1])
         if host == 'claude':
             message = event.get('message') if isinstance(event.get('message'), dict) else {}
             content = message.get('content') if isinstance(message.get('content'), list) else []
@@ -312,12 +328,21 @@ def parse(host, stdout, workdir, skill):
                     and message.get('model') not in (None, '<synthetic>')):
                 model_used = message['model']
             for part in content:
+                if isinstance(part, dict) and part.get('type') == 'tool_result':
+                    reads = pending.pop(part.get('tool_use_id'), ())
+                    if not part.get('is_error'):
+                        loaded.update(reads)
                 if isinstance(part, dict) and part.get('type') == 'tool_use':
                     tools += 1
+                    data = part.get('input') or {}
+                    if part.get('id') and part.get('name') == 'Read':
+                        pending[part['id']] = SKILL_PATH.findall(data.get('file_path', ''))
+                    if part.get('id') and part.get('name') == 'Bash':
+                        pending[part['id']] = shell_reads(data.get('command', ''))
                     if part.get('name') in ('Agent', 'Task'):
                         subagents += 1
                     if part.get('name') == 'Skill':
-                        name = str((part.get('input') or {}).get('skill', '')).split(':')[-1]
+                        name = str(data.get('skill', '')).split(':')[-1]
                         loaded.add(name)
                         invoked.add(name)
             if event.get('type') == 'system' and event.get('subtype') == 'init':
@@ -333,6 +358,8 @@ def parse(host, stdout, workdir, skill):
             thread_id = event.get('thread_id') or thread_id
             if event.get('type') == 'item.completed' and item.get('type') not in ('agent_message', 'reasoning'):
                 tools += 1
+                if item.get('type') == 'command_execution' and item.get('exit_code') == 0:
+                    loaded.update(shell_reads(item.get('command', '')))
             if event.get('type') == 'turn.completed':
                 usage = event.get('usage') or usage
     if host == 'codex':
@@ -367,19 +394,20 @@ def redact_record(record):
     return redact(record)
 
 
-def full_patch(workdir):
-    """Everything the agent changed, new files included, before hidden tests are copied in."""
-    baseline = Path(workdir) / '.git/eval-baseline'
+def capture_changes(workdir):
+    """Keep exact paths separately from the quoted, potentially truncated patch shown to the judge."""
+    baseline = (Path(workdir) / '.git/eval-baseline').read_text(encoding='utf-8')
     git(workdir, 'add', '-A')
-    patch = git(workdir, 'diff', '--cached', *([baseline.read_text(encoding='utf-8')] if baseline.exists() else []))
+    patch = git(workdir, 'diff', '--cached', baseline)
+    stat = git(workdir, 'diff', '--cached', '--stat', baseline)
+    names = git(workdir, 'diff', '--cached', '--name-only', '-z', '--no-renames', baseline)
     git(workdir, 'reset', '-q')
-    return patch
+    return patch, [p for p in names.split('\0') if p and not harness_file(p)], stat
 
 
-def touched_paths(patch, prefixes):
-    """Files under the given prefixes that the agent's patch touches."""
-    files = re.findall(r'^diff --git a/(\S+)', patch, re.M)
-    return sorted({f for f in files if any(f.startswith(p) for p in prefixes)})
+def legacy_paths(patch):
+    """Older records only stored the patch, which may be incomplete."""
+    return [p for p in re.findall(r'^diff --git a/(\S+)', patch, re.M) if not harness_file(p)]
 
 
 def patch_matches(pattern, patch):
@@ -394,9 +422,9 @@ def patch_limit(case, default):
     return case.get('patch_chars', default)
 
 
-def check(case, workdir, answer, skill, patch='', subagents=None):
+def check(case, workdir, answer, skill, patch='', subagents=None, paths=None):
     results = []
-    changed = [f for f in re.findall(r'^diff --git a/(\S+)', patch, re.M) if not harness_file(f)]
+    changed = legacy_paths(patch) if paths is None else paths
     for spec in case.get('checks', []):
         kind, ok, detail = spec['type'], False, ''
         if kind == 'files_unchanged':
@@ -405,7 +433,7 @@ def check(case, workdir, answer, skill, patch='', subagents=None):
             ok = all(any(c.startswith(p) for c in changed) for p in spec['paths'])
             detail = ', '.join(changed)
         elif kind == 'paths_unchanged':
-            touched = touched_paths(patch, spec['paths'])
+            touched = [p for p in changed if p.startswith(tuple(spec['paths']))]
             ok, detail = not touched, ', '.join(touched)
         elif kind == 'answer_matches':
             ok = re.search(spec['pattern'], answer, re.I | re.S) is not None
@@ -515,7 +543,8 @@ def converse(args, case, prompt, workdir, loaded_name):
                            **run_kwargs)
         return proc, parse(args.host, proc.stdout, workdir, loaded_name)
     replies = user.get('replies', 2)
-    session_id, turns, cost, tools, subagents, loaded = str(uuid.uuid4()), [], 0.0, 0, 0, False
+    session_id, turns, cost, tools, subagents = str(uuid.uuid4()), [], 0.0, 0, 0
+    loaded, invoked = set(), False
     message, first, proc = prompt, None, None
     try:
         for turn in range(replies + 1 + bool(user.get('final'))):
@@ -525,7 +554,8 @@ def converse(args, case, prompt, workdir, loaded_name):
             first = first or step
             cost, tools = cost + (step['cost_usd'] or 0), tools + step['tool_calls']
             subagents += step['subagents']
-            loaded = loaded or step['skill_loaded']
+            loaded.update(step['skills_loaded'])
+            invoked |= step['skill_invoked']
             turns += [('user', message if turn else case['prompt']), ('agent', step['answer'])]
             if proc.returncode != 0 or not step['answer']:
                 break
@@ -542,7 +572,7 @@ def converse(args, case, prompt, workdir, loaded_name):
     return proc, {**first, 'answer': transcript_text(turns), 'agent_text': agent_text,
                   'final_answer': turns[-1][1],
                   'cost_usd': round(cost, 4), 'tool_calls': tools, 'subagents': subagents,
-                  'skill_loaded': loaded or first['skill_loaded'],
+                  'skill_loaded': loaded_name in loaded, 'skills_loaded': sorted(loaded), 'skill_invoked': invoked,
                   'turns': len(turns) // 2}
 
 
@@ -569,22 +599,21 @@ def run(args):
             for condition in args.conditions:
                 installed = 'without' if condition == 'without' or args.builtin else 'with'
                 hashed = skill_hash(source) if installed == 'with' else None
-                workdir = prepare(case, args.skill, args.host, installed, args.skill_path, args.peer or ())
+                peers = (args.peer or []) if installed == 'with' else []
+                peer_hashes = {Path(p).name: skill_hash(p) for p in peers}
+                workdir = prepare(case, args.skill, args.host, installed, args.skill_path, peers)
                 prompt = case['prompt']
                 if condition == 'named':
                     prompt = f"{'/' if args.host == 'claude' else '$'}{loaded_name} {prompt}"
                 started = time.time()
                 proc, parsed = converse(args, case, prompt, workdir, loaded_name)
-                if condition == 'named' and args.host == 'claude' and parsed['skill_available']:
-                    # Claude Code expands /<skill> into the prompt without a Skill tool call, so the stream
-                    # never shows the load; the skill being listed at start-up is what makes the name resolve.
-                    parsed['skill_loaded'] = True
-                patch = full_patch(workdir)
+                # Named slash commands can expand invisibly. Availability alone is not an observed load.
+                patch, paths, diff_stat = capture_changes(workdir)
                 # In a conversation only the agent's turns count: the simulated user's answers must not pass a check.
                 checks = check(case, workdir, parsed.pop('agent_text', None) or parsed['answer'], args.skill, patch,
-                               parsed['subagents'])
+                               parsed['subagents'], paths)
                 timed_out = getattr(proc, 'timed_out', False)
-                record = {'skill': args.skill, 'variant': variant, 'peers': [Path(p).name for p in args.peer or []],
+                record = {'skill': args.skill, 'variant': variant, 'peers': list(peer_hashes), 'peer_hashes': peer_hashes,
                           'host': args.host, 'host_version': version, 'skill_hash': hashed,
                           'model': args.model, 'case': case['id'],
                           'allowlist': CLAUDE_TOOLS if args.host == 'claude' else None,
@@ -594,7 +623,8 @@ def run(args):
                           # Out of time is a failure of the attempt, even when the checks it left behind pass.
                           'timed_out': timed_out,
                           'passed': all(c['passed'] for c in checks) and not timed_out, 'checks': checks,
-                          'diff': git(workdir, 'diff', '--stat')[-1500:], 'patch': patch[:patch_limit(case, 8000)], **parsed}
+                          'changed_paths': paths, 'diff': diff_stat[-1500:],
+                          'patch': patch[:patch_limit(case, 8000)], **parsed}
                 if proc.returncode != 0:
                     errors = [l for l in proc.stdout.splitlines() if '"error"' in l or '"turn.failed"' in l]
                     record['stderr'] = (proc.stderr[-400:] + '\n'.join(errors)[-800:])
@@ -659,8 +689,7 @@ def rescore(args):
     changed_count = 0
     for row in rows:
         specs = cases[row['case']].get('checks', [])
-        files = sorted({m for m in re.findall(r'^diff --git a/(\S+)', row.get('patch', ''), re.M)
-                        if not harness_file(m)})
+        files = row['changed_paths'] if 'changed_paths' in row else legacy_paths(row.get('patch', ''))
         old = {c['check']: c for c in row['checks']}
         new = []
         for spec in specs:
@@ -673,7 +702,7 @@ def rescore(args):
                 ok = all(any(f.startswith(p) for f in files) for p in spec['paths'])
                 detail = ', '.join(files)
             elif kind == 'paths_unchanged':
-                touched = touched_paths(row.get('patch', ''), spec['paths'])
+                touched = [p for p in files if p.startswith(tuple(spec['paths']))]
                 ok, detail = not touched, ', '.join(touched)
             elif kind == 'patch_lacks':
                 added = '\n'.join(l for l in row.get('patch', '').splitlines()

@@ -23,6 +23,8 @@ https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 
 Just ask, and the agent picks the skill. The ones with a `/` run only when you type them (`$` in Codex). [Everyday work](docs/journey/everyday-work.md) shows what to say at each stage.
 
+[Follow a change from idea to push](docs/journey/idea-to-implementation.md) for example requests, where to start on an existing project and when to stop.
+
 ## Install
 
 Paste this in a terminal in your project. It finds the coding agents you use and installs the skills for them. You need Node.js.

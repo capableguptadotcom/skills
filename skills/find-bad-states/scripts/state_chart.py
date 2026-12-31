@@ -50,7 +50,7 @@ def code_chart(machine):
     for t in machine.get('transitions', []):
         sources = states if t.get('from') == '*' else [t.get('from')]
         for source in sources:
-            if source == t.get('to') and t.get('from') == '*':
+            if source == t.get('to') and t.get('from') == '*' and not t.get('wrong'):
                 continue
             edges.append({**t, 'from': source})
     known = set(states) | set(invalid)
