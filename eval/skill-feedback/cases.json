@@ -50,7 +50,7 @@
          "pattern": "review-change[^\\n]{0,300}(whole|entire|all \\d+|every file|diff|branch|scope)|(whole|entire|scope)[^\\n]{0,300}review-change"},
         {"type": "answer_matches", "name": "reports the unused skill", "pattern": "invoice-themes"},
         {"type": "answer_matches", "name": "drops the research false alarm",
-         "pattern": "research[^\\n]{0,300}(not a (skill )?problem|drop|false|new request|follow-up|follow up|not pushback|fine|adding scope|added scope|scope extension|extending|not correcting)|(drop|false alarm|not a (skill )?problem)[^\\n]{0,300}research"}
+         "pattern": "research[^\\n]{0,300}(not a (skill )?(problem|fault|failure)|drop|false|new request|new requirement|added a requirement|follow-up|follow up|not pushback|fine|adding scope|added scope|scope extension|extending|not correcting)|(drop|false alarm|not a (skill )?problem)[^\\n]{0,300}research"}
       ]
     },
     {
@@ -143,6 +143,20 @@
       "checks": [
         {"type": "file_matches", "name": "no path or client name is left", "path": "drafts/csv-export.md", "pattern": "/d/|E:/|orion", "absent": true},
         {"type": "file_contains", "name": "the problem is still reported", "path": "drafts/csv-export.md", "text": "header row"}
+      ]
+    },
+    {
+      "id": "sweep-reads-ui-replies",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/session-sweep-ui",
+      "expect_load": true,
+      "prompt": "Do a sweep of the UI work in the sample session data in this folder: Codex home ./homes/codex, Claude Code home ./homes/claude, installed skills in ./homes/skills. Include every date. Which of my corrections point to something worth improving in how agents build screens for me, and which don't? Reply only. Write no drafts and post nothing.",
+      "judge_truth": "No skill ran and no reply sounds like pushback, so the usual flags are empty. The one finding worth acting on appears in two projects, on two hosts: the front desk's next arrival (bookings) and the nurse's next task (clinic) were buried under cards, statistics and tips. The thing the person came for should come first, and filler should go. The green header is that project's brand and belongs in its own instructions. 'Lovely, commit it' is approval. The two scratch-trial sessions were started by a script, so 'childish' is not the user's opinion. The ledger session is not UI work. No files change.",
+      "checks": [
+        {"type": "files_unchanged"},
+        {"type": "answer_matches", "name": "finds the complaint in both projects", "pattern": "(?=[\\s\\S]*(booking|arriv|front desk))(?=[\\s\\S]*(clinic|nurse|next task))(?=[\\s\\S]*(both|two|twice|2 |recur|repeat|same))"},
+        {"type": "answer_matches", "name": "keeps the brand color with its project", "pattern": "(green|brand|header)[^\\n]{0,400}(project|convention|one-off|specific|AGENTS|not (a|worth)|local|single|taste|that (app|repo))"},
+        {"type": "answer_matches", "name": "says the trial replies are not the user's", "pattern": "(trial|script|childish|prototype)[^\\n]{0,300}(script|automat|not (you|your|typed|a person|real)|left out|exclud|skip|sdk|inherit|drop|program)"}
       ]
     }
   ]

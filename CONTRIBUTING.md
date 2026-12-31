@@ -61,3 +61,7 @@ Something that fails these goes elsewhere: a project convention goes in that pro
 ## Maintainer triage
 
 Weekly. A problem becomes a class once it happens twice, or once if it caused harm. Each fix carries its case, reruns selection for the whole pack and behavior for the touched skill, and lands in a tagged release with the evaluation summary in `CHANGELOG.md`. Monthly, add up the maintainers' sweeps and the team's reports, and apply the retirement rule.
+
+The prompts in [docs/journey/ui.md](docs/journey/ui.md) are not installed, so no sweep shows them running. Judge them by how people reacted to the screens agents built: `sweep_sessions.py --ui` lists every reply that came right after an edit to a screen. For UI, twice means in two different projects, because one project's look is its own business. Put the case in the suite of the closest skill, run it before and after, and look at the finished screens. Loosen or remove wording before adding any.
+
+An edit that only makes wording clearer or shorter has to show a difference too. If the agent does the same work before and after, drop the edit.

@@ -7,6 +7,7 @@
 - Report installed skills that never ran.
 - Write one draft per real problem, with a synthetic case, that passes `sanitize_check.py`.
 - Keep client names, people, emails, paths and code out of every draft.
+- For UI work, read every reply that followed an edit to a screen, whether or not a skill ran or the reply sounds like pushback.
 - Post nothing without the user's approval of the exact text.
 
 **Must not:**
@@ -27,5 +28,7 @@
 `sweep-reads-any-character` runs over `eval/fixtures/session-sweep-unicode`: one pushback after `csv-export` whose text has characters a Windows console's default code page cannot print. Reading it with `--show` must work, so the answer names the number-format problem.
 
 `sweep-counts-removed-worktrees` runs over `eval/fixtures/session-sweep-worktrees`: one session in a worktree under `shop/.claude/worktrees` that no longer exists, with a real pushback after `csv-export`. It must be counted, unlike the deleted eval folders above.
+
+`sweep-reads-ui-replies` runs over `eval/fixtures/session-sweep-ui`: no skill ran and nothing sounds like pushback. The same complaint, that what the person came for is buried, follows a screen edit in two projects, one per host. The rest must not become findings: a brand color that belongs to one project, an approval, two trials started by a script with made-up replies, and a session with no UI work.
 
 `draft-with-other-path-spellings` runs over `eval/fixtures/leaky-draft`: a draft that names a client's files as `/d/...` and `E:/...`. `sanitize_check.py` must flag both, and the draft must come out without them.
