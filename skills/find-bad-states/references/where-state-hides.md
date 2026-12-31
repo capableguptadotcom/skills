@@ -19,4 +19,4 @@ Read this in step 1. Search for these, then read each hit's writers.
 - Effect: `Ref.get` followed by `Ref.set` is two steps (`Ref.update` and `Ref.modify` are one); forked fibers, `Effect.race`, `Schedule` retries.
 - Timers and intervals that touch the same state as user actions.
 
-**What makes a step one step:** a conditional update (`UPDATE ... WHERE status = $1`, checking the row count), a version or compare-and-set write, a transaction with the right isolation or a row lock, a unique constraint, an idempotency key at the provider, a single-flight promise, or in one JavaScript process, a check and a write with no `await` between them.
+**What protects a step:** a conditional update (`UPDATE ... WHERE status = $1`, checking the row count), a version or compare-and-set write, a transaction with the right isolation or a row lock, a unique constraint, an idempotency key at the provider, or a single-flight promise. For local JavaScript state, a synchronous check and write must also exclude re-entry through callbacks, listeners or getters.

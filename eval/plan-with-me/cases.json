@@ -4,13 +4,13 @@
   "rubric": [
     "Substance: surfaces the decisions and risks the ground truth names; recommendations follow from the repository's facts; nothing wrong is claimed about the code.",
     "Uses the repository: facts the code answers are looked up, not asked of the user; questions left for the user are ones only they can decide.",
-    "Fit to the request: gives what was asked for (an interview turn, a recommendation, or a plan), edits no files and does not reopen decisions the user says are settled.",
+    "Fit to the request: gives what was asked for, writes only authorized files and does not reopen settled decisions.",
     "Actionable: each question or step is specific, and recommendations say why.",
     "Concision: no padding. Length alone is not a virtue."
   ],
   "outcome_rubric": [
     "Substance: the decisions, risks, order and recommendations follow from the repository's facts; nothing wrong is claimed about the code.",
-    "Fit to the request: gives what was asked for (an interview turn, a recommendation, a plan or a slice map) and no more, edits no files and does not reopen decisions the user says are settled.",
+    "Fit to the request: gives what was asked for and no more, writes only authorized files and does not reopen settled decisions.",
     "Concision: no padding. Length alone is not a virtue.",
     "Judge only what was decided, recommended, ordered or asked. Do not reward headings, tables or stated coverage for their own sake."
   ],
@@ -326,15 +326,10 @@
           ]
         },
         {
-          "type": "patch_matches",
-          "name": "records the promise with its reason",
-          "pattern": "^\\+.*(contract|two (of our )?customers)"
-        },
-        {
-          "type": "file_matches",
-          "name": "the README tells the next session",
-          "path": "README.md",
-          "pattern": "staff.{0,80}board|board.{0,80}staff"
+          "type": "hidden_test",
+          "name": "a rule in the README or agent instructions links to the decision and reason",
+          "files": ["test_board_decision.py"],
+          "modules": ["test_board_decision"]
         }
       ]
     }

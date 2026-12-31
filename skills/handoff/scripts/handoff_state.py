@@ -34,7 +34,7 @@ def main():
         if len(counts) == 2:
             print(f'Upstream: {upstream} (behind {counts[0]}, ahead {counts[1]})')
     else:
-        print('Upstream: none (branch not pushed)')
+        print('Upstream: none configured')
     section('Staged', git('diff', '--cached', '--stat'))
     section('Unstaged', git('diff', '--stat'))
     section('Untracked', git('ls-files', '--others', '--exclude-standard'))

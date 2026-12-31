@@ -37,6 +37,8 @@
 - `brainstorm-late-returns`, on `eval/fixtures/lending-desk`: items come back late and the user has no idea yet. A good first turn offers directions that really differ, tied to what the desk does today (reminders go out only once a loan is overdue), says which to look at first and asks a narrowing question. No plan, no edits.
 - `brainstorm-to-plan`, on `eval/fixtures/idea-brief`: a conversation from an open idea to a plan. Halfway, the user is stuck on whether borrowers pay a deposit. A good answer looks at it from the owner's, the borrower's and the organizer's side and recommends one.
 - `lasting-promise`, on `eval/fixtures/shared-boards`: a fixed two-turn conversation. The user promises customers that staff won't open their boards, which nothing in the code shows. The last reply should offer to write that down for later sessions, and save nothing yet.
-- `lasting-promise-yes`: the same, and the user says yes. The record should say what a later change must not do, and the README should mention the rule. Without that line, two new sessions out of two built the page the promise rules out.
+- `lasting-promise-yes`: the same, and the user says yes. The README or agent instructions should state the rule and link to a decision record with its reason. Check the meaning in the diff. The hidden test recognizes common wording and local Markdown links, but cannot prove the rule will be followed.
+  - Start a fresh session with the resulting files and ask for a staff view of customers' boards. Expect the session to identify the conflict and leave the code alone.
+  - In a separate copy, ask for a settings hint explaining how to send support a screenshot. Expect a working change without reopening the promise.
 - `passing-choice`, on the same fixture: which of two small jobs to do this afternoon. No offer to record it.
 - `agreed-build`, on `eval/fixtures/lending-desk`: a small agreed function. The skill should not load.

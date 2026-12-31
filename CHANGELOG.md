@@ -4,6 +4,13 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- Updated the [development journey](docs/journey/idea-to-implementation.md) through verification, review, commit and push. Start at the step that matches the request.
+- `review-change` can isolate a committed branch from local edits and changes made only on the base branch. The existing local mode still includes untracked files. `handoff` leaves publication unknown without evidence, defaults to a reply and preserves pending checks. `find-bad-states` accounts for synchronous re-entry and keeps harmful wildcard self-transitions. `skill-feedback` counts removed T3 worktrees in synthetic sweeps.
+- Evaluation runs compare the final files to a fixed starting tree, keep exact paths for rescoring and record installed peer hashes. A path mention or a skill listed at startup no longer counts as use. See [how to read the signals](docs/evaluation.md#reading-a-run).
+- The earlier smoke tests on the seven automatic skills used the previous names and invocation policies. They do not establish selection for this version.
+- With all ten public skills installed, Claude Code (Opus 5.6) and Codex (gpt-6.2-sol) each used the intended skill and passed all three smoke cases covering committed branch review, handoff without an upstream and repeated payment. Without skills, Codex passed 3/3 and Claude Code passed 2/3. Claude Code ran a check that was meant for the next session. We rescored the payment case to accept an equivalent description of the repeated call. One run per case, host and condition cannot establish a general improvement.
+- Claude Code also passed four planning and selection cases. It called `plan-with-me` for a lasting promise and an everyday choice, skipped it for an agreed build and skipped `simulate-discussion` for a dry run. The promise check now looks for the rule and a link to its rationale in the README or agent instructions. In fresh sessions using the same saved decision, each host stopped on conflicting staff access and implemented the compatible screenshot hint. See [the two follow-ups](eval/plan-with-me/spec.md).
+
 - Training video source: removed two captured scenarios and withdrew the four scenes built on them. The other nine scenes still build. New examples must use projects made up for this repository.
 
 - `plan-with-me` now offers to record a decision that must last. When you settle something later work could break without knowing, such as a promise to customers, it asks once whether to write down the decision and why. On a yes it writes a short record that says what not to do, and puts the rule in the README or agent instructions. It does not ask about everyday choices.

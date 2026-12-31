@@ -7,7 +7,10 @@ description: Use when asked to review a PR, branch, commit, diff, named code are
 
 This skill does one thing: it reports what is wrong with a bounded change, with evidence. A review request does not authorize fixes, comments to others or a merge.
 
-1. **Bound the review.** Establish the target revision and the comparison point. In a Git repository, run this skill's `scripts/diff_context.py` from the repository root, optionally passing a base ref. It prints the base, the changed files and the tests that mention them. Check: you can name exactly which changes are in scope.
+1. **Bound the review.** Identify the target and comparison point. Read files at the reviewed revision. From the Git root, use this skill's `scripts/diff_context.py` for the relevant scope.
+   - Committed branch or PR checked out at its tip: `--branch BASE` compares from the common ancestor and excludes local edits.
+   - Local changes only: pass `HEAD`. For branch work including local edits, omit the argument to compare from the default branch's common ancestor.
+   - One commit: inspect `git show <commit>` directly. For a named area, inspect that code and its callers even when the diff is empty.
 2. **Pick the mode.**
    - Rendered UI or product interaction: read [UI review](references/ui.md).
    - A requested complexity measurement: read [complexity](references/complexity.md).

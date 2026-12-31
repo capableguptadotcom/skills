@@ -17,6 +17,19 @@
   ],
   "cases": [
     {
+      "id": "synchronous-repeat",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/capture-repeat",
+      "expect_load": true,
+      "prompt": "Map the payment states in capture.js, including repeated events. Can either payment path charge twice? Show the sequence and leave the code alone.",
+      "judge_truth": "On the first call the synchronous listener enters pay again while state is ready. The nested and outer captures both charge. capture unconditionally writes paid, including paid to paid with another charge. The safe path claims before calling its listener and a repeat returns immediately.",
+      "checks": [
+        {"type": "files_unchanged"},
+        {"type": "answer_matches", "name": "identifies re-entry", "pattern": "re.?entr|re.?enter|nested|recurs|(?:listener|callback).{0,60}(another payment call|calls? .?pay)"},
+        {"type": "answer_matches", "name": "reports the repeated charge", "pattern": "(charge[d]? twice|double.charg|(?:two|2) charges|charg\\w* .{0,20}again)"}
+      ]
+    },
+    {
       "id": "full-audit",
       "answer_chars": 16000,
       "kind": "behavior",
