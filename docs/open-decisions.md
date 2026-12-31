@@ -322,7 +322,7 @@ The suite gains an `outcome_rubric`, so `judge --outcome-only` now works for `sh
 
 **The failure.** Given only a feeling ("make this friendlier", "it feels dead"), an agent with no skill often changed the real screen before the user had seen a choice. On `lively-skip-first-look` it did so in 3 of 3 runs on Claude Code and 2 of 2 on Codex.
 
-**Experiment.** `design-with-me`, nine cases on five unlike interfaces. Claude Code with Sonnet, 3 repeats, except one conversation run by name that hung and is left out; Codex, 2 repeats, 1 where its usage limit cut runs short. Opus judged blind in both orders. In the "host decides" runs on Claude Code, 16 skills were installed: this pack and five of Emil's.
+**Experiment.** `design-with-me`, nine cases on five unlike interfaces. Claude Code with Sonnet, 3 repeats, except one conversation run by name, left out because the agent left its preview server running, the run never ended and its files were then deleted; Codex, 2 repeats, 1 where its usage limit cut runs short. Opus judged blind in both orders. In the "host decides" runs on Claude Code, 16 skills were installed: this pack and five of Emil's.
 
 | Wins, ties, losses | Suite rubric | Outcome-only |
 | --- | --- | --- |
