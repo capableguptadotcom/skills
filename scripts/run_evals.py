@@ -200,7 +200,7 @@ def new_workdir(prefix):
 
 
 # A run that never reached the model or the workspace says nothing about the skill.
-HARNESS_FAILURE = re.compile(r'usage limit|rate limit|denied (read |write )?access to the (active |supplied )?workspace',
+HARNESS_FAILURE = re.compile(r'usage limit|rate limit|failed to authenticate|denied (read |write )?access to the (active |supplied )?workspace',
                              re.I)
 
 
@@ -294,6 +294,7 @@ def apply_change(case, workdir, author):
 
 def parse(host, stdout, workdir, skill):
     loaded, tools, usage, answer, cost, available, denials = set(), 0, {}, '', None, [], []
+    subagents = 0 if host == 'claude' else None  # Codex's stream has not been checked for them, so: not measured
     model_used, thread_id = None, None  # an alias such as "sonnet" moves to a new model; this is the one that ran
     invoked = set()  # through the Skill tool only; 'loaded' also counts reading a SKILL.md as a file
     for line in stdout.splitlines():
@@ -313,6 +314,8 @@ def parse(host, stdout, workdir, skill):
             for part in content:
                 if isinstance(part, dict) and part.get('type') == 'tool_use':
                     tools += 1
+                    if part.get('name') in ('Agent', 'Task'):
+                        subagents += 1
                     if part.get('name') == 'Skill':
                         name = str((part.get('input') or {}).get('skill', '')).split(':')[-1]
                         loaded.add(name)
@@ -337,7 +340,7 @@ def parse(host, stdout, workdir, skill):
         answer = last.read_text(encoding='utf-8', errors='replace') if last.exists() else ''
         model_used = codex_model(thread_id)
     return {'model_used': model_used, 'skill_loaded': skill in loaded, 'skills_loaded': sorted(loaded - {''}),
-            'skill_invoked': skill in invoked, 'tool_calls': tools,
+            'skill_invoked': skill in invoked, 'tool_calls': tools, 'subagents': subagents,
             'usage': usage, 'cost_usd': cost, 'answer': answer, 'skill_available': skill in available,
             'permission_denials': denials}
 
@@ -391,7 +394,7 @@ def patch_limit(case, default):
     return case.get('patch_chars', default)
 
 
-def check(case, workdir, answer, skill, patch=''):
+def check(case, workdir, answer, skill, patch='', subagents=None):
     results = []
     changed = [f for f in re.findall(r'^diff --git a/(\S+)', patch, re.M) if not harness_file(f)]
     for spec in case.get('checks', []):
@@ -406,6 +409,10 @@ def check(case, workdir, answer, skill, patch=''):
             ok, detail = not touched, ', '.join(touched)
         elif kind == 'answer_matches':
             ok = re.search(spec['pattern'], answer, re.I | re.S) is not None
+        elif kind == 'no_subagents':
+            if subagents is None:
+                continue  # not measured on this host: neither a pass nor a failure
+            ok, detail = subagents == 0, f'{subagents} started' if subagents else ''
         elif kind == 'patch_lacks':
             added = '\n'.join(l for l in patch.splitlines() if l.startswith('+') and not l.startswith('+++'))
             hit = re.search(spec['pattern'], added, re.I)
@@ -508,7 +515,7 @@ def converse(args, case, prompt, workdir, loaded_name):
                            **run_kwargs)
         return proc, parse(args.host, proc.stdout, workdir, loaded_name)
     replies = user.get('replies', 2)
-    session_id, turns, cost, tools, loaded = str(uuid.uuid4()), [], 0.0, 0, False
+    session_id, turns, cost, tools, subagents, loaded = str(uuid.uuid4()), [], 0.0, 0, 0, False
     message, first, proc = prompt, None, None
     try:
         for turn in range(replies + 1 + bool(user.get('final'))):
@@ -517,6 +524,7 @@ def converse(args, case, prompt, workdir, loaded_name):
             step = parse(args.host, proc.stdout, workdir, loaded_name)
             first = first or step
             cost, tools = cost + (step['cost_usd'] or 0), tools + step['tool_calls']
+            subagents += step['subagents']
             loaded = loaded or step['skill_loaded']
             turns += [('user', message if turn else case['prompt']), ('agent', step['answer'])]
             if proc.returncode != 0 or not step['answer']:
@@ -533,7 +541,8 @@ def converse(args, case, prompt, workdir, loaded_name):
     agent_text = '\n\n'.join(text for who, text in turns if who == 'agent')
     return proc, {**first, 'answer': transcript_text(turns), 'agent_text': agent_text,
                   'final_answer': turns[-1][1],
-                  'cost_usd': round(cost, 4), 'tool_calls': tools, 'skill_loaded': loaded or first['skill_loaded'],
+                  'cost_usd': round(cost, 4), 'tool_calls': tools, 'subagents': subagents,
+                  'skill_loaded': loaded or first['skill_loaded'],
                   'turns': len(turns) // 2}
 
 
@@ -572,7 +581,8 @@ def run(args):
                     parsed['skill_loaded'] = True
                 patch = full_patch(workdir)
                 # In a conversation only the agent's turns count: the simulated user's answers must not pass a check.
-                checks = check(case, workdir, parsed.pop('agent_text', None) or parsed['answer'], args.skill, patch)
+                checks = check(case, workdir, parsed.pop('agent_text', None) or parsed['answer'], args.skill, patch,
+                               parsed['subagents'])
                 timed_out = getattr(proc, 'timed_out', False)
                 record = {'skill': args.skill, 'variant': variant, 'peers': [Path(p).name for p in args.peer or []],
                           'host': args.host, 'host_version': version, 'skill_hash': hashed,
@@ -595,8 +605,8 @@ def run(args):
                       f"loaded={parsed['skill_loaded']!s:<5} tools={parsed['tool_calls']:<3} "
                       f"{record['seconds']}s exit={proc.returncode}" + (' TIMED OUT' if timed_out else '')
                       + (f" INVALID: {record['error']}" if record['error'] else ''), flush=True)
-                if 'usage limit' in record['error'].lower():
-                    print('Stopping: the host reports a usage limit, so later runs would be invalid too.')
+                if record['error'].lower() in ('usage limit', 'failed to authenticate'):
+                    print(f"Stopping: the host reports '{record['error']}', so later runs would be invalid too.")
                     remove_workdir(workdir)
                     summarize(out)
                     return
