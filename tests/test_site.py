@@ -38,6 +38,15 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(page.count('aria-current="page"'), 1)
         self.assertLessEqual({s['name'] for s in build.public_skills()}, set(Ids(build.render()).ids))
 
+    def test_icons_and_styles_are_published(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build.build(Path(folder))
+            for page in (Path(folder) / 'index.html', Path(folder) / 'ui' / 'index.html'):
+                files = re.findall(r'(?:href|src)="([^":#]+\.\w+)"', page.read_text(encoding='utf-8'))
+                self.assertTrue(any('apple-touch-icon' in f for f in files))
+                for name in files:
+                    self.assertTrue((page.parent / name).is_file(), name)
+
     def test_ui_page_follows_the_guide(self):
         guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')
         whole, steps = build.ui_guide()
