@@ -4,6 +4,8 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- Training video source: removed two captured scenarios and withdrew the four scenes built on them. The other nine scenes still build. New examples must use projects made up for this repository.
+
 - `plan-with-me` now offers to record a decision that must last. When you settle something later work could break without knowing, such as a promise to customers, it asks once whether to write down the decision and why. On a yes it writes a short record that says what not to do, and puts the rule in the README or agent instructions. It does not ask about everyday choices.
   - Why: with the pack installed and nobody asking for a note, a new session built a page that broke the promise in 4 of 4 runs.
   - New cases on a new fixture, `shared-boards`. Claude Code with Sonnet: `lasting-promise` asked in 0/3 runs before and 5/5 after (0/2 with no skill); `passing-choice` stayed quiet in 2/2 before and 5/5 after. `lasting-promise-yes` passes on the first draft too (2/2), so it guards the result and does not show a gain. Seven older cases passed once each.

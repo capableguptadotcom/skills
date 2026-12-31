@@ -1,5 +1,7 @@
 # Training video v2: script and storyboard (draft for review)
 
+> Four scenes (H1, H2, H5 and W1) were withdrawn in December 2026 and need new examples. The structure below still shows where they go.
+
 ## What's wrong with v1
 
 - **It's a tour of what happened, not a lesson.** 13 of its 18 minutes replay sessions step by step. The ideas they illustrate get two minutes at the start (the loop scene packs ten concepts into 38 seconds).
@@ -74,22 +76,6 @@ After about 12 minutes they should be able to:
 **Visual:** a loop of five nodes. Skill chips snap onto each node in the existing colours.
 **Word card:** *Skill*: a folder of instructions that teaches the agent one job.
 
-### H1 Decide before you build (≈100 s): shape-change, research, simulate-discussion
-
-> Habit one: decide before you build. {cue:prompt}In a new project, we typed one sentence and: grill me before we design anything. {cue:skill}Shape change loads. It asks one question at a time, each with a recommended answer, so you can agree or push back. {cue:contra}It caught two of our answers that couldn't both be true: the agents run on customers' machines, but the server is only reachable from our own network. {cue:scope}When we cut scope, it wrote down the cost: version one wouldn't have caught last month's outage. Cutting scope is fine. Hiding it is not. {cue:side}Missing a fact? Ask for research, and you get sources. A hard trade-off? Simulate discussion argues it from several sides. {cue:two}The opposite of this habit is the two-word prompt. In another project we typed: fix it. The agent fixed the bug, and also changed what every other program must send to ask for a refund. It mentioned that, but the decision was already in the code. {cue:lesson}Every decision you leave out, the agent makes for you.
-
-**Visual:** a stack of question cards (real questions). The contradiction appears as two cards colliding with a red spark. The two-word prompt is a tiny prompt box that bursts into a list of silent decisions.
-**Word cards:** *Scope*: what's in this version, and what's left out. *Trade-off*: getting one thing by giving up another. *API*: the agreed way other programs talk to yours.
-**Proof:** c1-02 and c1-03 excerpts; the c3-05 diff excerpt.
-
-### H2 Write it down (≈100 s): project-wiki, handoff
-
-> Habit two: write it down, in the repository, next to the code. {cue:why}The agent forgets, and here's what that costs. {cue:lost}While planning AgentBoard, a simulated discussion made the best point of the day: send the "I'm alive" signal from inside the work loop, so a stuck program goes quiet. {cue:notsaved}Nobody saved it as a file. {cue:timer}The agent that got built later sends its signal from a timer, the exact design the discussion warned against. {cue:three}Project wiki writes down three kinds of things. {cue:glossary}A glossary, one word, one meaning. It caught "status" meaning two different things. {cue:rules}Rules the system must never break, each with the test that will prove it. {cue:adr}And decision records: what we chose, what we gave up, and why. {cue:payoff}The payoff: in Screen AI, we asked why only one person can answer a screening. The answer came straight from decision record seven, not from a guess. {cue:handoff}And when you stop for the day, run handoff in that same session, while it still remembers what happened.
-
-**Visual:** a timeline. A discussion bubble holds a gold idea, the bubble dissolves, later a clock icon is built and gets a red X. Then a cabinet with three drawers, *Glossary*, *Rules* and *Decisions*, each opening on a real snippet.
-**Word cards:** *Repository*: the project folder git keeps and shares with everyone. *Decision record*: a short note on what we chose, the options and why. *Rule (invariant)*: a promise the system must always keep.
-**Proof:** c1-05 ("Alternatives: none recorded"), the c1-07 glossary entry for *status*, and the c2-02 answer from ADR-007.
-
 ### H3 Build one thin slice (≈80 s): shape-change plan; building needs no skill
 
 > Habit three: build one thin slice at a time. {cue:layers}A common plan builds in layers: first the database, then the server, then the screen. Nothing works until the last layer lands, so you can't check anything for weeks. {cue:cake}Think of a cake. Don't bake each layer separately. Cut one thin slice through all of them. {cue:skeleton}Our first slice was tiny: one agent, reporting over the real network, showing up on the board. Plain, but real, end to end. {cue:done}Every slice ends in "done when": a check anyone can run. {cue:prompt}Then building is the short part. The prompt: build slice one, prove it with a test, mark it done, stop. {cue:stop}That last word matters. One slice, then you look.
@@ -105,23 +91,6 @@ After about 12 minutes they should be able to:
 **Visual:** a test drawn as a yes/no gate. A red light turns green. A hammer hits the code five times, and a test lights red at each hit. Then the race timeline from v1, with plainer labels: *report starts 29.0 s · board marks it stale 30.0 s · report finishes 30.5 s → wrong state*.
 **Word cards:** *Test*: a check that runs your code and says pass or fail. *Review*: reading a change to find problems before it ships.
 **Proof:** c1-10 and c1-12.
-
-### H5 Investigate before you change (≈90 s): diagnose
-
-> Habit five: when something surprises you, investigate before you change anything. {cue:symptom}A symptom is what you see. A cause is why it happens. Report the symptom, and don't guess the cause, or the agent will chase your guess. {cue:refund}Support told us a customer was refunded more than they paid. {cue:repro}Diagnose first made it happen again on purpose: two refunds of eight hundred, on a payment of one thousand. Sixteen hundred out. {cue:line}Then it pointed to the line: each refund was checked against the payment, but nothing added up the refunds already made. {cue:unknown}Sometimes the honest answer is "I don't know yet." In Screen AI, a test failure never came back in seventy-seven runs. Diagnose said it couldn't name the cause, and named the evidence that would. {cue:lesson}"I don't know yet, and here's how we'd find out" beats a confident guess.
-
-**Visual:** a magnifier over *symptom* and *cause*. A payment bar of 1,000, with two refunds of 800 stacking to 1,600 and overflowing in red. Then 77 green ticks and a card with a question mark.
-**Word cards:** *Reproduce*: make the bug happen again, on purpose. *Root cause*: the real reason, not the first thing you see.
-**Proof:** c3-04 and c2-08.
-
-## Part 3: Where you start
-
-### W1 Same loop, different door (≈75 s)
-
-> The loop is the same in every project. What changes is where you step in. {cue:new}In a new project, start at decide. There's nothing to read yet, so the questions are everything. {cue:inherited}In a codebase you inherit with few docs, start at write it down: ask for a wiki of what the code actually does, marked observed, not agreed. Our payment service wiki found eleven rules the code enforces, and sixteen that the docs promise but the code doesn't. {cue:honest}Where it didn't know something, like who owns a rule, it wrote unknown. {cue:documented}In a well-documented codebase, start by reading. The Screen AI plan skipped six questions because the docs already answered them, and asked only the three that were really ours. {cue:git}One warning: docs count only if they're committed. If they live on one laptop, for everyone else they don't exist.
-
-**Visual:** three small copies of the loop side by side, each with a different entry node glowing, plus stat callouts: *11 enforced / 16 gaps* and *6 answered by docs / 3 asked*.
-**Proof:** c3-02, c2-03 and c2-01.
 
 ## Part 4: Cheat sheet
 
@@ -144,16 +113,12 @@ After about 12 minutes they should be able to:
 | c1-04 research and discussion detail | One line in H1 | Seven cited systems and the distinct voices are detail; the lost idea is the lesson (H2) |
 | c1-08 15-second timing arithmetic | Cut | True, but you need to know the system to follow it |
 | c1-09 with/without-skill comparison | Cut; noted in `training/README.md` | It's a smoke test aimed at skeptics, not beginners |
-| c1-11 planted clock bug | Replaced by the refund bug | The refund bug was real, and money is easier to picture than seconds against milliseconds |
-| c1-13 handoff in a fresh session | One line in H2 | Its lesson survives in a sentence |
-| c2-05 base-revision check, c2-06 screenshot, c2-07 test-step fix, c2-09 docs update | Cut | Good engineering, but the second or third example of a habit already shown |
-| c3-03 interview detail, c3-06 small plan | Folded into W1 | The point is where you start, not each step |
 | s03 pack-in-colours list | Replaced by skill chips on the loop | Skills are learned at the habit where they're used, not as a list |
 | s91 seven read-back checks, s92 four mistakes | Merged into C1 *good sign* column | One table instead of three lists |
 
 ## Production notes
 
-- **New kit pieces:** WordCard (definition pop-up, bottom left, held for about 4 s), Iceberg, QuestionTree, CostStairs, CakeSlice, TestGate (red/green and the hammer), RefundBar, EntryLoops and CheatTable.
+- **New kit pieces:** WordCard (definition pop-up, bottom left, held for about 4 s), Iceberg, QuestionTree, CostStairs, CakeSlice, TestGate (red/green and the hammer) and CheatTable.
 - **Reused:** Terminal (excerpts cut to at most 6 lines), FlowMap (reduced to 5 nodes), the Race timeline, DocCard, captions and the chapter player.
 - **No new captures.** Every quote and number above is in `captures/*/capture.json`.
 - **The 1080p MP4 still goes to the release.** The player's chapters become the four parts.
