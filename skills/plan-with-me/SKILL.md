@@ -17,6 +17,7 @@ This skill does one thing: it works with the user to turn an open question or un
 3. **Recommend the smallest complete approach.** State what changes, what stays compatible and the observation that would show success. Check: every requirement the user named is met or explicitly deferred.
 4. **Sequence only when needed.** Split dependent work into a few slices that each end in a verifiable state. A small fix needs no slices.
 5. **Deliver** using [the plan template](assets/plan.md). Keep confirmed decisions and open questions apart. Mid-interview, do not restate the plan: reply with what is settled in a few lines and the next question. Use the template when the user asks for the write-up or the material choices are resolved, and show it in the reply. "Write it up" does not ask for a file: offer to save one, and save it only if they say so.
+6. **Offer to record a decision that must last.** When the user settles something later work could break without knowing, such as a promise, a limit or a rule the code does not show, end that reply by asking once: "Should I write down this decision and why, so later sessions know?" On a yes, write only that record, where the repository keeps its decisions or docs. Say plainly in it what a later change must not do, and add one line with that rule to the README or agent instructions, linking the record: a note nobody reads first stops nothing. Do not ask about a choice that only affects the work at hand.
 
 ## Boundaries
 

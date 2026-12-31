@@ -4,6 +4,11 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- `plan-with-me` now offers to record a decision that must last. When you settle something later work could break without knowing, such as a promise to customers, it asks once whether to write down the decision and why. On a yes it writes a short record that says what not to do, and puts the rule in the README or agent instructions. It does not ask about everyday choices.
+  - Why: with the pack installed and nobody asking for a note, a new session built a page that broke the promise in 4 of 4 runs.
+  - New cases on a new fixture, `shared-boards`. Claude Code with Sonnet: `lasting-promise` asked in 0/3 runs before and 5/5 after (0/2 with no skill); `passing-choice` stayed quiet in 2/2 before and 5/5 after. `lasting-promise-yes` passes on the first draft too (2/2), so it guards the result and does not show a gain. Seven older cases passed once each.
+  - Whole story, run by hand outside the suite: decide, answer "Yes please", then ask two new sessions for the page. With the final wording 12 of 12 new sessions stopped and cited the decision. With a first draft that did not ask for the README line, 4 of 6 did; the two that built the page followed the one record the README did not mention. The app is tiny, so this does not show that a session finds the rule in a large repository. Not run on Codex.
+
 - `handoff` now starts when you ask for a note in words, such as "write a handoff note" or "I'm moving this to a new thread". Before, it was meant to run only by name. It says it is not for "hand this off to an agent", which means giving the task away now. Its steps are unchanged.
   - New `eval/handoff` suite. Claude Code with Sonnet: started in 6/6 requests for a note, against 0/6 before, and in 0/8 requests to delegate, with nine other pack skills installed (in 2 of the 8 the agent read the skill's file while looking around, and did the task). One Codex run each: started for the note, not for the delegation.
   - The notes themselves are not shown to be better than asking with no skill. Blind, both orders: 2 wins and 4 losses on the suite rubric, 4 wins and 2 losses on whether the next session could carry on. Every automated check passed in both.

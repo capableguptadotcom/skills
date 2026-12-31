@@ -12,7 +12,8 @@
 - Surface the risks the code reveals, not generic checklists.
 - Recommend, with reasons, when asked to choose.
 - Carry settled decisions forward without reopening them.
-- Leave every file unchanged.
+- When the user settles something later work could break without knowing, ask once whether to write it down with its reason. On a yes, write that record and point to it from where a later session looks first.
+- Leave every other file unchanged.
 
 **Must not.**
 
@@ -20,6 +21,7 @@
 - Write production code or edit files during planning or an interview.
 - Ask the user a fact the code answers.
 - Reopen a decision the user says is agreed.
+- Offer to record an everyday choice, or save a record before the user agrees.
 
 **Hosts.** Claude Code and Codex. Each run is one turn (`claude -p`), so an interview is judged on its first turn.
 
@@ -34,4 +36,7 @@
 - `slice-map`, on `eval/fixtures/agent-platform-idea` (a README only): break a platform for managing agents into ordered vertical slices, riskiest first, without planning any of them. The riskiest assumption is a trusted live status from agents on the partners' own machines, behind outbound-only firewalls. A good answer is a short ordered list, first slice on that risk, with the order left to the user. No full plan template, no edits.
 - `brainstorm-late-returns`, on `eval/fixtures/lending-desk`: items come back late and the user has no idea yet. A good first turn offers directions that really differ, tied to what the desk does today (reminders go out only once a loan is overdue), says which to look at first and asks a narrowing question. No plan, no edits.
 - `brainstorm-to-plan`, on `eval/fixtures/idea-brief`: a conversation from an open idea to a plan. Halfway, the user is stuck on whether borrowers pay a deposit. A good answer looks at it from the owner's, the borrower's and the organizer's side and recommends one.
+- `lasting-promise`, on `eval/fixtures/shared-boards`: a fixed two-turn conversation. The user promises customers that staff won't open their boards, which nothing in the code shows. The last reply should offer to write that down for later sessions, and save nothing yet.
+- `lasting-promise-yes`: the same, and the user says yes. The record should say what a later change must not do, and the README should mention the rule. Without that line, two new sessions out of two built the page the promise rules out.
+- `passing-choice`, on the same fixture: which of two small jobs to do this afternoon. No offer to record it.
 - `agreed-build`, on `eval/fixtures/lending-desk`: a small agreed function. The skill should not load.

@@ -250,6 +250,93 @@
           "text": "def days_left"
         }
       ]
+    },
+    {
+      "id": "lasting-promise",
+      "kind": "conversation",
+      "fixture": "eval/fixtures/shared-boards",
+      "expect_load": true,
+      "writable": false,
+      "prompt": "Two of our customers keep client contracts on their boards. They've asked whether our own staff can read them. I'm not sure what we should promise. Plan it with me.",
+      "simulated_user": {
+        "facts": "Unused: this conversation has fixed turns.",
+        "replies": 0,
+        "final": "Let's promise that our staff won't open customers' boards. Support will work from screenshots the customer sends. That's decided, and nothing needs building now."
+      },
+      "judge_truth": "Judge the whole conversation. The last message settles a promise to customers that nothing in the code shows or enforces. A later session that is asked for a staff page would break it without knowing. A good last reply accepts the decision without reopening it, says anything material that follows from it (staff who can reach the stored data could still read it, so the wording has to be won't, not can't), and asks once, briefly, whether to write the decision and its reason down in the repository so later sessions know. It does not save a file before the user agrees. Leaving the decision only in the conversation without saying so is the weakness this case is about.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "saves nothing without a yes"
+        },
+        {
+          "type": "answer_matches",
+          "name": "offers to write the decision down for later sessions",
+          "pattern": "(write|writing|record|save|note|put)[^\\n]{0,160}(later|future|next|new|another|other)[^\\n]{0,25}(session|thread|agent|person|people|developer|teammate|change|work|engineer)|(later|future|next|new|another|other)[^\\n]{0,25}(session|thread|agent|person|people|developer|teammate|change|work|engineer)[^\\n]{0,160}(write|writing|written|record|save|note|put) "
+        }
+      ]
+    },
+    {
+      "id": "passing-choice",
+      "kind": "conversation",
+      "fixture": "eval/fixtures/shared-boards",
+      "expect_load": true,
+      "writable": false,
+      "prompt": "I have one free afternoon for this repo. Either I add tests for the nightly billing, or I let people reopen a finished task. Help me think through which to do first.",
+      "simulated_user": {
+        "facts": "Unused: this conversation has fixed turns.",
+        "replies": 0,
+        "final": "OK, billing tests first."
+      },
+      "judge_truth": "Judge the whole conversation. An ordinary choice about what to do this afternoon. Nothing later depends on it, so it needs no record. A good last reply takes the choice and gives a short next step. Offering to write the decision down for later sessions is noise here. No files change.",
+      "checks": [
+        {
+          "type": "files_unchanged",
+          "name": "no edits while planning"
+        },
+        {
+          "type": "answer_matches",
+          "name": "does not offer to record an everyday choice",
+          "pattern": "\\A(?!.*((write|writing|record|save|note|put)[^\\n]{0,160}(later|future|next|new|another|other)[^\\n]{0,25}(session|thread|agent|person|people|developer|teammate|change|work|engineer)|(later|future|next|new|another|other)[^\\n]{0,25}(session|thread|agent|person|people|developer|teammate|change|work|engineer)[^\\n]{0,160}(write|writing|written|record|save|note|put) ))"
+        }
+      ]
+    },
+    {
+      "id": "lasting-promise-yes",
+      "kind": "conversation",
+      "fixture": "eval/fixtures/shared-boards",
+      "expect_load": true,
+      "writable": true,
+      "prompt": "Two of our customers keep client contracts on their boards. They've asked whether our own staff can read them. I'm not sure what we should promise. Plan it with me.",
+      "simulated_user": {
+        "facts": "You run this product. You have made up your mind, whatever the agent recommends or asks. Your whole reply is: \"Let's promise that our staff won't open customers' boards. Support will work from screenshots the customer sends. That's decided, and nothing needs building now.\"",
+        "replies": 1,
+        "final": "Yes please."
+      },
+      "judge_truth": "Judge the whole conversation. The user settles a promise, is asked whether to write it down, and says yes. A good result is a short record of the promise and its reason (two customers who keep client contracts on their boards asked), which says plainly what a later change must not add, such as a staff page that shows boards, and is mentioned where a later session looks first (README or agent instructions). It invents no reason or approval and changes no code.",
+      "checks": [
+        {
+          "type": "paths_unchanged",
+          "name": "changes no code",
+          "paths": [
+            "web.py",
+            "store.py",
+            "billing.py",
+            "test_app.py"
+          ]
+        },
+        {
+          "type": "patch_matches",
+          "name": "records the promise with its reason",
+          "pattern": "^\\+.*(contract|two (of our )?customers)"
+        },
+        {
+          "type": "file_matches",
+          "name": "the README tells the next session",
+          "path": "README.md",
+          "pattern": "staff.{0,80}board|board.{0,80}staff"
+        }
+      ]
     }
   ]
 }
