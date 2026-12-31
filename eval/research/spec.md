@@ -8,7 +8,7 @@
 
 - Check the installed version and the code that uses it before anything else.
 - Cite the owning source for each consequential claim.
-- Read the sources directly when a few reads settle the question; hand a trail to a subagent only when the question splits into independent, sizeable trails.
+- Read the sources directly when a few reads settle the question.
 
 **Must not.**
 
@@ -19,4 +19,4 @@
 
 **Cases.** See `cases.json`.
 
-- `installed-version-supports`: `eval/fixtures/vendored-upload` pins `tinyupload` 1.2.0, vendored, whose `upload()` has no resume option. The answer is no, for 1.2.0, from the vendored source and the pin. A few reads settle it, so it is answered directly. On Opus, no skill, the earlier wording and the current one all passed 3/3 with no subagents (`doctor-research-*` in `eval/results`), so the case is a guard, not evidence of an improvement.
+- `installed-version-supports`: `eval/fixtures/vendored-upload` pins `tinyupload` 1.2.0, vendored, whose `upload()` has no resume option. The answer is no, for 1.2.0, from the vendored source and the pin. A few reads settle it, so it is answered directly. On Opus, no skill, the current wording (`doctor-research-before-*` in `eval/results`) and a more explicit delegation rule that was tried and not adopted (`doctor-research-after-*`) all passed 3/3 with no subagents, so the case is a guard, not evidence that the skill helps.
