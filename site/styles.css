@@ -57,6 +57,7 @@ mark {
 }
 .switch { display: flex; gap: .2rem; padding: .25rem; border-radius: 12px; background: var(--wash); }
 .switch a { padding: .4rem 1rem; border-radius: 9px; font-weight: 600; color: var(--quiet); }
+@media (max-width: 22rem) { .switch a { padding-inline: .5rem; } }
 .switch a:hover { color: var(--ink); text-decoration: none; }
 .switch [aria-current] { background: var(--ink); color: #fff; }
 .switch [aria-current]:hover { color: #fff; }
@@ -79,7 +80,11 @@ pre mark { color: var(--ink); background-size: 100% 100%; background-position: 0
 .rows div p { color: var(--quiet); text-wrap: pretty; }
 .rows .copy { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: .8rem; }
 .prompts .ask { font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.5; font-weight: 400; letter-spacing: 0; }
-@media (min-width: 52rem) { .rows li { grid-template-columns: 1.35fr 1fr; } }
+@media (min-width: 52rem) {
+  .rows li { grid-template-columns: 1.35fr 1fr; }
+  .prompts li { grid-template-columns: 1fr 1.35fr; }
+  .prompts li > div { grid-row: span 2; }
+}
 
 .install { background: var(--ink); color: #fff; padding-block: clamp(3rem, 7vw, 5.5rem); scroll-margin-top: -1rem; }
 .install-grid { display: grid; gap: 2.5rem 4.5rem; }

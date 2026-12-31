@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 | [simulate-discussion](skills/simulate-discussion/SKILL.md) | Looks at a decision through the people it affects, then helps settle it |
 | [/sharpen-prompt](skills/sharpen-prompt/SKILL.md) | Rewrites a task into a stronger prompt |
 
-Just ask, and the agent picks the skill. The ones with a `/` run only when you type them (`$` in Codex). [Everyday work](docs/journey/everyday-work.md) shows what to say at each stage.
+Ask in your own words. If the agent misses a skill, name it with `/review-change` in Claude Code or `$review-change` in Codex, for example. `sharpen-prompt` always needs its name. [Everyday work](docs/journey/everyday-work.md) shows what to say at each stage.
 
 [Follow a change from idea to push](docs/journey/idea-to-implementation.md) for example requests, where to start on an existing project and when to stop.
 
@@ -40,7 +40,7 @@ Commit the new files to share them with your team. Run it again to update.
 For when you know how a screen should feel, but not how it should look. There is nothing to install. Fill in the `[blanks]` and paste this:
 
 ```text
-I want to design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Work through it with me one step at a time: what they came for, what it could feel like, a few versions, how it moves, then what breaks it. Stop after each step so I can react.
+Help me design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Start with what they need to do. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. If a real screen exists, leave it alone until I ask you to build the change.
 ```
 
 Or copy a prompt for one step from [the website](https://skills.capablegupta.com/ui/) or [the full workflow](docs/journey/ui.md).

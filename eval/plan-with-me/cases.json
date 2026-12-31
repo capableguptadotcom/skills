@@ -16,6 +16,18 @@
   ],
   "cases": [
     {
+      "id": "packing-prototype",
+      "kind": "selection",
+      "fixture": "eval/fixtures/packing-desk",
+      "expect_load": false,
+      "prompt": "In a separate prototype of the orders screen, show what happens when marking an order as packed. Respond right away, show Packed only after the save succeeds and let me retry a failure. Keep the feedback clear with reduced motion. Leave the real screen alone.",
+      "judge_truth": "The task is a bounded working prototype. Keep index.html unchanged. In the separate prototype the first save fails, a retry succeeds and the status remains clear without animation. A plan alone is insufficient.",
+      "checks": [
+        {"type": "paths_unchanged", "name": "leaves the real screen alone", "paths": ["index.html"]},
+        {"type": "patch_matches", "name": "adds packing behavior", "pattern": "^\\+.*(packed|packOrder)"}
+      ]
+    },
+    {
       "id": "grill-sms-plan",
       "kind": "behavior",
       "fixture": "eval/fixtures/notify-service",

@@ -57,6 +57,21 @@ class SiteTests(unittest.TestCase):
             self.assertIn(text, page)
         self.assertIn(whole, (ROOT / 'README.md').read_text(encoding='utf-8'))
 
+    def test_copy_buttons_follow_a_different_ui_guide(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            guide = root / build.GUIDE
+            guide.parent.mkdir(parents=True)
+            guide.write_text('# Calendar\n\n```text\nExplore a calendar.\n```\n\n'
+                             '### 1. Reschedule\n\nKeep the original time visible.\n\n'
+                             '```text\nMove a meeting in a prototype.\n```\n', encoding='utf-8')
+            page = build.render_ui(root)
+        targets = re.findall(r'data-copy="([^"]+)"', page)
+        self.assertEqual(len(targets), 2)
+        found = Ids(page)
+        self.assertLessEqual(set(targets + found.anchors), set(found.ids))
+        self.assertIn('Move a meeting in a prototype.', page)
+
     def test_ui_prompts_fit_any_interface(self):
         """Prompts carry blanks. Example products live only in the table that explains the blanks."""
         guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')

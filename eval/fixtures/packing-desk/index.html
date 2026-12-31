@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders</title>
+<style>
+  body { font: 1rem system-ui; margin: 2rem; }
+  #pack { display: inline-block; padding: .7rem; background: navy; color: white; cursor: pointer; }
+</style>
+<h1>Orders</h1>
+<h2>Order 42 · Sam Lee</h2>
+<span id="pack" onclick="packOrder()">Mark as packed</span>
+<p id="state">Ready</p>
+<script>
+  // The first save fails. A retry succeeds.
+  let attempts = 0;
+  function save() {
+    const attempt = ++attempts;
+    return new Promise(resolve => setTimeout(() => resolve({ok: attempt > 1}), 800));
+  }
+
+  async function packOrder() {
+    const state = document.getElementById('state');
+    state.textContent = 'Packed';
+    await save();
+  }
+</script>
+</html>

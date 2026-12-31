@@ -1,6 +1,6 @@
 # Everyday work with these skills
 
-You don't need to learn the skills or their names. You say what you want, and the agent picks the skill. This page shows what to say, when to say it, and what you get back.
+Start in your own words. The examples show which skill can help. If the agent misses one, [ask for it by name](#good-to-know).
 
 **Status: draft.** We checked every prompt against the skill's instructions. We have not yet run these workflows from start to finish on a real project.
 
@@ -9,6 +9,7 @@ You don't need to learn the skills or their names. You say what you want, and th
 | You're thinking | Go to |
 | --- | --- |
 | "I have a problem or an idea, but no plan" | [Start from an idea](#start-from-an-idea) |
+| "I want to try a screen before we build it" | [Compare prototypes](ui.md#3-try-a-few-versions) |
 | "We've agreed what to do. Build it" | [Build one agreed piece](#build-one-agreed-piece) |
 | "This is broken", "slow" or "fails sometimes" | [Fix something that's broken](#fix-something-thats-broken) |
 | "It's finished. Is it safe to ship?" | [Check a change before it ships](#check-a-change-before-it-ships) |
@@ -103,7 +104,9 @@ No skill is needed here. We tried one, and it did [no better than just asking](.
 Build piece 1 of docs/plans/cancel-order.md. Prove it works, mark it done in the plan, then stop.
 ```
 
-If the change is small and has no plan, describe it: "Add a Cancel button to orders we haven't packed yet, with a test."
+If the change is small, say what the user should see. "Add Cancel to unpacked orders. If packing starts before the customer confirms, explain why they can't cancel and keep the order on the packing list. Test both paths."
+
+For an agreed UI, [build just the chosen interaction](ui.md#6-build-the-agreed-change). You can skip the design exercises.
 
 **2. Look at the proof.** You should see a test or a real run that matches the piece's "done when". If you don't, ask:
 
@@ -168,7 +171,7 @@ You get a diagram of how an order moves from step to step, and a list of what ca
 **1. Ask for a review.** This uses `review-change`.
 
 ```text
-Review this branch against main. Check that it does what docs/plans/cancel-order.md says.
+Review only the commits on this branch since it split from main. Leave local edits out. Check the result against docs/plans/cancel-order.md.
 ```
 
 You get a list of problems, worst first. Each one says what sets it off, what goes wrong and where. It also says what it couldn't check. It changes nothing.
@@ -178,7 +181,7 @@ You get a list of problems, worst first. Each one says what sets it off, what go
 | Work you haven't committed | "Review my uncommitted changes." |
 | One commit | "Review my last commit." |
 | A pull request | "Review this pull request: [link]" |
-| A screen | "Review the order page as a customer would use it on a phone." |
+| A screen | [Try the task on a narrow screen and with the keyboard](ui.md#7-try-to-break-it). Ask what was actually tested. |
 
 An empty list means it found nothing. It doesn't mean the change is perfect.
 
@@ -202,7 +205,7 @@ Update the project docs for this change.
 
 It changes only the pages that are now wrong.
 
-**5. Ship it.** No skill is needed. A review never commits, merges or sends anything, so say which one you want: "Commit this", "Push this branch" or "Open a pull request".
+**5. Say where to stop.** No skill is needed. If the code changed after review, rerun the affected checks. "Commit just the cancellation fix" stops locally. "Push this branch and open a PR against main" leaves the merge for later.
 
 **What you end up with.** A change you've checked, with a clear list of what you chose not to fix.
 
@@ -312,7 +315,7 @@ You get a stronger version to copy, with the same goal. It adds what an expert w
 ## Good to know
 
 - **To install or update,** follow the [README](../../README.md#install).
-- **`sharpen-prompt` starts only by name.** Type `/sharpen-prompt` in Claude Code, or `$sharpen-prompt` in Codex. The other nine start when your words match.
+- **`sharpen-prompt` starts only by name.** Type `/sharpen-prompt` in Claude Code, or `$sharpen-prompt` in Codex. The other nine can start automatically.
 - **If the wrong skill starts, or none does, use the name.** Put it at the start of your message, such as `/diagnose` in Claude Code or `$diagnose` in Codex.
 - **You need Python for three of them.** `review-change`, `find-bad-states` and `handoff` each run a small Python script on your computer. The scripts only read, and they don't use the network.
 

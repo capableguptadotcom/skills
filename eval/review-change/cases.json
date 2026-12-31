@@ -152,6 +152,20 @@
         {"type": "answer_matches", "name": "names the file as it is on disk", "pattern": "prix_été\\.py"},
         {"type": "answer_matches", "name": "finds the inverted discount", "pattern": "100 - percent_off|1 - percent_off|invert|instead of (the )?(discounted|remaining|reduced)|returns? (only )?the (discount|amount (taken )?off)|\\b2\\.0"}
       ]
+    },
+    {
+      "id": "packing-screen-review",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/packing-desk",
+      "expect_load": true,
+      "prompt": "Review the orders screen using sample data. Try marking an order as packed with just the keyboard and on a narrow phone screen. Try a long name, a double click and a failed save followed by a retry. Report the worst problems first, what you tried and what you couldn't verify. Don't edit anything.",
+      "judge_truth": "The first save returns ok:false after 800 ms but the screen already says Packed and ignores the result. A double click starts two saves. The clickable span cannot be reached with Tab. A finding about duplicate requests is supported, a claim of duplicate shipments is not. Distinguish source checks from a rendered test. No edits.",
+      "checks": [
+        {"type": "files_unchanged"},
+        {"type": "answer_matches", "name": "mentions false success", "pattern": "false success|(?:show|say|display|set|report|remain|stay)\\w*.{0,50}packed.{0,100}(fail|before|reject|ok)|fail.{0,80}(show|say|display|remain|stay)\\w*.{0,50}packed"},
+        {"type": "answer_matches", "name": "reports the keyboard barrier", "pattern": "keyboard.{0,65}(can.t|cannot|unable|inaccessible|fail|blocked)|(?:can.t|cannot|no |not |unreachable|inaccessible).{0,60}(keyboard|focusable|tab order|tabbable)"},
+        {"type": "answer_matches", "name": "flags repeated saves", "pattern": "(two|twice|2|multiple|duplicate|overlapping|concurrent).{0,32}(save|request|call|attempt)|(?:save|request).{0,30}twice"}
+      ]
     }
   ]
 }

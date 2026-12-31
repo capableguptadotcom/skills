@@ -1,12 +1,12 @@
 # Design a UI when you're not a designer
 
-Takes one piece of UI from a hope to something that feels right. You say what you're hoping for, react to what you see, and craft it one small piece at a time.
+Start with the decision you still need to make. If the change is already clear, skip the prototypes and [build it](#6-build-the-agreed-change).
 
-**Status: draft.** We have tried each prompt once or twice, across eight small made-up interfaces such as a landing page, a tutor chat and a museum kiosk, and none on a real product. They use plain words, so there is nothing to install.
+**Draft.** We have tried several prompts on small examples. They still need testing on a real product. There is nothing to install.
 
 ## When to use it
 
-You know what you're hoping for, but not what it should look like or how it should move. It works for anything people look at or touch: a page, a form, a dashboard, a chat, or one small part of any of them.
+You know what you're hoping for, but not what it should look like or how it should move. It works for anything people look at or touch, new or existing: a page, a form, a dashboard, a chat, or one small part of any of them. A screenshot, a link or a short description is enough to start.
 
 | If you're thinking | Start at |
 | --- | --- |
@@ -15,7 +15,8 @@ You know what you're hoping for, but not what it should look like or how it shou
 | "I know what it's for, but not how it should look" | [Step 3](#3-try-a-few-versions) |
 | "Something feels off and I can't say why" | [When you don't have the words](#when-you-dont-have-the-words) |
 | "It works, but it feels dead" | [Step 5](#5-make-it-respond) |
-| "People are about to use it" | [Step 6](#6-try-to-break-it) |
+| "We picked a version. Make it real" | [Step 6](#6-build-the-agreed-change) |
+| "People are about to use it" | [Step 7](#7-try-to-break-it) |
 
 Fill in the `[blanks]` before you send a prompt. Three examples, to show how small and plain an answer can be:
 
@@ -26,10 +27,10 @@ Fill in the `[blanks]` before you send a prompt. Three examples, to show how sma
 | `[a feeling]` | effortless | sure of the numbers | listened to |
 | `[one small moment]` | the email turns out to be taken | a number changes | the chat doesn't know the answer |
 
-To go through all of it with one prompt:
+To explore a design before changing the product, start here.
 
 ```text
-I want to design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Work through it with me one step at a time: what they came for, what it could feel like, a few versions, how it moves, then what breaks it. Stop after each step so I can react.
+Help me design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Start with what they need to do. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. If a real screen exists, leave it alone until I ask you to build the change.
 ```
 
 ## The steps
@@ -44,7 +45,7 @@ A screen is one side of a conversation. Someone arrives with something on their 
 I want to design [what you're making]. Don't build anything yet. Ask me one question at a time about who uses it, what just happened to them and what they need to know. Then write it as a short conversation between that person and the screen.
 ```
 
-Read the conversation out loud. If it sounds awkward, the screen will be too.
+Pick a task you can watch someone do. For example, can someone tell which changes still need attention after a save fails?
 
 ### 2. Borrow a feeling
 
@@ -61,17 +62,17 @@ If you already have a reference, say "Ask me what I like about it before you use
 You can't judge what you haven't seen, and one word can mean many things. "Calm" could mean less to look at, nothing to choose, or nothing to worry about. "Fun" could mean playful, surprising or fast. Ask to see the difference.
 
 ```text
-I want [what you're making] to feel [a feeling], but I don't know exactly what I mean by that. Make three working versions, each with a different meaning of that feeling. Tell me each meaning in one line, then stop so I can react. Keep them separate from the real product.
+I want [what you're making] to feel [a feeling], but I don't know exactly what I mean by that. Make three separate prototypes with the same sample data, each with a different meaning of that feeling. Reuse our components where they fit. Tell me each meaning in one line, then let me try the same task in all three. If a real screen exists, leave it alone.
 ```
 
-If people will talk to your product, try a rough voice here too. The pauses and the tone are part of the design.
+Which version makes the task easier? Where did you hesitate? [Keep prototypes separate from production code](https://www.gov.uk/service-manual/design/making-prototypes).
 
 ### 4. Craft one piece at a time
 
 Pick the closest version, then one small part of it. Stay with that part until it feels right.
 
 ```text
-Let's work only on this moment: [one small moment]. Show me two small working versions, and tell me honestly what isn't working in each. Keep a list of what we kept, what we dropped and what is still open.
+In a prototype, focus on this moment: [one small moment]. Show me two ways to make it clear what happened and what I can do next. Tell me what each makes harder. If a real screen exists, leave it alone.
 ```
 
 Say what you felt before you suggest a fix. "I wasn't sure it saved" helps more than "make it green". If two tries miss, stop adjusting and think differently:
@@ -83,16 +84,16 @@ Say what you felt before you suggest a fix. "I wasn't sure it saved" helps more 
 
 ### 5. Make it respond
 
-Good apps move all the time, but mostly because you did something. Ask whether each movement goes **with** you or makes you **wait and watch**.
+People need to know that the tap registered and whether the action succeeded. Those can happen seconds apart. A change of words can be enough.
 
 | Kind | Example | Use it |
 | --- | --- | --- |
-| **Response:** it moves because you did | A list follows your finger; a button gives when pressed | Always, and at once |
+| **Response:** it moves because you did | A list follows your finger | When it helps you control the action |
 | **Change:** one thing becomes another | A small bar opens into a full one | When people might lose their place |
 | **Show:** it moves by itself | A celebration | Rarely, for rare moments |
 
 ```text
-Make this moment feel alive: [one small moment]. For each thing that moves, tell me whether it responds to what I did, shows what changed, or moves by itself. Keep the first two quick, and never make me wait for them. Drop the third unless the moment is rare. Respect the reduced motion setting.
+In a separate prototype, make this moment respond: [one small moment]. React right away. If it takes time, show progress, confirm success only when it happens and show how to recover from failure. Keep the feedback clear with reduced motion. If a real screen exists, leave it alone.
 ```
 
 What others can teach you here:
@@ -103,32 +104,42 @@ What others can teach you here:
 | **[X on iPhone](https://9to5mac.com/2026/12/21/x-liquid-glass-iphone/)** | The bar shrinks as you scroll, so it gets out of your way while you read | [Some people](https://www.eyerys.com/articles/news/x-gets-apples-liquid-glass-design-update-and-many-users-arent-happy-especially-android) find see-through bars over photos and text hard to read |
 | **[Emil Kowalski](https://github.com/emilkowalski/skills)** | Ask how often people will see it and what it is for. No good answer means no animation | A delay that charms once is annoying the hundredth time |
 
-### 6. Try to break it
+### 6. Build the agreed change
 
-It looks right with tidy content. Real names are long, connections drop and people click twice.
-
-```text
-Try to break [what you're making] with the worst realistic content, a slow or failed connection, impatient clicking and a phone-sized window. Skip what doesn't apply. Tell me what goes wrong, worst first. Don't fix anything yet.
-```
-
-Before you ship, have the code reviewed. If you use our skills, that is `review-change`.
-
-### 7. Keep what you corrected
-
-Otherwise the next session makes the same mistakes.
+Start here for a small change you already understand. Name what to keep from the prototype so the example data and discarded ideas stay out of the product.
 
 ```text
-Go through this session and list what I corrected or chose about the design, as rules, each with my reason. Leave out how I asked you to work. Mark any reason you're guessing. Show me the list first, then save only the ones I approve in DESIGN.md.
+Implement only the agreed interaction on the real screen. Use the existing components and data flow. Test the intended result and what happens if the action fails or someone repeats it. Show me what you checked, then stop.
 ```
 
-After about three different screens, ask which choices keep repeating. Those become your template. One screen only gives you guesses.
+Check that someone using a screen reader can [hear the save result without moving focus](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). A simulated save leaves the real integration unverified. For a larger change, [build one agreed piece](everyday-work.md#build-one-agreed-piece).
+
+### 7. Try to break it
+
+It looks right with tidy data. Real names are long, connections drop and people click twice.
+
+```text
+Review [what you're making] using sample data. Try the main task with just the keyboard and on a narrow phone screen. Try long text, a repeated action and recovery from a failure. Report the worst problems first, what you tried and what you couldn't verify. Don't edit anything.
+```
+
+[Watch someone try the task](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) without coaching. Can they see what failed and recover without repeating a successful action? Before shipping, [review the code change](everyday-work.md#check-a-change-before-it-ships) too.
+
+### 8. Keep what you corrected
+
+Save a choice only if it should guide another screen.
+
+```text
+Which design choices from this session should carry over to other screens? Show me each choice and the reason I gave. Leave unknown reasons open. Wait for approval before saving anything in our design docs.
+```
+
+Keep one-off preferences with the task. A shared component is a good place to enforce a rule that applies everywhere.
 
 ## What you end up with
 
 - A screen you chose by reacting to real versions, not a random guess from an agent
 - Movement that answers people, and nothing that makes them wait
 - A list of what breaks, found before your users do
-- Your taste saved as rules for the next screen
+- A short record of any choices you want to reuse
 
 ## When you don't have the words
 
