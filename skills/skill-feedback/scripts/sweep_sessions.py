@@ -34,6 +34,10 @@ INTERRUPTED = '[Request interrupted by user'
 # An interruption followed by "continue" is a pause, not a complaint.
 RESUME = re.compile(r'^\W*(can (you|we) )?(continue|go on|proceed|keep going|resume|carry on)\b', re.I)
 CONTINUATION = 'This session is being continued from a previous conversation'
+# Claude Code stores these as user-role messages, but the person did not type them.
+HARNESS = ('<task-notification>', '<system-reminder>', '<ci-monitor-event>')
+# A reminder can also sit in front of the person's own words, in the same message.
+REMINDER = re.compile(r'^(?:\s*<system-reminder>.*?</system-reminder>\s*)+', re.S)
 
 
 @dataclass
@@ -42,6 +46,7 @@ class Event:
     skill: str = ''
     text: str = ''     # user text, kept in memory only
     turn: str = ''
+    at: dt.datetime = None  # when it happened, if the log says
 
 
 @dataclass
@@ -84,7 +89,7 @@ def parse_time(value):
 
 # ---------- Codex ----------
 
-def codex_database(home, since):
+def codex_database(home, since, only=''):
     state, history = home / 'state_5.sqlite', home / 'thread_history_1.sqlite'
     if not state.exists() or not history.exists():
         return
@@ -93,6 +98,8 @@ def codex_database(home, since):
     threads = st.execute('select id, cwd, created_at, updated_at, source from threads where updated_at >= ?',
                          (int(since.timestamp()),)).fetchall()
     for thread_id, cwd, created, _updated, source in threads:
+        if only and thread_id != only:
+            continue
         session = Session('codex', thread_id, cwd or '', utc(created), subagent='subagent' in str(source))
         session.interrupted_turns = {t for (t,) in th.execute(
             "select turn_id from thread_turns where thread_id = ? and status = 'interrupted'", (thread_id,))}
@@ -113,9 +120,9 @@ def codex_database(home, since):
         yield session
 
 
-def codex_rollouts(home, since, known):
+def codex_rollouts(home, since, known, only=''):
     for path in sorted((home / 'sessions').rglob('rollout-*.jsonl')) if (home / 'sessions').exists() else []:
-        if utc(path.stat().st_mtime) < since:
+        if only not in path.name or utc(path.stat().st_mtime) < since:
             continue
         session = None
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
@@ -134,7 +141,8 @@ def codex_rollouts(home, since, known):
                 continue
             ptype = payload.get('type')
             if kind == 'event_msg' and ptype == 'user_message':
-                session.events.append(Event('user', text=str(payload.get('message') or '')))
+                session.events.append(Event('user', text=str(payload.get('message') or ''),
+                                            at=parse_time(event.get('timestamp'))))
             elif kind == 'event_msg' and ptype == 'agent_message':
                 session.events.append(Event('agent', text=str(payload.get('message') or '')))
             elif kind == 'event_msg' and ptype == 'turn_aborted':
@@ -142,21 +150,21 @@ def codex_rollouts(home, since, known):
             elif kind == 'event_msg' and ptype == 'exec_command_begin':
                 skill = command_loads(' '.join(map(str, payload.get('command') or [])), payload.get('parsed_cmd'))
                 if skill:
-                    session.events.append(Event('load', skill))
+                    session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
             elif kind == 'response_item' and ptype in ('function_call', 'custom_tool_call', 'local_shell_call'):
                 skill = command_loads(str(payload.get('arguments') or payload.get('input') or payload.get('action') or ''))
                 if skill:
-                    session.events.append(Event('load', skill))
+                    session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
         if session and session.id not in known:
             yield session
 
 
 # ---------- Claude Code ----------
 
-def claude_projects(home, since, skill_names):
+def claude_projects(home, since, skill_names, only=''):
     root = home / 'projects'
     for path in sorted(root.rglob('*.jsonl')) if root.exists() else []:
-        if utc(path.stat().st_mtime) < since:
+        if only not in path.name or utc(path.stat().st_mtime) < since:
             continue
         session = Session('claude', path.stem, '', utc(path.stat().st_mtime), subagent='subagents' in path.parts)
         first = True
@@ -169,22 +177,24 @@ def claude_projects(home, since, skill_names):
                 session.started = parse_time(event['timestamp']) or session.started
                 first = False
             session.cwd = session.cwd or str(event.get('cwd') or '')
+            at = parse_time(event['timestamp']) if event.get('timestamp') else None
             message = event.get('message') if isinstance(event.get('message'), dict) else {}
             content = message.get('content')
             if event.get('type') == 'user' and not event.get('isMeta'):
                 parts = [content] if isinstance(content, str) else [
                     p.get('text', '') for p in content or [] if isinstance(p, dict) and p.get('type') == 'text']
-                text = '\n'.join(parts)
+                parts = [REMINDER.sub('', p) for p in parts]
+                text = '\n'.join(p for p in parts if p and not p.lstrip().startswith(HARNESS))
                 if not text or event.get('isCompactSummary') or text.startswith(CONTINUATION):
                     continue
                 if INTERRUPTED in text:
                     session.events.append(Event('interrupt'))
                     continue
-                session.events.append(Event('user', text=text))
+                session.events.append(Event('user', text=text, at=at))
                 for match in CLAUDE_NAMED.finditer(text):
                     name = (match[1] or match[2] or '').split(':')[-1]
                     if name in skill_names and '<command-name>' in match[0]:
-                        session.events.append(Event('load', name))
+                        session.events.append(Event('load', name, at=at))
             elif event.get('type') == 'assistant' and isinstance(content, list):
                 for part in content:
                     if isinstance(part, dict) and part.get('type') == 'text' and part.get('text'):
@@ -193,9 +203,9 @@ def claude_projects(home, since, skill_names):
                         continue
                     data = part.get('input') or {}
                     if part.get('name') == 'Skill':
-                        session.events.append(Event('load', str(data.get('skill', '')).split(':')[-1].lower()))
+                        session.events.append(Event('load', str(data.get('skill', '')).split(':')[-1].lower(), at=at))
                     elif part.get('name') == 'Read' and str(data.get('file_path', '')).lower().endswith('skill.md'):
-                        session.events.append(Event('load', skill_from_path(str(data['file_path']))))
+                        session.events.append(Event('load', skill_from_path(str(data['file_path'])), at=at))
         yield session
 
 
@@ -227,12 +237,22 @@ def installed_skills(projects=(), personal=None):
 
 # ---------- Analysis ----------
 
+def worktree_home(path):
+    """The .claude or .codex folder a host keeps this session's Git worktree in, or None. The skills beside
+    those worktrees are installed ones, and a worktree is deleted once its work is merged."""
+    return next((folder.parent for folder in path.parents
+                 if folder.name == 'worktrees' and folder.parent.name in ('.claude', '.codex')), None)
+
+
 def maintenance(cwd):
     """A session working on skills themselves (a folder with skills/*/SKILL.md above it), not using them."""
     if not cwd:
         return False
     path = Path(cwd.replace('\\\\?\\', ''))
+    installed = worktree_home(path)
     for folder in [path, *path.parents][:8]:
+        if folder == installed:
+            continue
         try:
             if (folder / 'SKILL.md').exists() or any((folder / 'skills').glob('*/SKILL.md')):
                 return True
@@ -242,10 +262,13 @@ def maintenance(cwd):
 
 
 def gone(cwd):
-    """A throwaway workspace, such as an eval run's: its folder was deleted but the folder it sat in remains."""
+    """A throwaway workspace, such as an eval run's: its folder was deleted but the folder it sat in remains.
+    A deleted worktree is not one: it held real work."""
     if not cwd:
         return False
     path = Path(cwd.replace('\\\\?\\', ''))
+    if worktree_home(path):
+        return False
     try:
         return path.parent != path and not path.exists() and path.parent.is_dir()
     except OSError:
@@ -257,7 +280,7 @@ def named_in(session, text):
     return {next(g for g in m.groups() if g).split(':')[-1].lower() for m in pattern.finditer(text)}
 
 
-def analyse(sessions, include_maintenance=False, known=()):
+def analyse(sessions, include_maintenance=False, known=(), since=None):
     stats, flags, unloaded, uses = {}, [], [], []
     coverage = {'sessions': 0, 'maintenance': 0, 'gone': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
     for session in sessions:
@@ -273,15 +296,21 @@ def analyse(sessions, include_maintenance=False, known=()):
         day = session.started.date().isoformat()
         coverage['first'] = min(filter(None, [coverage['first'], day]))
         coverage['last'] = max(filter(None, [coverage['last'], day]))
-        last_user, seen, named_total = None, set(), set()
+        last_user, seen, earlier, named_total = None, set(), set(), set()
         for index, event in enumerate(session.events):
+            # A session resumed in the window still holds older turns: count each by its own date.
+            before = since and event.at and event.at < since
             if event.kind == 'user':
                 last_user = event
-                named_total |= named_in(session, event.text)
+                named_total |= set() if before else named_in(session, event.text)
                 continue
             if event.kind != 'load' or not event.skill or event.skill in seen:
                 continue
+            if before:
+                earlier.add(event.skill)  # still in context, so naming it again need not load it again
+                continue
             seen.add(event.skill)
+            day = (event.at or session.started).date().isoformat()
             entry = stats.setdefault(event.skill, new_entry())
             named = bool(last_user and event.skill in named_in(session, last_user.text))
             entry['named' if named else 'auto'] += 1
@@ -296,7 +325,7 @@ def analyse(sessions, include_maintenance=False, known=()):
                 entry[signal] += 1
                 flags.append({'pointer': f'{session.host}:{session.id}@{index}', 'skill': event.skill,
                               'signal': signal, 'how': 'named' if named else 'auto', 'day': day})
-        unloaded.extend(named_total - seen)
+        unloaded.extend(named_total - seen - earlier)
     # "$env" in a shell snippet is not a skill: count a name only if it is a known skill.
     for name in unloaded:
         if name in stats or name in known:
@@ -337,19 +366,23 @@ def hint(name, entry, inventory):
     return ''
 
 
-def collect(args):
+def collect(args, host='', only=''):
+    """Every session in the window or, for --show, only the logs of one host named after one session id."""
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
     inventory = installed_skills(args.project, args.skills_dir)
     codex_home, claude_home = Path(args.codex_home), Path(args.claude_home)
-    sessions = list(codex_database(codex_home, since))
-    sessions += list(codex_rollouts(codex_home, since, {s.id for s in sessions}))
-    sessions += list(claude_projects(claude_home, since, set(inventory)))
+    sessions = []
+    if host != 'claude':
+        sessions += codex_database(codex_home, since, only)
+        sessions += codex_rollouts(codex_home, since, {s.id for s in sessions}, only)
+    if host != 'codex':
+        sessions += claude_projects(claude_home, since, set(inventory), only)
     return since, inventory, sessions
 
 
 def report(args):
     since, inventory, sessions = collect(args)
-    coverage, stats, flags = analyse(sessions, args.include_maintenance, set(inventory))
+    coverage, stats, flags = analyse(sessions, args.include_maintenance, set(inventory), since)
     uses = coverage.pop('uses')
     if args.uses:
         picked = [u for u in uses if u['skill'] == args.uses.lower()]
@@ -407,8 +440,8 @@ def show(args):
     host, rest = args.show.split(':', 1)
     session_id, index = rest.rsplit('@', 1)
     args.days = max(args.days, 3650)
-    _since, _inventory, sessions = collect(args)
-    session = next((s for s in sessions if s.host == host and s.id == session_id), None)
+    # The log is normally named after its session; a forked Codex one may not be, so only then read the rest.
+    session = next((s for only in (session_id, '') for s in collect(args, host, only)[2] if s.id == session_id), None)
     if session is None:
         print('No such session.', file=sys.stderr)
         return 1
@@ -452,6 +485,7 @@ def main():
     parser.add_argument('--show', metavar='POINTER')
     parser.add_argument('--chars', type=int, default=600)
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # session text may hold any character
     return show(args) if args.show else report(args)
 
 

@@ -1,0 +1,8 @@
+{"type":"user","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-06-02T09:00:00Z","message":{"role":"user","content":"Draft the notes for the June release."}}
+{"type":"assistant","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-06-02T09:00:10Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t-release-notes","name":"Skill","input":{"skill":"release-notes"}}]}}
+{"type":"assistant","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-06-02T09:05:00Z","message":{"role":"assistant","content":[{"type":"text","text":"Drafted the June release notes."}]}}
+{"type":"user","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-06-02T09:06:00Z","message":{"role":"user","content":"Looks good."}}
+{"type":"user","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-11-25T14:00:00Z","message":{"role":"user","content":"Back on this branch: lint is failing, please fix it."}}
+{"type":"assistant","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-11-25T14:00:10Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t-lint-fix","name":"Skill","input":{"skill":"lint-fix"}}]}}
+{"type":"assistant","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-11-25T14:04:00Z","message":{"role":"assistant","content":[{"type":"text","text":"Fixed the two lint errors."}]}}
+{"type":"user","sessionId":"cccccccc-0000-4000-8000-000000000001","cwd":"/work/app","timestamp":"2026-11-25T14:05:00Z","message":{"role":"user","content":"Thanks."}}

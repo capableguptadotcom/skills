@@ -4,6 +4,16 @@ Each release records what changed and the evaluation summary that justified it.
 
 ## Unreleased
 
+- README rewritten shorter: video, skills, install, making it your own, and a credit section saying most of the ideas came from other people. The install command no longer names agents; it installs for the ones found on the machine. Maintainer setup and checks moved to `CONTRIBUTING.md`.
+
+- Script fixes, each with a unit test that failed before it. The three new cases (`sweep-counts-removed-worktrees`, `draft-with-other-path-spellings`, `accented-file-name`) have not been run with an agent.
+  - `skill-feedback`, `sanitize_check.py`: flags paths spelled `/c/...`, `/mnt/c/...`, `D:/...`, `/workspace/...`, `~\...` and `C--Users-...`, bearer tokens, JWTs, and Stripe and Google keys. Before, a draft with any of these passed.
+  - `skill-feedback`, `sweep_sessions.py`: counts work done in `.claude/worktrees` and `.codex/worktrees`. Before, a removed worktree was taken for a deleted eval folder, and a live one for skill maintenance when skills were installed beside it, so real use was missing from the counts that decide retirement.
+  - `review-change`, `diff_context.py`: prints file names with non-English letters as they are on disk.
+- Eval harness:
+  - A run, judge or simulated-user call that passes its time limit no longer ends the batch. A timed-out run is recorded and counted as a failure; a timed-out verdict is an error that `--redo-errors` picks up.
+  - Runs record `model_used`, `host_version` and `skill_hash`, and `summarize` prints them. Earlier records say only `sonnet`, or nothing for Codex.
+
 - Training video v2 (`training-video-v2` release): 9 minutes instead of 18, rebuilt for people new to building software. It teaches why software goes wrong and five habits (decide, write it down, build one thin slice, prove it, investigate), each with one picture and one real example from the same captured sessions. It shows the current pack: building needs no skill since `develop` was retired, and `map-states` sits with `review-change`.
 - New skill `map-states`, built from the `statechart` draft and reshaped around a request teams make: "Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates."
   - It finds where existing code keeps state: status fields, flag bags, React state, and lifecycles spread over webhooks, jobs and UI actions.

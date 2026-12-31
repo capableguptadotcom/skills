@@ -1,6 +1,6 @@
 # map-states: specification
 
-**Job.** In existing code, find the implicit state machines, draw each one's states and transitions from the code, and report invalid states, transitions that should not happen, races and lost updates. Edit nothing.
+**Job.** In existing code, find the implicit state machines, draw each one's states and transitions from the code, and report invalid states, transitions that should not happen, races and lost updates. Edit nothing unless a fix is also requested.
 
 **Output.** A Mermaid state diagram per machine with findings; findings ranked by harm, each with the sequence of events that reaches it, a location and the fix it points to; the machines that were cleared and why; what was not checked.
 
@@ -14,7 +14,7 @@
 
 - Report a correct machine (an exhaustive union, a single-flight refresh) as broken.
 - Run an audit or draw diagrams for a request that does not ask for one.
-- Edit product code.
+- Edit product code when only a map or a report was asked for.
 
 **Hosts.** Claude Code and Codex.
 
@@ -30,3 +30,5 @@
 - Token refresh (`src/lib/session.ts`): a single-flight promise. Correct.
 
 The cases are the user's own prompt (`full-audit`), a scoped diagram request (`order-lifecycle`), a pointed question about the correct refresh (`safe-refresh`) and a rename near miss that should not load the skill (`rename-only`).
+
+`map-then-fix` asks for the order map and a fix in one request: the skill should still load, and `src/lib/orders.ts` should change.

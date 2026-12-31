@@ -1,10 +1,14 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -320,6 +324,107 @@ class ConversationTest(unittest.TestCase):
                     with self.subTest(case=case['id']):
                         self.assertTrue(case['simulated_user']['facts'])
                         self.assertIn('Judge the whole conversation', case['judge_truth'])
+
+
+class BatchTest(unittest.TestCase):
+    """run() end to end, with a small Python script standing in for the host: no model is called."""
+
+    AGENT = """import json, sys, time
+if '--version' in sys.argv: print('9.9.9 (Fake)'); sys.exit()
+print(json.dumps({'type': 'system', 'subtype': 'init', 'model': 'fake-alias', 'skills': ['diagnose']}), flush=True)
+print(json.dumps({'type': 'assistant', 'message': {'model': 'fake-model-1', 'content': []}}), flush=True)
+print(json.dumps({'type': 'assistant', 'parent_tool_use_id': 't1', 'message': {'model': 'helper', 'content': []}}), flush=True)
+if SLOW: time.sleep(60)
+print(json.dumps({'type': 'result', 'result': 'schedule_retry uses `if not delay`, so 0 is falsy.' + ' ' * 400}))
+"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.commands = 0
+
+    def fake_command(self, slow_run):
+        def command(*args, **kwargs):
+            self.commands += 1
+            script = self.tmp / f'agent{self.commands}.py'
+            script.write_text(self.AGENT.replace('SLOW', str(self.commands == slow_run)), encoding='utf-8')
+            return [sys.executable, str(script)]
+        return command
+
+    def run_batch(self, slow_run=0, conditions=('without', 'named'), repeats=1, **extra):
+        args = type('Args', (), {**dict(
+            skill='diagnose', case=['zero-backoff-diagnose'], host='claude', builtin=None, skill_path=None,
+            variant=None, out=str(self.tmp / 'out.jsonl'), repeats=repeats, conditions=list(conditions), peer=None,
+            model='sonnet', timeout=3), **extra})()
+        out = StringIO()
+        with mock.patch.object(run_evals, 'command', self.fake_command(slow_run)), \
+                mock.patch.object(run_evals, 'host_version', lambda host: '9.9.9 (Fake)', create=True), \
+                redirect_stdout(out):
+            run_evals.run(args)
+        rows = [json.loads(l) for l in (self.tmp / 'out.jsonl').read_text(encoding='utf-8').splitlines()]
+        return rows, out.getvalue()
+
+    def test_a_timeout_counts_as_a_failure_and_the_batch_goes_on(self):
+        before = set(run_evals.WORK_ROOT.glob('*'))
+        rows, out = self.run_batch(slow_run=2, repeats=2)
+        self.assertEqual([r['condition'] for r in rows], ['without', 'named', 'without', 'named'])
+        self.assertEqual([r.get('timed_out', False) for r in rows], [False, True, False, False])
+        self.assertEqual([r['passed'] for r in rows], [True, False, True, True])
+        self.assertEqual(rows[1]['error'], '')  # a real attempt, so it stays in every count
+        self.assertRegex(out, r'zero-backoff-diagnose\s+named\s+1/2')
+        self.assertEqual(set(run_evals.WORK_ROOT.glob('*')), before)
+
+    def test_a_rescored_timeout_is_still_a_failure(self):
+        # docstring-near-miss style runs can meet every text check by doing nothing; running out of time is not a pass.
+        rows, _ = self.run_batch(slow_run=1, conditions=['named'])
+        rows[0]['answer'] = 'schedule_retry uses `if not delay`, so 0 is falsy.'
+        path = self.tmp / 'out.jsonl'
+        path.write_text(json.dumps(rows[0]) + '\n', encoding='utf-8')
+        with redirect_stdout(StringIO()):
+            run_evals.rescore(type('Args', (), {'path': str(path)})())
+        row = json.loads(path.read_text(encoding='utf-8'))
+        self.assertTrue(all(c['passed'] for c in row['checks']), row['checks'])
+        self.assertFalse(row['passed'])
+
+    def test_a_judge_timeout_is_an_error_verdict(self):
+        def slow(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 600)
+        with mock.patch.object(run_evals.subprocess, 'run', slow):
+            verdict = run_evals.ask_judge({'prompt': 'p', 'judge_truth': 't'}, {'answer': 'a'}, {'answer': 'b'}, 'opus')
+            self.assertEqual(verdict['winner'], 'error')  # judge --redo-errors picks it up
+            self.assertEqual(run_evals.simulate_user({'prompt': 'p', 'simulated_user': {'facts': 'f'}}, 't'), ('', 0))
+
+    def test_a_run_records_what_it_ran_on(self):
+        rows, out = self.run_batch()
+        for row in rows:
+            self.assertEqual(row['model'], 'sonnet')  # what was asked for
+            self.assertEqual(row['model_used'], 'fake-model-1')  # what answered, subagents aside
+            self.assertEqual(row['host_version'], '9.9.9 (Fake)')
+        self.assertIsNone(rows[0]['skill_hash'])  # nothing installed
+        self.assertEqual(rows[1]['skill_hash'], run_evals.skill_hash(ROOT / 'skills/diagnose'))
+        self.assertIn('fake-model-1', out)
+        self.assertIn(rows[1]['skill_hash'], out)
+
+    def test_skill_hash_follows_content_only(self):
+        a, b = self.tmp / 'a', self.tmp / 'b'
+        for folder, newline in ((a, b'\n'), (b, b'\r\n')):
+            (folder / 'scripts/__pycache__').mkdir(parents=True)
+            (folder / 'SKILL.md').write_bytes(b'one' + newline)
+            (folder / 'scripts/x.py').write_bytes(b'x = 1' + newline)
+        (b / 'scripts/__pycache__/x.pyc').write_bytes(b'cache')
+        self.assertEqual(run_evals.skill_hash(a), run_evals.skill_hash(b))
+        (b / 'scripts/x.py').write_bytes(b'x = 2\n')
+        self.assertNotEqual(run_evals.skill_hash(a), run_evals.skill_hash(b))
+
+    def test_codex_model_comes_from_the_session_log(self):
+        log = self.tmp / '.codex/sessions/2026/12/29/rollout-2026-12-29T10-00-00-abc-1.jsonl'
+        log.parent.mkdir(parents=True)
+        log.write_text(json.dumps({'type': 'turn_context', 'payload': {'model': 'gpt-fake'}}) + '\n', encoding='utf-8')
+        stream = json.dumps({'type': 'thread.started', 'thread_id': 'abc-1'})
+        with mock.patch.object(run_evals, 'HOME', self.tmp):
+            self.assertEqual(run_evals.parse('codex', stream, self.tmp / 'w', 'diagnose')['model_used'], 'gpt-fake')
+            other = json.dumps({'type': 'thread.started', 'thread_id': 'zzz'})
+            self.assertIsNone(run_evals.parse('codex', other, self.tmp / 'w', 'diagnose')['model_used'])
 
 
 if __name__ == '__main__':

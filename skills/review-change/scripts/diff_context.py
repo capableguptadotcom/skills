@@ -26,6 +26,11 @@ def git(*args, check=True):
     return result.stdout.strip() if result.returncode == 0 else ''
 
 
+def git_paths(*args, check=True):
+    """File names from a git command given -z. Without it, Git quotes any name with a non-English letter."""
+    return [p for p in git(*args, check=check).split('\0') if p]
+
+
 def default_branch():
     ref = git('symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD', check=False)
     if ref:
@@ -56,18 +61,28 @@ def is_test(path):
 
 
 def main(argv):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # a file name may hold any character
     if git('rev-parse', '--is-inside-work-tree', check=False) != 'true':
         print('Not inside a Git work tree.')
         return 2
-    label, base = choose_base(argv[1] if len(argv) > 1 else None)
+    requested = argv[1] if len(argv) > 1 else None
+    if requested in ('-h', '--help'):
+        print(__doc__.strip())
+        return 0
+    if requested and (requested.startswith('-') or
+                      not git('rev-parse', '--verify', '--quiet', f'{requested}^{{commit}}', check=False)):
+        print(f'Unknown base: {requested}. Pass a branch, tag or commit that exists here (fetch it first if it '
+              'is remote), or nothing for the merge-base with the default branch.')
+        return 2
+    label, base = choose_base(requested)
     print(f'Base: {label} ({base})')
     print(f'Head: {git("rev-parse", "--abbrev-ref", "HEAD")} ({git("rev-parse", "--short", "HEAD")})')
 
     changed = []
-    for line in git('diff', '--numstat', '--no-renames', base).splitlines():
+    for line in git_paths('diff', '--numstat', '--no-renames', '-z', base):
         added, removed, path = line.split('\t', 2)
         changed.append((path, added, removed))
-    untracked = git('ls-files', '--others', '--exclude-standard').splitlines()
+    untracked = git_paths('ls-files', '--others', '--exclude-standard', '-z')
 
     print(f'\nChanged files ({len(changed)} tracked, {len(untracked)} untracked):')
     for path, added, removed in changed:
@@ -88,7 +103,7 @@ def main(argv):
     print('\nExisting tests that mention changed modules:')
     found = False
     for stem in stems[:MAX_STEMS]:
-        hits = git('grep', '-l', '-w', '-F', stem, '--', *TEST_PATHSPECS, check=False).splitlines()
+        hits = git_paths('grep', '-l', '-z', '-w', '-F', stem, '--', *TEST_PATHSPECS, check=False)
         hits = [h for h in hits if h not in tests]
         if hits:
             found = True

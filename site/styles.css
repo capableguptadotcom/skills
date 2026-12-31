@@ -1,0 +1,97 @@
+:root {
+  --ink: #1b2140;
+  --quiet: #565d7c;
+  --line: #d5d9e8;
+  --wash: #f1f3fa;
+  --yellow: #ffe14d;
+  --blue: #bcdcff;
+  --step: clamp(3.5rem, 8vw, 7rem);
+  color-scheme: light;
+  accent-color: var(--ink);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font: 400 1.0625rem/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+  font-size-adjust: from-font;
+}
+.wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; border-radius: 4px; }
+code, pre { font-family: "Spline Sans Mono", ui-monospace, Consolas, monospace; font-size: .9em; }
+h1, h2 { font-weight: 600; letter-spacing: -.025em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 6vw, 4.4rem); line-height: 1.04; max-width: 17em; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem 1rem; z-index: 1; }
+
+.button {
+  display: inline-block; border: 0; border-radius: 10px; padding: .75rem 1.25rem;
+  background: var(--ink); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.button:hover { background: #303860; }
+.button.light { background: var(--yellow); color: var(--ink); }
+.button.light:hover { background: #fff; }
+.button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* The marker stroke: yellow for words the agent picks up, blue for a command you type. */
+mark {
+  --pen: var(--yellow);
+  color: inherit; padding: 0 .12em; margin: 0 -.12em; border-radius: .2em .35em .25em .3em;
+  background: linear-gradient(var(--pen), var(--pen)) 0 62% / 100% 82% no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.commands mark { --pen: var(--blue); }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.4rem; }
+.top a { text-decoration: none; }
+.top a:hover { text-decoration: underline; }
+.brand { font-weight: 700; }
+
+.hero { padding-block: clamp(2.2rem, 5vw, 4rem) clamp(2.8rem, 5vw, 4.2rem); display: grid; gap: 1.8rem; }
+.hero p { margin: 0; font-size: 1.2rem; }
+.hero-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.4rem 3rem; }
+
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 2rem; margin-bottom: 1rem; }
+.group-head p { margin: 0; color: var(--quiet); }
+.group-head mark { color: var(--ink); }
+.rows { list-style: none; padding: 0; border-bottom: 1px solid var(--line); margin: 0 0 var(--step); }
+.rows li { border-top: 1px solid var(--line); padding: 1.35rem 0 1.45rem; display: grid; gap: .6rem 3.5rem; }
+.rows p { margin: 0; }
+.rows .ask { font-size: clamp(1.25rem, 2.5vw, 1.7rem); line-height: 1.3; font-weight: 500; letter-spacing: -.015em; text-wrap: pretty; }
+.rows h3 { margin: 0 0 .1rem; font-size: 1.0625rem; font-weight: 600; }
+.rows div p { color: var(--quiet); text-wrap: pretty; }
+@media (min-width: 52rem) { .rows li { grid-template-columns: 1.35fr 1fr; } }
+
+.install { background: var(--ink); color: #fff; padding-block: clamp(3rem, 7vw, 5.5rem); scroll-margin-top: -1rem; }
+.install-grid { display: grid; gap: 2.5rem 4.5rem; }
+.install-grid > * { min-width: 0; }
+@media (min-width: 60rem) { .install-grid { grid-template-columns: 1fr 1.25fr; } }
+fieldset { border: 0; padding: 0; margin: 1.6rem 0 0; min-width: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
+.install label { display: flex; align-items: center; gap: .65rem; min-height: 2.1rem; cursor: pointer; }
+.install input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; accent-color: var(--yellow); }
+.choices:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 1rem; margin: .4rem 0 0 1.75rem; }
+.result { align-self: start; }
+.result p { margin: 0 0 1rem; }
+.install .copy { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: 1.8rem; }
+pre { margin: 0 0 1rem; padding: 1.2rem 1.3rem; background: #0f1430; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; min-height: 6.6rem; }
+.install :focus-visible { outline-color: var(--yellow); }
+
+.video { padding-block: var(--step); display: grid; gap: 1.8rem 4rem; align-items: center; }
+video { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--ink); display: block; }
+@media (min-width: 60rem) { .video { grid-template-columns: 1fr 1.6fr; } }
+
+footer { border-top: 1px solid var(--line); padding-block: 1.6rem 2.5rem; color: var(--quiet); }
+footer p { margin: 0; }
+
+/* One moment of motion: the marker is drawn once, on arrival. */
+@media (prefers-reduced-motion: no-preference) {
+  #skills .rows mark { animation: draw .5s .35s cubic-bezier(.3, .7, .3, 1) backwards; }
+  #skills li:nth-child(2) mark { animation-delay: .6s; }
+  #skills li:nth-child(n+3) mark { animation-delay: .85s; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@keyframes draw { from { background-size: 0 82%; } }
