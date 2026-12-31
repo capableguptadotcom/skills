@@ -136,7 +136,7 @@ def build(out):
     (out / 'ui').mkdir(parents=True, exist_ok=True)
     (out / 'index.html').write_text(render(), encoding='utf-8', newline='\n')
     (out / 'ui' / 'index.html').write_text(render_ui(), encoding='utf-8', newline='\n')
-    for name in ('styles.css', 'app.js', 'favicon.svg'):
+    for name in ('styles.css', 'app.js', 'favicon.svg', 'apple-touch-icon.png'):
         shutil.copyfile(SITE / name, out / name)
     shutil.copyfile(ROOT / 'training' / 'thumbnail.png', out / 'video-poster.png')
 
