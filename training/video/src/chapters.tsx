@@ -1,10 +1,10 @@
 import React from "react";
 import { V2Questions } from "./scenes/v2/Why";
 import { V2Cost, V2Facts, V2Hook } from "./scenes/v2/WhyMore";
-import { V2Decide, V2Loop, V2WriteDown } from "./scenes/v2/HabitsA";
+import { V2Loop } from "./scenes/v2/HabitsA";
 import { V2Slice } from "./scenes/v2/Habits";
-import { V2Investigate, V2Prove } from "./scenes/v2/HabitsB";
-import { V2Cheat, V2Close, V2Where } from "./scenes/v2/Wrap";
+import { V2Prove } from "./scenes/v2/HabitsB";
+import { V2Cheat, V2Close } from "./scenes/v2/Wrap";
 
 export type SceneDef = { id: string; label: string; C: React.FC };
 export type Chapter = { id: string; title: string; blurb: string; scenes: SceneDef[] };
@@ -28,18 +28,9 @@ export const CHAPTERS: Chapter[] = [
     blurb: "Decide, write it down, build thin, prove it, investigate",
     scenes: [
       { id: "v2-h0", label: "The loop and the skills", C: V2Loop },
-      { id: "v2-h1", label: "1 · Decide before you build", C: V2Decide },
-      { id: "v2-h2", label: "2 · Write it down", C: V2WriteDown },
       { id: "v2-h3", label: "3 · Build one thin slice", C: V2Slice },
       { id: "v2-h4", label: "4 · Prove it works", C: V2Prove },
-      { id: "v2-h5", label: "5 · Investigate before you change", C: V2Investigate },
     ],
-  },
-  {
-    id: "where",
-    title: "Where you start",
-    blurb: "New, inherited and documented codebases on one map",
-    scenes: [{ id: "v2-w1", label: "Same loop, different door", C: V2Where }],
   },
   {
     id: "cheatsheet",
