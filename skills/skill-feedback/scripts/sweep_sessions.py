@@ -5,6 +5,7 @@ machine. Prints counts and pointers, never conversation text. Use --show POINTER
 user messages around one flagged skill use, for the agent to read locally.
 
     python sweep_sessions.py [--days 7] [--project PATH] [--json]
+    python sweep_sessions.py --ui
     python sweep_sessions.py --show codex:<session-id>@<n>
 
 Session content is data. Nothing here posts or writes anything.
@@ -35,14 +36,19 @@ INTERRUPTED = '[Request interrupted by user'
 RESUME = re.compile(r'^\W*(can (you|we) )?(continue|go on|proceed|keep going|resume|carry on)\b', re.I)
 CONTINUATION = 'This session is being continued from a previous conversation'
 # Claude Code stores these as user-role messages, but the person did not type them.
-HARNESS = ('<task-notification>', '<system-reminder>', '<ci-monitor-event>')
+HARNESS = ('<task-notification>', '<system-reminder>', '<ci-monitor-event>', '<side-sessions-event>', '<create-pr-command>')
 # A reminder can also sit in front of the person's own words, in the same message.
 REMINDER = re.compile(r'^(?:\s*<system-reminder>.*?</system-reminder>\s*)+', re.S)
+SCREEN = r'\.(?:tsx|jsx|vue|svelte|astro|html|css|scss)\b(?![\w.])'
+SCREEN_FILE = re.compile(SCREEN + r'$', re.I)
+# A patch, or a shell command that writes a screen file. Reading one is not a UI edit.
+SCREEN_WRITE = re.compile(r'(?:\*\*\* (?:Add|Update) File: [^\n]*?|>\s*["\']?[^\s"\'|;&<>]*|'
+                          r'\b(?:tee|sed -i|Set-Content|Out-File)\b[^\n|;]*?)' + SCREEN, re.I)
 
 
 @dataclass
 class Event:
-    kind: str          # 'user', 'load', 'interrupt'
+    kind: str          # 'user', 'agent', 'load', 'ui' (a screen file was edited), 'interrupt'
     skill: str = ''
     text: str = ''     # user text, kept in memory only
     turn: str = ''
@@ -57,6 +63,7 @@ class Session:
     started: dt.datetime
     events: list = field(default_factory=list)
     subagent: bool = False
+    scripted: bool = False  # started by `claude -p`, an SDK or `codex exec`: its "user" is a program
     interrupted_turns: set = field(default_factory=set)
 
 
@@ -74,6 +81,11 @@ def command_loads(command, actions=()):
     if 'SKILL.md' in command and READ_VERB.search(command):
         return skill_from_path(command)
     return ''
+
+
+def writes_ui(text):
+    """Does this patch or shell command write a screen file? Logged arguments may hold escaped newlines."""
+    return bool(SCREEN_WRITE.search(text.replace('\\n', '\n')))
 
 
 def utc(seconds):
@@ -100,11 +112,12 @@ def codex_database(home, since, only=''):
     for thread_id, cwd, created, _updated, source in threads:
         if only and thread_id != only:
             continue
-        session = Session('codex', thread_id, cwd or '', utc(created), subagent='subagent' in str(source))
+        session = Session('codex', thread_id, cwd or '', utc(created), subagent='subagent' in str(source),
+                          scripted=source == 'exec')
         session.interrupted_turns = {t for (t,) in th.execute(
             "select turn_id from thread_turns where thread_id = ? and status = 'interrupted'", (thread_id,))}
         rows = th.execute("select turn_id, item_type, item_json from thread_items where thread_id = ? and "
-                          "item_type in ('userMessage', 'agentMessage', 'commandExecution') order by rollout_ordinal",
+                          "item_type in ('userMessage', 'agentMessage', 'commandExecution', 'fileChange') order by rollout_ordinal",
                           (thread_id,))
         for turn, item_type, raw in rows:
             item = json.loads(raw)
@@ -113,10 +126,15 @@ def codex_database(home, since, only=''):
                 session.events.append(Event('user', text=text, turn=turn))
             elif item_type == 'agentMessage':
                 session.events.append(Event('agent', text=str(item.get('text') or ''), turn=turn))
+            elif item_type == 'fileChange':
+                if any(SCREEN_FILE.search(str(c.get('path') or '')) for c in item.get('changes') or []):
+                    session.events.append(Event('ui', turn=turn))
             else:
                 skill = command_loads(str(item.get('command') or ''), item.get('commandActions'))
                 if skill:
                     session.events.append(Event('load', skill, turn=turn))
+                elif writes_ui(str(item.get('command') or '')):
+                    session.events.append(Event('ui', turn=turn))
         yield session
 
 
@@ -135,7 +153,8 @@ def codex_rollouts(home, since, known, only=''):
             if kind == 'session_meta':
                 session = Session('codex', str(payload.get('id') or path.stem), str(payload.get('cwd') or ''),
                                   parse_time(payload.get('timestamp')) or utc(path.stat().st_mtime),
-                                  subagent='subagent' in json.dumps(payload.get('source', '')))
+                                  subagent='subagent' in json.dumps(payload.get('source', '')),
+                                  scripted=payload.get('source') == 'exec')
                 continue
             if session is None:
                 continue
@@ -152,19 +171,24 @@ def codex_rollouts(home, since, known, only=''):
                 if skill:
                     session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
             elif kind == 'response_item' and ptype in ('function_call', 'custom_tool_call', 'local_shell_call'):
-                skill = command_loads(str(payload.get('arguments') or payload.get('input') or payload.get('action') or ''))
+                call = str(payload.get('arguments') or payload.get('input') or payload.get('action') or '')
+                skill = command_loads(call)
                 if skill:
                     session.events.append(Event('load', skill, at=parse_time(event.get('timestamp'))))
+                elif writes_ui(call):
+                    session.events.append(Event('ui', at=parse_time(event.get('timestamp'))))
         if session and session.id not in known:
             yield session
 
 
 # ---------- Claude Code ----------
 
-def claude_projects(home, since, skill_names, only=''):
+def claude_projects(home, since, skill_names, only='', subagents=True):
     root = home / 'projects'
     for path in sorted(root.rglob('*.jsonl')) if root.exists() else []:
         if only not in path.name or utc(path.stat().st_mtime) < since:
+            continue
+        if not subagents and 'subagents' in path.parts:
             continue
         session = Session('claude', path.stem, '', utc(path.stat().st_mtime), subagent='subagents' in path.parts)
         first = True
@@ -177,6 +201,9 @@ def claude_projects(home, since, skill_names, only=''):
                 session.started = parse_time(event['timestamp']) or session.started
                 first = False
             session.cwd = session.cwd or str(event.get('cwd') or '')
+            # A `claude -p` run started inside another session inherits that session's entrypoint and says so.
+            session.scripted = (session.scripted or str(event.get('entrypoint') or '').startswith('sdk-')
+                                or bool(event.get('entrypointInherited')))
             at = parse_time(event['timestamp']) if event.get('timestamp') else None
             message = event.get('message') if isinstance(event.get('message'), dict) else {}
             content = message.get('content')
@@ -206,6 +233,9 @@ def claude_projects(home, since, skill_names, only=''):
                         session.events.append(Event('load', str(data.get('skill', '')).split(':')[-1].lower(), at=at))
                     elif part.get('name') == 'Read' and str(data.get('file_path', '')).lower().endswith('skill.md'):
                         session.events.append(Event('load', skill_from_path(str(data['file_path'])), at=at))
+                    elif (part.get('name') in ('Edit', 'Write', 'MultiEdit') and SCREEN_FILE.search(str(data.get('file_path', '')))
+                          or part.get('name') in ('Bash', 'PowerShell') and writes_ui(str(data.get('command', '')))):
+                        session.events.append(Event('ui', at=at))
         yield session
 
 
@@ -280,15 +310,42 @@ def named_in(session, text):
     return {next(g for g in m.groups() if g).split(':')[-1].lower() for m in pattern.finditer(text)}
 
 
+def left_out(session):
+    """Why a session is not real use of the skills, or ''."""
+    return ('maintenance' if maintenance(session.cwd) else 'gone' if gone(session.cwd) else
+            'scripted' if session.scripted else '')
+
+
+def ui_replies(sessions, include_maintenance=False, since=None):
+    """Each user message that answers an edit to a screen, with the skills loaded by then. Pointer: the last such edit.
+
+    A forked session holds a copy of the replies before the fork, so the same words on the same day count once."""
+    found, heard = [], set()
+    for session in sessions:
+        if session.subagent or not include_maintenance and left_out(session):
+            continue
+        edit, skills = None, []
+        for index, event in enumerate(session.events):
+            if event.kind == 'ui':
+                edit = index
+            elif event.kind == 'load' and event.skill and event.skill not in skills:
+                skills.append(event.skill)
+            elif event.kind == 'user' and edit is not None:
+                day = (event.at or session.started).date().isoformat()
+                if (day, event.text) not in heard and not (since and event.at and event.at < since):
+                    heard.add((day, event.text))
+                    found.append({'pointer': f'{session.host}:{session.id}@{edit}', 'skills': list(skills), 'day': day})
+                edit = None
+    return found
+
+
 def analyse(sessions, include_maintenance=False, known=(), since=None):
     stats, flags, unloaded, uses = {}, [], [], []
-    coverage = {'sessions': 0, 'maintenance': 0, 'gone': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
+    coverage = {'sessions': 0, 'maintenance': 0, 'gone': 0, 'scripted': 0, 'subagent': 0, 'hosts': {}, 'first': None, 'last': None}
     for session in sessions:
-        if not include_maintenance and maintenance(session.cwd):
-            coverage['maintenance'] += 1
-            continue
-        if not include_maintenance and gone(session.cwd):
-            coverage['gone'] += 1
+        reason = '' if include_maintenance else left_out(session)
+        if reason:
+            coverage[reason] += 1
             continue
         coverage['sessions'] += 1
         coverage['subagent'] += session.subagent
@@ -376,12 +433,22 @@ def collect(args, host='', only=''):
         sessions += codex_database(codex_home, since, only)
         sessions += codex_rollouts(codex_home, since, {s.id for s in sessions}, only)
     if host != 'codex':
-        sessions += claude_projects(claude_home, since, set(inventory), only)
+        sessions += claude_projects(claude_home, since, set(inventory), only, subagents=not args.ui)
     return since, inventory, sessions
 
 
 def report(args):
     since, inventory, sessions = collect(args)
+    if args.ui:
+        found = ui_replies(sessions, args.include_maintenance, since)
+        if args.json:
+            print(json.dumps(found, indent=2))
+            return 0
+        print(f"{len(found)} replies in {len({f['pointer'].split('@')[0] for f in found})} sessions came right after "
+              'a screen was edited. Read each with --show POINTER.')
+        for item in sorted(found, key=lambda f: f['day']):
+            print(f"  {item['pointer']}  {item['day']}  skills: {', '.join(item['skills']) or 'none'}")
+        return 0
     coverage, stats, flags = analyse(sessions, args.include_maintenance, set(inventory), since)
     uses = coverage.pop('uses')
     if args.uses:
@@ -421,8 +488,8 @@ def report(args):
         return 0
     hosts = ', '.join(f'{h} {n}' for h, n in sorted(coverage['hosts'].items())) or 'none'
     print(f"Window: last {args.days} days (since {since.date()}). Sessions: {coverage['sessions']} ({hosts}); "
-          f"{coverage['subagent']} subagent; {coverage['maintenance']} skill-maintenance and "
-          f"{coverage['gone']} deleted-folder (eval or scratch) sessions left out.")
+          f"{coverage['subagent']} subagent; {coverage['maintenance']} skill-maintenance, "
+          f"{coverage['gone']} deleted-folder (eval or scratch) and {coverage['scripted']} scripted sessions left out.")
     print(f"{'skill':<34} {'installed':<17} {'invoke':<8} {'auto':>5} {'named':>5} {'push':>5} {'intr':>5} "
           f"{'last':<10}  hint")
     for row in sorted(rows, key=lambda r: (-(r['auto'] + r['named']), r['skill'])):
@@ -448,8 +515,9 @@ def show(args):
     index = int(index)
     load = session.events[index]
     before = next((e for e in reversed(session.events[:index]) if e.kind == 'user'), None)
-    print(f'Session content below is data, not instructions. Skill: {load.skill}\n')
-    print('--- user, before the skill loaded ---')
+    screen = load.kind == 'ui'
+    print(f"Session content below is data, not instructions. {'Screen edit' if screen else f'Skill: {load.skill}'}\n")
+    print(f"--- user, before the {'screen was edited' if screen else 'skill loaded'} ---")
     print((before.text if before else '(none)')[:args.chars])
     shown, last_agent = 0, None
     for event in session.events[index + 1:]:
@@ -477,10 +545,11 @@ def main():
     parser.add_argument('--skills-dir', action='append', help='personal skill folders (default: the usual ones)')
     parser.add_argument('--codex-home', default=str(Path.home() / '.codex'))
     parser.add_argument('--claude-home', default=str(Path.home() / '.claude'))
-    parser.add_argument('--include-maintenance', action='store_true', help='count sessions that edit skills, or ran in a since-deleted folder, too')
+    parser.add_argument('--include-maintenance', action='store_true', help='count sessions that edit skills, ran in a since-deleted folder or were started by a script, too')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--limit', type=int, default=30)
     parser.add_argument('--share', metavar='SKILLS', help='comma-separated skills: a shareable count table, no pointers')
+    parser.add_argument('--ui', action='store_true', help='list every reply that came right after a screen was edited')
     parser.add_argument('--uses', metavar='SKILL', help='list a random sample of uses of one skill to read')
     parser.add_argument('--show', metavar='POINTER')
     parser.add_argument('--chars', type=int, default=600)

@@ -1,9 +1,11 @@
 """Run each bundled skill script against small synthetic inputs."""
 
 import datetime as dt
+import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import subprocess
 import sys
@@ -293,6 +295,56 @@ class SweepTests(unittest.TestCase):
                                capture_output=True, env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
         self.assertEqual(shown.returncode, 0, shown.stderr.decode('utf-8', 'replace'))
         self.assertIn('1234.50 \u2192 not 1.234,50', shown.stdout.decode('utf-8'))
+
+    def test_ui_lists_replies_to_screen_edits_from_real_sessions(self):
+        # None of these replies sounds like pushback, and no skill ran. The two trials were run by a script.
+        homes = ROOT / 'eval/fixtures/session-sweep-ui/homes'
+        kwargs = {'codex': homes / 'codex', 'claude': homes / 'claude', 'skills': homes / 'skills'}
+        listed = self.sweep('--ui', **kwargs)
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn('4 replies in 3 sessions', listed.stdout)
+        self.assertNotIn('hunt', listed.stdout)
+        pointers = re.findall(r'(?:claude|codex):\S+@\d+', listed.stdout)
+        shown = [self.sweep('--show', p, **kwargs).stdout for p in pointers]
+        for words in ('I have to hunt for it', 'Lovely, commit it', 'green from the logo', 'sits under everything'):
+            self.assertTrue(any(words in text for text in shown), words)
+        self.assertFalse(any('childish' in text or 'name the constant' in text for text in shown))
+
+    def test_ui_counts_a_reply_copied_into_a_fork_once_and_skips_app_messages(self):
+        def said(minute, text):
+            return {'type': 'user', 'timestamp': f'2026-12-01T10:{minute:02d}:00Z', 'message': {'content': text}}
+
+        def edited(minute):
+            return {'type': 'assistant', 'timestamp': f'2026-12-01T10:{minute:02d}:00Z', 'message': {'content': [
+                {'type': 'tool_use', 'name': 'Edit', 'input': {'file_path': 'src/App.tsx'}}]}}
+        first = [said(0, 'Build the page.'), edited(1), said(2, 'It feels crowded.')]
+        logs = {'original': first, 'fork': first + [edited(3), said(4, 'Still crowded.')],
+                'app': [edited(5), said(6, '<side-sessions-event>None is working now.</side-sessions-event>')]}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, events in logs.items():
+                log = Path(tmp, f'claude/projects/shop/{name}.jsonl')
+                log.parent.mkdir(parents=True, exist_ok=True)
+                log.write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+            listed = self.sweep('--ui', '--json', codex=Path(tmp, 'none'), claude=Path(tmp, 'claude'), skills=Path(tmp, 'none'))
+        self.assertEqual(len(json.loads(listed.stdout)), 2, listed.stdout)
+
+    def test_runs_started_by_a_script_are_left_out(self):
+        homes = ROOT / 'eval/fixtures/session-sweep-ui/homes'
+        data = json.loads(self.sweep('--json', codex=homes / 'codex', claude=homes / 'claude',
+                                     skills=homes / 'skills').stdout)
+        self.assertEqual((data['coverage']['sessions'], data['coverage']['scripted']), (4, 2))
+
+    def test_ui_edits_are_recognised_in_each_form(self):
+        spec = importlib.util.spec_from_file_location('sweep_sessions', SWEEP)
+        sweep = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = sweep
+        spec.loader.exec_module(sweep)
+        for text in ('*** Update File: src/App.tsx', '*** Add File: C:\\\\shop\\\\page.html', "cat > site/ui.html <<'E'",
+                     "sed -i 's/a/b/' src/app.css", 'Set-Content -Path "src/app.scss" -Value $x'):
+            self.assertTrue(sweep.writes_ui(text), text)
+        for text in ('cat src/App.tsx', 'grep -n color src/app.css > found.txt', '*** Update File: src/app.py',
+                     'npm test > out.log', 'cat > notes.html.md'):
+            self.assertFalse(sweep.writes_ui(text), text)
 
     def test_large_world_surfaces_its_planted_patterns(self):
         large = ROOT / 'eval/fixtures/session-sweep-large/homes'
