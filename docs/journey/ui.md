@@ -6,7 +6,7 @@ Start with the decision you still need to make. If the change is already clear, 
 
 ## When to use it
 
-You know what you're hoping for, but not what it should look like or how it should move. Name the screen and the action you care about. A screenshot, a link or a short description is enough to start.
+You know what you're hoping for, but not what it should look like or how it should move. It works for anything people look at or touch, new or existing: a page, a form, a dashboard, a chat, or one small part of any of them. A screenshot, a link or a short description is enough to start.
 
 | If you're thinking | Start at |
 | --- | --- |
@@ -18,10 +18,19 @@ You know what you're hoping for, but not what it should look like or how it shou
 | "We picked a version. Make it real" | [Step 6](#6-build-the-agreed-change) |
 | "People are about to use it" | [Step 7](#7-try-to-break-it) |
 
+Fill in the `[blanks]` before you send a prompt. Three examples, to show how small and plain an answer can be:
+
+| Blank | A form | A dashboard | A chat |
+| --- | --- | --- | --- |
+| `[what you're making]` | a sign-up form | a usage dashboard | a help chat |
+| `[who it's for]` | someone trying us for the first time | someone about to walk into a meeting | someone who is stuck |
+| `[a feeling]` | effortless | sure of the numbers | listened to |
+| `[one small moment]` | the email turns out to be taken | a number changes | the chat doesn't know the answer |
+
 To explore a design before changing the product, start here.
 
 ```text
-Help me rethink this screen. Ask who uses it, what they need to do and how it should feel. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. Leave the real screen alone until I ask you to build the change.
+Help me design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Start with what they need to do. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. If a real screen exists, leave it alone until I ask you to build the change.
 ```
 
 ## The steps
@@ -33,27 +42,27 @@ You will go back and forth. That is the work, not a mistake.
 A screen is one side of a conversation. Someone arrives with something on their mind, and the screen answers. So start with one person in one moment, not the whole product.
 
 ```text
-I want to rethink this screen. Don't build anything yet. Ask me one question at a time about who uses it, what just happened to them and what they need to know. Then write it as a short conversation between that person and the screen.
+I want to design [what you're making]. Don't build anything yet. Ask me one question at a time about who uses it, what just happened to them and what they need to know. Then write it as a short conversation between that person and the screen.
 ```
 
 Pick a task you can watch someone do. For example, can someone tell which changes still need attention after a save fails?
 
 ### 2. Borrow a feeling
 
-Good references often come from outside software, such as a paper list or a kitchen ticket. Take the reason it feels good, not the look.
+Good references often come from outside software, such as a paper map, a good host or a light switch. Take the reason it feels good, not the look.
 
 ```text
-What does the main action on this screen remind you of, outside software? Give me three things, how each one feels, and the one part worth borrowing. Don't build anything yet.
+Think about the main thing people do in [what you're making]. What does it remind you of, outside software? Give me three things, how each one feels, and the one part worth borrowing. Don't build anything yet.
 ```
 
 If you already have a reference, say "Ask me what I like about it before you use anything from it."
 
 ### 3. Try a few versions
 
-You can't judge what you haven't seen. "Calm" could mean less to look at, nothing to choose, or nothing to worry about, so ask to see the difference.
+You can't judge what you haven't seen, and one word can mean many things. "Calm" could mean less to look at, nothing to choose, or nothing to worry about. "Fun" could mean playful, surprising or fast. Ask to see the difference.
 
 ```text
-Make two separate prototypes of this screen with the same sample data. Reuse our components where they fit. In one, emphasize the next action. In the other, show enough context to make a decision. Let me try the same task in both. Leave the real screen alone.
+I want [what you're making] to feel [a feeling], but I don't know exactly what I mean by that. Make three separate prototypes with the same sample data, each with a different meaning of that feeling. Reuse our components where they fit. Tell me each meaning in one line, then let me try the same task in all three. If a real screen exists, leave it alone.
 ```
 
 Which version makes the task easier? Where did you hesitate? [Keep prototypes separate from production code](https://www.gov.uk/service-manual/design/making-prototypes).
@@ -63,7 +72,7 @@ Which version makes the task easier? Where did you hesitate? [Keep prototypes se
 Pick the closest version, then one small part of it. Stay with that part until it feels right.
 
 ```text
-In the prototype, focus on the moment I take the main action. Show me two ways to make the result clear without losing my place. Tell me what each makes harder. Leave the real screen alone.
+In a prototype, focus on this moment: [one small moment]. Show me two ways to make it clear what happened and what I can do next. Tell me what each makes harder. If a real screen exists, leave it alone.
 ```
 
 Say what you felt before you suggest a fix. "I wasn't sure it saved" helps more than "make it green". If two tries miss, stop adjusting and think differently:
@@ -84,7 +93,7 @@ People need to know that the tap registered and whether the action succeeded. Th
 | **Show:** it moves by itself | A celebration | Rarely, for rare moments |
 
 ```text
-In a separate prototype of this screen, show what happens when I take the main action. Respond right away. If it takes time, show progress, confirm success only when it happens and show how to recover from failure. Keep the feedback clear with reduced motion. Leave the real screen alone.
+In a separate prototype, make this moment respond: [one small moment]. React right away. If it takes time, show progress, confirm success only when it happens and show how to recover from failure. Keep the feedback clear with reduced motion. If a real screen exists, leave it alone.
 ```
 
 What others can teach you here:
@@ -110,7 +119,7 @@ Check that someone using a screen reader can [hear the save result without movin
 It looks right with tidy data. Real names are long, connections drop and people click twice.
 
 ```text
-Review this screen using sample data. Try the main task with just the keyboard and on a narrow phone screen. Try long text, a repeated action and recovery from a failure. Report the worst problems first, what you tried and what you couldn't verify. Don't edit anything.
+Review [what you're making] using sample data. Try the main task with just the keyboard and on a narrow phone screen. Try long text, a repeated action and recovery from a failure. Report the worst problems first, what you tried and what you couldn't verify. Don't edit anything.
 ```
 
 [Watch someone try the task](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) without coaching. Can they see what failed and recover without repeating a successful action? Before shipping, [review the code change](everyday-work.md#check-a-change-before-it-ships) too.
@@ -136,12 +145,17 @@ Keep one-off preferences with the task. A shared component is a good place to en
 
 Say the moment, the feeling and a comparison:
 
-> When I **open this screen in the morning**, I feel **lost**. I want it to feel **calm**, like **a kitchen ticket**, not like **a control room**.
+> When I **(the moment)**, I feel **(how it feels now)**. I want it to feel **(how it should feel)**, like **(something you know)**, not like **(something it reminds you of now)**.
+
+For example:
+
+- When I **reach the payment step**, I feel **rushed**. I want it to feel **safe**, like **a good bank clerk**, not like **a ticket machine with a queue behind me**.
+- When I **open the settings**, I feel **lost**. I want it to feel **obvious**, like **a light switch**, not like **a cockpit**.
 
 If you can't say why, ask:
 
 ```text
-This screen makes me feel lost and I can't explain why. Look at it and give me three possible reasons in plain words, with the design name for each. Ask me which is closest. Don't change anything yet.
+Something about [what you're making] feels off and I can't explain why. Look at it and give me three possible reasons in plain words, with the design name for each. Ask me which is closest. Don't change anything yet.
 ```
 
 | You feel | It's often called | You can say |

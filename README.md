@@ -37,10 +37,10 @@ Commit the new files to share them with your team. Run it again to update.
 
 ## UI
 
-For when you know how a screen should feel, but not how it should look. There is nothing to install. Share the screen or describe it, then paste this prompt.
+For when you know how a screen should feel, but not how it should look. There is nothing to install. Fill in the `[blanks]` and paste this:
 
 ```text
-Help me rethink this screen. Ask who uses it, what they need to do and how it should feel. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. Leave the real screen alone until I ask you to build the change.
+Help me design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Start with what they need to do. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. If a real screen exists, leave it alone until I ask you to build the change.
 ```
 
 Or copy a prompt for one step from [the website](https://skills.capablegupta.com/ui/) or [the full workflow](docs/journey/ui.md).

@@ -51,7 +51,7 @@ class SiteTests(unittest.TestCase):
         guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')
         whole, steps = build.ui_guide()
         self.assertEqual(len(steps), len(re.findall(r'^### \d+\. ', guide, re.M)))
-        page = unescape(build.render_ui())
+        page = unescape(re.sub(r'</?mark>', '', build.render_ui()))
         for text in [whole, *(s['prompt'] for s in steps)]:
             self.assertIn(text, guide)
             self.assertIn(text, page)
@@ -71,6 +71,29 @@ class SiteTests(unittest.TestCase):
         found = Ids(page)
         self.assertLessEqual(set(targets + found.anchors), set(found.ids))
         self.assertIn('Move a meeting in a prototype.', page)
+
+    def test_ui_prompts_fit_any_interface(self):
+        """Prompts carry blanks. Example products live only in the table that explains the blanks."""
+        guide = (ROOT / 'docs/journey/ui.md').read_text(encoding='utf-8')
+        prompts = re.findall(r'^```text\n(.*?)\n```$', guide, re.S | re.M)
+        table = re.search(r'^\| Blank \|.*\n\|[ -|]+\n((?:\|.*\n)+)', guide, re.M)
+        self.assertIsNotNone(table, 'ui.md needs a table that starts with "| Blank |"')
+        rows = [[cell.strip() for cell in line.strip('|').split('|')] for line in table[1].splitlines()]
+        blanks = {row[0].strip('`') for row in rows}
+        examples = {cell.lower() for row in rows for cell in row[1:]}
+        self.assertEqual({b for p in prompts for b in re.findall(r'\[[^\]]+\]', p)}, blanks)
+        self.assertLessEqual({'[what you\'re making]', '[who it\'s for]', '[a feeling]'},
+                             set(re.findall(r'\[[^\]]+\]', prompts[0])))
+        for prompt in prompts:
+            for example in examples:
+                self.assertNotIn(example, prompt.lower())
+            # The example these prompts were first written around.
+            self.assertNotRegex(prompt, r'(?i)\b(orders?|packed|packing)\b')
+        page = unescape(build.render_ui())
+        whole, steps = build.ui_guide()
+        for blank in re.findall(r'\[[^\]]+\]', ' '.join([whole, *(s['prompt'] for s in steps)])):
+            self.assertIn(f'<mark>{blank}</mark>', page)
+            self.assertNotRegex(page, rf'(?<!<mark>){re.escape(blank)}')
 
     def test_changed_new_removed_and_internal_skills_need_no_page_edit(self):
         with tempfile.TemporaryDirectory() as folder:
