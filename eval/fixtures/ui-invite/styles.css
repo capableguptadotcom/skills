@@ -1,0 +1,6 @@
+:root { --ink: #22262e; --quiet: #5d6675; --line: #d5dae2; --brand: #1f6f5c; --radius: 6px; }
+body { margin: 0; font: 1rem/1.5 system-ui; color: var(--ink); background: #f6f7f9; }
+.panel { max-width: 30rem; margin: 3rem auto; padding: 1.5rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+label { display: block; margin-top: 1rem; color: var(--quiet); }
+textarea, select { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; border: 1px solid var(--line); border-radius: var(--radius); }
+.button { margin-top: 1rem; padding: .6rem 1rem; font: inherit; color: #fff; background: var(--brand); border: 0; border-radius: var(--radius); }

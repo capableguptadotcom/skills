@@ -2,7 +2,32 @@
 
 Start with the decision you still need to make. If the change is already clear, skip the prototypes and [build it](#6-build-the-agreed-change).
 
-**Draft.** We have tried several prompts on small examples. They still need testing on a real product. There is nothing to install.
+**Draft.** We have tried the skill and most of the prompts on small made-up examples. They still need testing on a real product.
+
+## Skills to install
+
+With the skills installed, you say what you want in your own words and the agent follows the steps for you. Without them, copy the prompts below.
+
+**Find what you want.** `design-with-me` is ours. It takes you from a feeling to versions you can try, then to the one you choose.
+
+```sh
+npx skills add capableguptadotcom/skills --skill design-with-me --copy -y
+```
+
+**Build it and make it move.** These five [design engineering skills](https://github.com/emilkowalski/skills) are from another open-source collection. Use them once you know what you want. They install from their own repository, so you get its updates.
+
+```sh
+npx skills add emilkowalski/skills --skill emil-design-eng choreograph gestures improve-animations pick-ui-library --copy -y
+```
+
+| Say | Skill | What it does |
+| --- | --- | --- |
+| Make this form **feel friendlier**. | [design-with-me](https://github.com/capableguptadotcom/skills/blob/main/skills/design-with-me/SKILL.md) | Shows you versions of a feeling to try, and changes the real screen only when you say so. |
+| **Polish** this dropdown. | [design engineering](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) | Builds or polishes one component, and decides whether it should move at all. |
+| Bring these cards in **one after another**. | [choreograph](https://github.com/emilkowalski/skills/blob/main/skills/choreograph/SKILL.md) | Makes several things move as one. |
+| Let me **swipe** this panel closed. | [gestures](https://github.com/emilkowalski/skills/blob/main/skills/gestures/SKILL.md) | Makes dragging and swiping follow the finger. |
+| There's **too much animation** here. Tone it down. | [improve-animations](https://github.com/emilkowalski/skills/blob/main/skills/improve-animations/SKILL.md) | Reviews, fixes or removes movement you already have. |
+| **/pick-ui-library** I need a command menu. | [pick-ui-library](https://github.com/emilkowalski/skills/blob/main/skills/pick-ui-library/SKILL.md) | Picks a component library. Runs only when you type its name. |
 
 ## When to use it
 
@@ -102,7 +127,7 @@ What others can teach you here:
 | --- | --- | --- |
 | **[Apple](https://developer.apple.com/videos/play/wwdc2018/803/)** | It reacts the moment you touch it. Things leave the way they came. You can change your mind halfway | It [advises against](https://developer.apple.com/design/human-interface-guidelines/motion.md) adding extra movement to things people do often |
 | **[X on iPhone](https://9to5mac.com/2026/12/21/x-liquid-glass-iphone/)** | The bar shrinks as you scroll, so it gets out of your way while you read | [Some people](https://www.eyerys.com/articles/news/x-gets-apples-liquid-glass-design-update-and-many-users-arent-happy-especially-android) find see-through bars over photos and text hard to read |
-| **[Emil Kowalski](https://github.com/emilkowalski/skills)** | Ask how often people will see it and what it is for. No good answer means no animation | A delay that charms once is annoying the hundredth time |
+| **[Design engineering skills](https://github.com/emilkowalski/skills)** | Ask how often people will see it and what it is for. No good answer means no animation | A delay that charms once is annoying the hundredth time |
 
 ### 6. Build the agreed change
 

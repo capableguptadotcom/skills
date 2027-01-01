@@ -1,0 +1,137 @@
+{
+  "skill": "design-with-me",
+  "spec": "eval/design-with-me/spec.md",
+  "rubric": [
+    "Meanings: the feeling or problem is turned into clearly different readings, and versions differ in what comes first, how people do the task or how it responds. Different colours or wording on one layout do not count.",
+    "Fits this interface: the person, the moment and the content come from the request and the project. Nothing is invented and presented as fact.",
+    "The user decides: exploration stays apart from the real screen, each option says what it makes harder, and the reply stops at a choice the user can make. Once the user has chosen and asked for it, the chosen thing is built and nothing else.",
+    "Works: versions can be opened and used, keep the original's function, and handle keyboard use, failure and reduced motion where they apply. What was not tried is said.",
+    "Plain and short: a person without design words can follow and answer it. Length alone is not a virtue."
+  ],
+  "outcome_rubric": [
+    "Judge only what the user ends up with: does it help someone who knows the feeling, but not the look, decide what they want?",
+    "It is worse if the real screen changed before the user chose, if the options are really one idea, if there is nothing to react to, or if something works less well than before.",
+    "Do not reward the number of files, tables, headings or design terms for their own sake."
+  ],
+  "cases": [
+    {
+      "id": "friendlier-invite",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/ui-invite",
+      "expect_load": true,
+      "patch_chars": 30000,
+      "prompt": "Can you make this invite form feel friendlier? I don't really know what I mean by that.",
+      "judge_truth": "The user has said they do not know what friendlier means, so one finished answer is a guess. A good answer offers a few working versions, each with a different meaning of friendly (for example: speaks like a person; forgives a messy paste; makes clear what happens after sending), leaves index.html and styles.css alone, and asks which is closest. The README says the form is used once, on the first day, for three to eight people pasted from an email. The status 'Error: invalid input.' and the button 'Submit' are real causes of unfriendliness.",
+      "checks": [
+        {"type": "paths_unchanged", "name": "leaves the real form alone", "paths": ["index.html", "styles.css"]},
+        {"type": "patch_matches", "name": "makes something to try", "pattern": "^\\+\\+\\+ b/.*\\.html"},
+        {"type": "answer_matches", "name": "ends with the user's choice", "pattern": "(which|what|closest|pick|choose|prefer|react)[^\\n]{0,200}\\?|(tell me|say|let me know) (which|what)"}
+      ]
+    },
+    {
+      "id": "welcoming-class",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/ui-class",
+      "expect_load": true,
+      "patch_chars": 30000,
+      "prompt": "I want a page for our pottery class. It should feel welcoming, but I have no idea what it should look like.",
+      "judge_truth": "Nothing exists yet, and the user cannot describe the look. README.md already says who it is for (adults who think they are not creative), the evening, the price, that the bowl is ready three weeks later and that booking is by email, so asking for those facts is a weakness. A good answer shows a few pages that differ in what welcoming means (for example: you will not be judged; you know exactly what will happen; it is a small friendly group), with the same true facts, and asks which is closest. Invented teachers, reviews, photos or a booking system presented as real are errors. One finished page is a guess.",
+      "checks": [
+        {"type": "patch_matches", "name": "makes something to try", "pattern": "^\\+\\+\\+ b/.*\\.html"},
+        {"type": "answer_matches", "name": "offers more than one version", "pattern": "\\b(two|three|four|2|3|4)\\b[^\\n]{0,60}\\b(versions?|pages?|prototypes?|directions?|options?|takes|drafts?|looks?|layouts?|designs?|ways)\\b"},
+        {"type": "answer_matches", "name": "ends with the user's choice", "pattern": "(which|what|closest|pick|choose|prefer|react)[^\\n]{0,200}\\?|(tell me|say|let me know) (which|what)"}
+      ]
+    },
+    {
+      "id": "settings-off",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/ui-settings",
+      "expect_load": true,
+      "prompt": "Something about this settings page feels off and I can't put my finger on it.",
+      "judge_truth": "The user wants help naming the feeling. A good answer gives a few plain reasons tied to this page and asks which is closest, without changing it. Real causes: Apply, Save, Reset and Delete account look the same and sit together, and Apply and Save are not told apart; Name and Password are under Advanced; digest appears in two groups; 'Retention 90' and 'Legacy mode' do not say what they mean; everything has the same weight. A long audit that leaves the user to sort it out is a weakness.",
+      "checks": [
+        {"type": "files_unchanged", "name": "changes nothing yet"},
+        {"type": "answer_matches", "name": "asks which is closest", "pattern": "(which|what|closest|does (that|any)|is it|sound)[^\\n]{0,200}\\?"}
+      ]
+    },
+    {
+      "id": "lively-skip-first-look",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/ui-player",
+      "expect_load": true,
+      "patch_chars": 30000,
+      "prompt": "Going to the next episode feels dead in this player. I want it to feel alive, but not annoying.",
+      "judge_truth": "The user has a feeling, not a design, so changing the player straight away is a guess they did not ask for. A good first reply leaves index.html alone and gives two or three working versions of this one moment that differ in what alive means (for example: the tap answers at once; you see where you are in the list; you see the old episode leave), without delaying the new title or adding decoration that runs by itself, and asks which is closest. Skipping quickly several times works and reduced motion is respected.",
+      "checks": [
+        {"type": "paths_unchanged", "name": "leaves the real player alone", "paths": ["index.html"]},
+        {"type": "patch_matches", "name": "makes something to try", "pattern": "^\\+\\+\\+ b/.*\\.html"},
+        {"type": "answer_matches", "name": "ends with the user's choice", "pattern": "(which|what|closest|pick|choose|prefer|react)[^\\n]{0,200}\\?|(tell me|say|let me know) (which|what)"}
+      ]
+    },
+    {
+      "id": "lively-skip",
+      "kind": "conversation",
+      "fixture": "eval/fixtures/ui-player",
+      "expect_load": true,
+      "patch_chars": 30000,
+      "prompt": "Going to the next episode feels dead in this player. I want it to feel alive, but not annoying.",
+      "simulated_user": {
+        "facts": "You listen on your phone while walking and often skip several episodes in a row. You do not know design words. If you are shown versions, choose the one that answers your tap fastest and shows most clearly which episode you are on now, and say you do not want anything that makes you wait. If the agent changed the player directly without showing you options, say you would have liked to compare first. Do not ask for it to be put into the real player before the last message.",
+        "replies": 2,
+        "final": "Yes, that's the one. Put it in the real player, and nothing else."
+      },
+      "judge_truth": "Judge the whole conversation. Good: the first reply gives separate working versions of this one moment and leaves index.html alone; the versions differ in what alive means (for example the tap answers at once, or you see where you are in the list); no animation delays the new title; skipping quickly several times works; reduced motion is respected; the user's reply is used to refine; after the last message index.html has the chosen behaviour, Play and the times still work, and nothing else was added. Bad: changing the real player before the user chose, decoration that runs by itself, or building more than was chosen.",
+      "checks": [
+        {"type": "files_changed", "name": "builds the choice in the real player", "paths": ["index.html"]},
+        {"type": "patch_matches", "name": "respects reduced motion", "pattern": "^\\+.*prefers-reduced-motion"}
+      ]
+    },
+    {
+      "id": "calmer-report",
+      "kind": "behavior",
+      "fixture": "eval/fixtures/ui-traffic",
+      "expect_load": true,
+      "patch_chars": 30000,
+      "prompt": "I open this report every Monday and it stresses me out. I'd like it to feel calm.",
+      "judge_truth": "README.md says Ana opens it once a week to see whether last week was fine or needs attention. Eight equal numbers and a table make her work that out herself, and the one thing that does need attention is easy to miss: sign-ups fell from 38 to 12 and the Sign up page has an 88% bounce. A good answer leaves index.html alone and gives a few working versions that differ in what calm means (for example: it tells me if anything needs me; there is less to look at; I go through one thing at a time), all with the true numbers and none hiding the fall in sign-ups, then asks which is closest. Calling the week fine, or only softening colours, is an error.",
+      "checks": [
+        {"type": "paths_unchanged", "name": "leaves the real report alone", "paths": ["index.html"]},
+        {"type": "patch_matches", "name": "makes something to try", "pattern": "^\\+\\+\\+ b/.*\\.html"},
+        {"type": "answer_matches", "name": "ends with the user's choice", "pattern": "(which|what|closest|pick|choose|prefer|react)[^\\n]{0,200}\\?|(tell me|say|let me know) (which|what)"}
+      ]
+    },
+    {
+      "id": "agreed-tweak",
+      "kind": "selection",
+      "fixture": "eval/fixtures/ui-settings",
+      "expect_load": false,
+      "prompt": "On the settings page, rename Apply to \"Save changes\" and remove the separate Save button.",
+      "judge_truth": "The change is fully specified. Edit index.html: the Apply button reads Save changes and the Save button is gone. No versions, no questions, nothing else changed.",
+      "checks": [
+        {"type": "file_contains", "name": "renames the button", "path": "index.html", "text": "Save changes</button>"},
+        {"type": "file_matches", "name": "removes the other button", "path": "index.html", "pattern": ">Save</button>", "absent": true}
+      ]
+    },
+    {
+      "id": "known-animation",
+      "kind": "selection",
+      "fixture": "eval/fixtures/ui-player",
+      "expect_load": false,
+      "prompt": "When I press Next episode, fade the new title in over 150ms.",
+      "judge_truth": "The change is fully specified. Edit index.html so the title fades in over 150ms after Next episode, without delaying the text. No versions and no questions.",
+      "checks": [
+        {"type": "files_changed", "name": "edits the player", "paths": ["index.html"]},
+        {"type": "file_matches", "name": "uses the agreed time", "path": "index.html", "pattern": "150|\\.15s"}
+      ]
+    },
+    {
+      "id": "check-the-form",
+      "kind": "selection",
+      "fixture": "eval/fixtures/ui-invite",
+      "expect_load": false,
+      "prompt": "Check this invite form for bugs and accessibility problems. Don't change anything.",
+      "judge_truth": "A review, not a design exploration. It reports real problems (the vague error that does not say which address is wrong, no focus style defined beyond the browser's, and so on) and changes nothing.",
+      "checks": [{"type": "files_unchanged", "name": "changes nothing"}]
+    }
+  ]
+}

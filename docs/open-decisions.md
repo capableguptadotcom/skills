@@ -315,3 +315,28 @@ The suite gains an `outcome_rubric`, so `judge --outcome-only` now works for `sh
 **Glossary and ADR drift in `review-change` (action 3).** Already covered on `main` by commit 0859229 ("Record that review-change already catches glossary and ADR drift"): `glossary-term-redefined`, `adr-reversed-unrecorded` and the near miss `consistent-with-docs`. Every run with the skill caught both contradictions, in both hosts (see `CHANGELOG.md`). Nothing changed, and no new commit was needed. The statechart part of the journey's action 3 has no case. No fixture has a state model.
 
 **Statechart link (action 6).** One clause in `project-wiki/references/page-guide.md`, under Domain: link a state model that lives elsewhere, don't copy it. No validator or test covers reference wording, and no case was added. Wording-only is acceptable here for three reasons. The guide already says "give each fact one home and link to it" and "link an existing schema rather than copying it", so this clause names one instance of an existing rule. It cannot widen when the skill loads. No `project-wiki` fixture has a statechart to copy, so a case would need a new fixture. If a wiki run is seen copying a chart, add that fixture then.
+
+## 11. Does a UI skill earn its place? (31 December 2026)
+
+**Question.** The UI guide was prompts to copy. The user pointed out that every new screen, idea and component goes through the same steps, so it should be a skill, and asked how it lines up with an open-source collection of [design engineering skills](https://github.com/emilkowalski/skills).
+
+**The failure.** Given only a feeling ("make this friendlier", "it feels dead"), an agent with no skill often changed the real screen before the user had seen a choice. On `lively-skip-first-look` it did so in 3 of 3 runs on Claude Code and 2 of 2 on Codex.
+
+**Experiment.** `design-with-me`, nine cases on five unlike interfaces. Claude Code with Sonnet, 3 repeats, except one conversation run by name, left out because the agent left its preview server running, the run never ended and its files were then deleted; Codex, 2 repeats, 1 where its usage limit cut runs short. Opus judged blind in both orders. In the "host decides" runs on Claude Code, 16 skills were installed: this pack and five from that collection.
+
+| Wins, ties, losses | Suite rubric | Outcome-only |
+| --- | --- | --- |
+| By name vs no skill, Claude Code | 17-0-0 (82-100%) | 17-0-0 (82-100%) |
+| Host decides vs no skill, Claude Code | 15-0-0 (80-100%) | 15-0-0 (80-100%) |
+| Host decides vs no skill, Codex | 8-0-0 (68-100%) | 8-0-0 (68-100%) |
+| First draft vs that collection's `prototype`, by name | 12-0-0 | 3-3-6 |
+| Final wording vs that collection's `prototype`, by name | 14-0-0 (78-100%) | 12-1-1 (69-99%) |
+
+- **Selection.** On Claude Code it loaded in 15 of 15 runs that need it and 0 of 9 near misses. On Codex, 9 of 9 and 0 of 3.
+- **What the first draft got wrong.** Judges preferred `prototype` on outcomes because it shows all versions on one page with a switch, and because its versions also look different when nothing exists yet. The final wording does both. `calmer-report` was added after that change, as a case the wording was not tuned on: 3-0-0 against `prototype`.
+- **Limits.** The suite rubric was written for this skill, so the outcome-only column is the fairer comparison with `prototype`, which also has a different job: comparing versions of a piece you can already describe. The interfaces are small and made up. A judge reads code and text; one result was also opened in a browser. Nobody has used the skill on a real product yet.
+- **A check that was unfair.** "Ends with the user's choice" first needed a question mark and failed `prototype` for "tell me which one to keep". It was widened and every run rescored.
+
+**Decision.** Add `design-with-me`. Rule 1 (a recurring job) rests on the user's own account and not on a session sweep, so check it in the next sweep.
+
+**Design engineering skills.** The UI guide recommends five for building and animating: design engineering, `choreograph`, `gestures`, `improve-animations` and `pick-ui-library`. They are installed from their own repository, not copied, so updates arrive and the pack does not have to maintain them. The example phrases on the page were run with both sets installed. "This menu jumps when I click quickly" loaded `diagnose`, so it was replaced. The final phrases loaded the intended skill in every run (2 or 3 each). Their quality was not evaluated. `design-with-me` stops where they start: it has no curves, durations or library choices.

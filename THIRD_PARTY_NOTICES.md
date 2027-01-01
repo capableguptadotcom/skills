@@ -104,6 +104,8 @@ SOFTWARE.
 
 ## emilkowalski/skills
 
+`design-with-me` was compared with this collection's `prototype` skill and takes from it the idea of one page that switches between working versions. The wording is ours. The design engineering skills that the UI guide recommends are installed from this repository and not copied here.
+
 MIT License
 
 Copyright (c) 2026 Emil Kowalski

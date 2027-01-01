@@ -11,6 +11,7 @@ https://github.com/user-attachments/assets/98ab6716-db0f-4100-858e-ce76a91ec5a8
 | Skill | What it does |
 | --- | --- |
 | [plan-with-me](skills/plan-with-me/SKILL.md) | Brainstorms with you, then turns the idea into decisions and a small, checkable plan |
+| [design-with-me](skills/design-with-me/SKILL.md) | Turns a feeling, like "make it friendlier", into screens you can try, then builds the one you pick |
 | [diagnose](skills/diagnose/SKILL.md) | Finds the cause of a bug and proves it |
 | [review-change](skills/review-change/SKILL.md) | Reviews a change and lists problems with evidence |
 | [research](skills/research/SKILL.md) | Answers a question from primary sources, with links |
@@ -37,7 +38,15 @@ Commit the new files to share them with your team. Run it again to update.
 
 ## UI
 
-For when you know how a screen should feel, but not how it should look. There is nothing to install. Fill in the `[blanks]` and paste this:
+For when you know how a screen should feel, but not how it should look. With `design-with-me` installed, say it in your own words: "Make this form feel friendlier."
+
+To build and animate the parts well, add these [design engineering skills](https://github.com/emilkowalski/skills). They install from their own repository.
+
+```sh
+npx skills add emilkowalski/skills --skill emil-design-eng choreograph gestures improve-animations pick-ui-library --copy -y
+```
+
+Without any skills, fill in the `[blanks]` and paste this:
 
 ```text
 Help me design [what you're making] for [who it's for]. I hope it feels [a feeling], but I don't know what it should look like. Start with what they need to do. Then help me compare a few prototypes with the same sample data, refine one and test it. Stop after each step for my reaction. If a real screen exists, leave it alone until I ask you to build the change.

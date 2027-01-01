@@ -101,6 +101,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 pre { margin: 0 0 1rem; padding: 1.2rem 1.3rem; background: #0f1430; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; min-height: 6.6rem; }
 .install :focus-visible { outline-color: var(--yellow); }
 
+.install + #steps { padding-top: var(--step); }
 .video { padding-block: var(--step); display: grid; gap: 1.8rem 4rem; align-items: center; }
 video { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--ink); display: block; }
 @media (min-width: 60rem) { .video { grid-template-columns: 1fr 1.6fr; } }
