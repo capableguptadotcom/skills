@@ -40,7 +40,7 @@ Commit the new files to share them with your team. Run it again to update.
 
 For when you know how a screen should feel, but not how it should look. With `design-with-me` installed, say it in your own words: "Make this form feel friendlier."
 
-To build and animate the parts well, add these skills by [Emil Kowalski](https://github.com/emilkowalski/skills). They install from his repository.
+To build and animate the parts well, add these [design engineering skills](https://github.com/emilkowalski/skills). They install from their own repository.
 
 ```sh
 npx skills add emilkowalski/skills --skill emil-design-eng choreograph gestures improve-animations pick-ui-library --copy -y

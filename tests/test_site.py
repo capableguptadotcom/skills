@@ -59,7 +59,7 @@ class SiteTests(unittest.TestCase):
 
     def test_ui_page_lists_the_skills_its_commands_install(self):
         skills, commands = build.ui_skills()
-        names = {build.re.match(r'\[(.+?)\]', cells[1])[1] for cells in skills}
+        names = {cells[1].split('/')[-2] for cells in skills}
         installed = {n for c in commands for n in c.split('--skill ')[1].split(' --')[0].split()}
         self.assertEqual(names, installed)
         page = unescape(build.render_ui())

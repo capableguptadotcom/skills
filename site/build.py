@@ -91,8 +91,9 @@ def ui_skills(root=ROOT):
 def ui_skill_row(cells):
     say, skill, does = cells
     name, link = re.fullmatch(r'\[(.+?)\]\((.+?)\)', skill).groups()
+    slug = link.split('/')[-2]
     ask = re.sub(r'\*\*(.+?)\*\*', r'<mark>\1</mark>', escape(say, quote=False))
-    return (f'<li id="{name}"><p class="ask">{ask}</p>'
+    return (f'<li id="{slug}"><p class="ask">{ask}</p>'
             f'<div><h3><a href="{escape(link)}">{name}</a></h3><p>{escape(does, quote=False)}</p></div></li>')
 
 
