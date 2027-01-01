@@ -1,0 +1,6 @@
+interface:
+  display_name: "Pick UI Library"
+  short_description: "Pick the library for a UI task from a curated list"
+  default_prompt: "Use $pick-ui-library to choose a library for this UI task."
+policy:
+  allow_implicit_invocation: false

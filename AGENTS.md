@@ -2,6 +2,8 @@
 
 The product is the set of folders in `skills/`. Each folder is one skill that does one job, installs on its own, and works the same in Codex and Claude Code.
 
+`design-engineering/skills/` is the one exception: five skills adapted from another collection, kept apart so the normal install leaves them out. Change them only to follow upstream or to fix a name or link, and leave people's names out of the wording.
+
 ## Change a skill for a reason
 
 Start from a concrete problem: a `skill-feedback` report, an evaluation failure, or a repeated correction in real work. Do not add a skill or a rule because an upstream collection has one. Prefer improving the skill that owns the job over adding another trigger.
