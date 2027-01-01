@@ -38,13 +38,13 @@ Commit the new files to share them with your team. Run it again to update.
 
 ## UI
 
-For when you know how a screen should feel, but not how it should look. With `design-with-me` installed, say it in your own words: "Make this form feel friendlier."
-
-To build and animate the parts well, add the [design engineering skills](design-engineering/):
+For when you know how a screen should feel, but not how it should look. Install the UI skills, then say it in your own words: "Make this form feel friendlier."
 
 ```sh
-npx skills add capableguptadotcom/skills/design-engineering --copy -y
+npx skills add capableguptadotcom/skills --full-depth --skill design-with-me design-engineering choreograph gestures improve-animations pick-ui-library --copy -y
 ```
+
+`design-with-me` helps you find what you want. The [design engineering skills](design-engineering/) help you build and animate it.
 
 Without any skills, fill in the `[blanks]` and paste this:
 

@@ -6,19 +6,14 @@ Start with the decision you still need to make. If the change is already clear, 
 
 ## Skills to install
 
-With the skills installed, you say what you want in your own words and the agent follows the steps for you. Without them, copy the prompts below.
-
-**Find what you want.** `design-with-me` is ours. It takes you from a feeling to versions you can try, then to the one you choose.
+With the skills installed, you say what you want in your own words and the agent follows the steps for you. Without them, copy the prompts below. One command installs all six:
 
 ```sh
-npx skills add capableguptadotcom/skills --skill design-with-me --copy -y
+npx skills add capableguptadotcom/skills --full-depth --skill design-with-me design-engineering choreograph gestures improve-animations pick-ui-library --copy -y
 ```
 
-**Build it and make it move.** These five [design engineering skills](https://github.com/capableguptadotcom/skills/tree/main/design-engineering) are adapted from another open-source collection. Use them once you know what you want.
-
-```sh
-npx skills add capableguptadotcom/skills/design-engineering --copy -y
-```
+- **Find what you want.** `design-with-me` takes you from a feeling to versions you can try, then to the one you choose.
+- **Build it and make it move.** The other five are [design engineering skills](https://github.com/capableguptadotcom/skills/tree/main/design-engineering), adapted from another open-source collection. Use them once you know what you want.
 
 | Say | Skill | What it does |
 | --- | --- | --- |

@@ -57,26 +57,22 @@ class SiteTests(unittest.TestCase):
             self.assertIn(text, page)
         self.assertIn(whole, (ROOT / 'README.md').read_text(encoding='utf-8'))
 
-    def test_ui_page_lists_the_skills_its_commands_install(self):
-        skills, commands = build.ui_skills()
+    def test_one_command_installs_every_ui_skill(self):
+        skills, command = build.ui_skills()
         names = {cells[1].split('/')[-2] for cells in skills}
         page = unescape(build.render_ui())
+        self.assertEqual(page.count('npx skills add'), 1)
+        self.assertIn(command, page)
         self.assertLessEqual(names, set(Ids(page).ids))
-        installed = set()
-        for command in commands:
-            self.assertIn(command, page)
-            # owner/repo installs skills/; owner/repo/folder installs folder/skills/.
-            folder = command.split()[3].removeprefix(build.REPO).strip('/')
-            collection = f'{folder}/skills' if folder else 'skills'
-            picked = re.search(r'--skill (.+?) --', command)
-            found = set(picked[1].split()) if picked else {p.parent.name for p in (ROOT / collection).glob('*/SKILL.md')}
-            self.assertTrue(found)
-            installed |= found
-            for name in found:
-                self.assertTrue((ROOT / collection / name / 'SKILL.md').is_file())
-                self.assertIn(f'https://github.com/{build.REPO}/blob/main/{collection}/{name}/SKILL.md', page)
-        self.assertEqual(names, installed)
-        self.assertIn(commands[1], (ROOT / 'README.md').read_text(encoding='utf-8'))
+        self.assertEqual(names, set(re.search(r'--skill (.+?) --', command)[1].split()))
+        adapted = {p.parent.name for p in (ROOT / 'design-engineering/skills').glob('*/SKILL.md')}
+        self.assertEqual(names, {'design-with-me'} | adapted)
+        self.assertIn('--full-depth', command, 'without it the installer looks only in skills/')
+        for name in names:
+            folder = 'design-engineering/skills' if name in adapted else 'skills'
+            self.assertIn(f'https://github.com/{build.REPO}/blob/main/{folder}/{name}/SKILL.md', page)
+        for guide in ('README.md', 'design-engineering/README.md'):
+            self.assertIn(command, (ROOT / guide).read_text(encoding='utf-8'))
 
     def test_copy_buttons_follow_a_different_ui_guide(self):
         with tempfile.TemporaryDirectory() as folder:
