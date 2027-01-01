@@ -60,17 +60,22 @@ class SiteTests(unittest.TestCase):
     def test_ui_page_lists_the_skills_its_commands_install(self):
         skills, commands = build.ui_skills()
         names = {cells[1].split('/')[-2] for cells in skills}
-        installed = {n for c in commands for n in c.split('--skill ')[1].split(' --')[0].split()}
-        self.assertEqual(names, installed)
         page = unescape(build.render_ui())
         self.assertLessEqual(names, set(Ids(page).ids))
+        installed = set()
         for command in commands:
             self.assertIn(command, page)
-            repo = command.split()[3]
-            for name in command.split('--skill ')[1].split(' --')[0].split():
-                self.assertIn(f'https://github.com/{repo}/blob/main/skills/{name}/SKILL.md', page)
-                if repo == build.REPO:
-                    self.assertTrue((ROOT / 'skills' / name / 'SKILL.md').is_file())
+            # owner/repo installs skills/; owner/repo/folder installs folder/skills/.
+            folder = command.split()[3].removeprefix(build.REPO).strip('/')
+            collection = f'{folder}/skills' if folder else 'skills'
+            picked = re.search(r'--skill (.+?) --', command)
+            found = set(picked[1].split()) if picked else {p.parent.name for p in (ROOT / collection).glob('*/SKILL.md')}
+            self.assertTrue(found)
+            installed |= found
+            for name in found:
+                self.assertTrue((ROOT / collection / name / 'SKILL.md').is_file())
+                self.assertIn(f'https://github.com/{build.REPO}/blob/main/{collection}/{name}/SKILL.md', page)
+        self.assertEqual(names, installed)
         self.assertIn(commands[1], (ROOT / 'README.md').read_text(encoding='utf-8'))
 
     def test_copy_buttons_follow_a_different_ui_guide(self):

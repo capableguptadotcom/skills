@@ -104,7 +104,7 @@ SOFTWARE.
 
 ## emilkowalski/skills
 
-`design-with-me` was compared with this collection's `prototype` skill and takes from it the idea of one page that switches between working versions. The wording is ours. The design engineering skills that the UI guide recommends are installed from this repository and not copied here.
+`design-with-me` was compared with this collection's `prototype` skill and takes from it the idea of one page that switches between working versions. The wording is ours. The five skills in `design-engineering/` are adapted copies from commit `3ee2f06`: one is renamed `design-engineering` (it was `emil-design-eng`), and mentions of it, of people and of skills outside the set were changed or removed. The guidance is otherwise unchanged. Each folder carries this licence.
 
 MIT License
 

@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -159,6 +160,27 @@ class ValidatorTests(unittest.TestCase):
         self.fx.skill(body='See C:\\Users\\someone\\notes.md')
         self.assertError('personal path')
 
+
+
+class DesignEngineeringTests(unittest.TestCase):
+    """The adapted collection stays valid, uses our names and keeps its licence."""
+    folder = ROOT / 'design-engineering' / 'skills'
+
+    def test_collection_is_valid_and_apart_from_the_pack(self):
+        errors, names = validate(collection='design-engineering/skills')
+        self.assertEqual(errors, [])
+        self.assertEqual(len(names), 5)
+        self.assertFalse(set(names) & set(validate()[1]))
+
+    def test_old_names_stay_out_of_the_wording(self):
+        for path in self.folder.rglob('*'):
+            if path.suffix in {'.md', '.yaml'}:
+                text = re.sub(r'https?://[^\s)]+', '', path.read_text(encoding='utf-8'))
+                self.assertNotRegex(text, r'(?i)emil|kowalski|animate-expo|\.\./', path)
+
+    def test_each_skill_carries_the_licence(self):
+        for skill in self.folder.iterdir():
+            self.assertIn('Permission is hereby granted', (skill / 'LICENSE').read_text(encoding='utf-8'))
 
 if __name__ == '__main__':
     unittest.main()

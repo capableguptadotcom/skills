@@ -11,6 +11,8 @@ NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 RESERVED = {'review', 'simplify', 'debug', 'start', 'shape', 'plan', 'init', 'loop', 'security-review'}
 ALLOWED_KEYS = {'name', 'description', 'disable-model-invocation', 'license', 'compatibility', 'metadata'}
 MAX_DESCRIPTION = 400
+# Adapted copies of an upstream collection keep its longer descriptions; 1,024 is the most the hosts accept.
+COLLECTIONS = {'skills': MAX_DESCRIPTION, 'design-engineering/skills': 1024}
 MAX_LINES = 500
 FORBIDDEN_FILES = {'.mcp.json', 'package.json', 'pyproject.toml', 'setup.py', 'requirements.txt'}
 NETWORK_IMPORT = re.compile(r'^\s*(?:import|from)\s+(?:socket|urllib|http|requests|httpx|aiohttp|ftplib|smtplib)\b', re.M)
@@ -26,7 +28,7 @@ def frontmatter(text):
     return meta
 
 
-def check_metadata(folder, meta):
+def check_metadata(folder, meta, limit=MAX_DESCRIPTION):
     errors = []
     name = meta.get('name')
     if not isinstance(name, str) or not NAME.fullmatch(name) or len(name) > 64:
@@ -38,8 +40,8 @@ def check_metadata(folder, meta):
     description = meta.get('description')
     if not isinstance(description, str) or not description.strip():
         errors.append('missing description')
-    elif len(description) > MAX_DESCRIPTION:
-        errors.append(f'description is {len(description)} characters; keep it under {MAX_DESCRIPTION}')
+    elif len(description) > limit:
+        errors.append(f'description is {len(description)} characters; keep it under {limit}')
     unknown = set(meta) - ALLOWED_KEYS
     if unknown:
         errors.append(f'unsupported frontmatter keys: {", ".join(sorted(unknown))}')
@@ -95,15 +97,15 @@ def check_files(folder):
     return errors
 
 
-def validate(root=ROOT):
+def validate(root=ROOT, collection='skills'):
     errors, names = [], []
-    for entry in sorted((root / 'skills').glob('*/SKILL.md')):
+    for entry in sorted((root / collection).glob('*/SKILL.md')):
         folder = entry.parent.resolve()
         text = entry.read_text(encoding='utf-8')
         problems = []
         try:
             meta = frontmatter(text)
-            problems += check_metadata(folder, meta)
+            problems += check_metadata(folder, meta, COLLECTIONS[collection])
             if meta.get('name') in names:
                 problems.append('duplicate name')
             names.append(meta.get('name'))
@@ -119,8 +121,11 @@ def validate(root=ROOT):
 
 
 if __name__ == '__main__':
-    errors, names = validate()
-    for error in errors:
-        print(error)
-    print(f'{len(names)} installable skills; {len(errors)} errors.')
-    raise SystemExit(bool(errors))
+    failed = False
+    for collection in COLLECTIONS:
+        errors, names = validate(collection=collection)
+        for error in errors:
+            print(error)
+        print(f'{collection}: {len(names)} installable skills; {len(errors)} errors.')
+        failed = failed or bool(errors)
+    raise SystemExit(failed)
