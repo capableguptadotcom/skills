@@ -81,11 +81,12 @@ def ui_guide(root=ROOT):
 
 
 def ui_skills(root=ROOT):
-    """The skills table and the install commands of the UI guide."""
+    """The skills table and the install command of the UI guide."""
     text = (root / GUIDE).read_text(encoding='utf-8')
     table = re.search(r'^\| Say \| Skill \|.*\n\|[ -|]+\n((?:\|.*\n)+)', text, re.M)
     rows = [[cell.strip() for cell in line.strip('|').split('|')] for line in table[1].splitlines()] if table else []
-    return rows, re.findall(r'^```sh\n(npx skills add .*?)\n```$', text, re.M)
+    command = re.search(r'^```sh\n(npx skills add .*?)\n```$', text, re.M)
+    return rows, command[1] if command else ''
 
 
 def ui_skill_row(cells):
@@ -97,10 +98,10 @@ def ui_skill_row(cells):
             f'<div><h3><a href="{escape(link)}">{name}</a></h3><p>{escape(does, quote=False)}</p></div></li>')
 
 
-def command_box(number, command):
-    return (f'<pre tabindex="0"><code id="install-{number}">{escape(command, quote=False)}</code></pre>'
-            f'<p class="copy"><button type="button" class="button light" data-copy="install-{number}" '
-            f'aria-label="Copy install command {number}">Copy command</button> <span role="status"></span></p>')
+def command_box(command):
+    return (f'<pre tabindex="0"><code id="install-command">{escape(command, quote=False)}</code></pre>'
+            f'<p class="copy"><button type="button" class="button light" data-copy="install-command" '
+            f'aria-label="Copy install command">Copy command</button> <span role="status"></span></p>')
 
 
 def mark_blanks(prompt):
@@ -147,12 +148,12 @@ def render(root=ROOT):
 
 def render_ui(root=ROOT):
     whole, steps = ui_guide(root)
-    skills, commands = ui_skills(root)
+    skills, command = ui_skills(root)
     total = count(len(steps)).capitalize()
     main = fill('ui.html', {
         'REPO': REPO, 'STEP_COUNT_TITLE': total, 'WHOLE': mark_blanks(whole),
         'SKILL_ROWS': '\n'.join(ui_skill_row(s) for s in skills),
-        'COMMANDS': '\n'.join(command_box(n, c) for n, c in enumerate(commands, 1)),
+        'COMMAND': command_box(command) if command else '',
         'STEP_ROWS': '\n'.join(step_row(n, s) for n, s in enumerate(steps, 1)),
     })
     return fill('template.html', {
